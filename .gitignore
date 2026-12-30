@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.relaycode/
+.agents/
+.claude/
+.codex/
+.mcp.json
+*.log
+*.relaycode.bak.*
+.DS_Store
+Thumbs.db

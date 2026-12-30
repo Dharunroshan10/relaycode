@@ -1,0 +1,48 @@
+{
+  "name": "relaycode",
+  "version": "0.1.0",
+  "description": "Guarded checkpointing, quota-reset waiting, notifications, and isolated git-worktree auto-resume for Google Antigravity, Claude Code, and OpenAI Codex.",
+  "type": "module",
+  "bin": {
+    "relaycode": "./dist/index.js"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "files": [
+    "dist",
+    "skill",
+    "README.md",
+    "AGENTS.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "keywords": [
+    "relaycode",
+    "antigravity",
+    "claude-code",
+    "codex",
+    "mcp",
+    "rate-limit",
+    "auto-resume",
+    "git-worktree"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "commander": "^13.1.0",
+    "smol-toml": "^1.3.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.8.2",
+    "vitest": "^5.1.2"
+  }
+}
