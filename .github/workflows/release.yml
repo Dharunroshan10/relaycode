@@ -1,0 +1,65 @@
+name: Build & Publish Windows Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Setup Python & Pillow for multi-size .ico generation
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Pillow
+        run: python -m pip install pillow
+
+      - name: Install dependencies, typecheck, build & run tests
+        run: |
+          npm ci
+          npm run typecheck
+          npm run build
+          npm test
+
+      - name: Build RelayCode-Windows.exe
+        run: node scripts/build-exe.mjs
+
+      # Optional: Authenticate & sign with Microsoft Trusted Signing when configured in repository secrets
+      # See: https://azure.microsoft.com/products/trusted-signing
+      - name: Sign executable with Azure Trusted Signing (if secrets configured)
+        if: ${{ secrets.AZURE_TENANT_ID != '' && secrets.AZURE_TRUSTED_SIGNING_ENDPOINT != '' }}
+        uses: azure/trusted-signing-action@v0.5.12
+        with:
+          azure-tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          azure-client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          azure-client-secret: ${{ secrets.AZURE_CLIENT_SECRET }}
+          endpoint: ${{ secrets.AZURE_TRUSTED_SIGNING_ENDPOINT }}
+          certificate-profile-name: ${{ secrets.AZURE_CERT_PROFILE_NAME }}
+          code-signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT_NAME }}
+          files-folder: build-exe
+          files-folder-filter: RelayCode-Windows.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Upload RelayCode-Windows.exe to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build-exe/RelayCode-Windows.exe
+          generate_release_notes: true

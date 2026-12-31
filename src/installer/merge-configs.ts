@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
 import type { ResolvedInvocation } from './detect.js';
+import { EMBEDDED_CHECKPOINT_SCHEMA_MD, EMBEDDED_SKILL_MD } from './embedded-skill.js';
 
 export interface MergeResult {
   filePath: string;
@@ -257,14 +258,16 @@ export function installSkillFiles(
   dryRun?: boolean,
 ): MergeResult[] {
   const results: MergeResult[] = [];
-  const files = ['SKILL.md', path.join('references', 'checkpoint-schema.md')];
+  const entries: Array<{ rel: string; embedded: string }> = [
+    { rel: 'SKILL.md', embedded: EMBEDDED_SKILL_MD },
+    { rel: path.join('references', 'checkpoint-schema.md'), embedded: EMBEDDED_CHECKPOINT_SCHEMA_MD },
+  ];
 
-  for (const rel of files) {
+  for (const { rel, embedded } of entries) {
     const src = path.join(sourceSkillDir, rel);
     const dst = path.join(targetSkillDir, rel);
-    if (!fs.existsSync(src)) continue;
+    const srcContent = fs.existsSync(src) ? fs.readFileSync(src, 'utf8') : embedded;
 
-    const srcContent = fs.readFileSync(src, 'utf8');
     const existed = fs.existsSync(dst);
     if (existed && fs.readFileSync(dst, 'utf8') === srcContent) {
       results.push({ filePath: dst, action: 'unchanged' });

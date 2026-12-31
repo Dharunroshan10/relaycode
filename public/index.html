@@ -1491,7 +1491,7 @@
     <a href="#support">Contact</a>
     <a href="/app">Open Web App</a>
     <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
-    <a class="btn primary" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download style="margin-top:12px;">Download ZIP</a>
+    <a class="btn primary" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download style="margin-top:12px;">Download .exe</a>
   </nav>
 
   <main id="top">
@@ -1534,7 +1534,7 @@
           <a class="btn" href="/app">Open Web App</a>
           <a class="btn" href="#telegram-guide">Free Telegram Guide</a>
         </div>
-        <p class="hero-meta stagger-3">Double-click to auto-run &amp; auto-detect your IDEs · Free Telegram alerts · MIT Open Source</p>
+        <p class="hero-meta stagger-3">Double-click to auto-run &amp; auto-detect IDEs · Unsigned open-source build: click <strong style="color:#d4d4d8;">More info → Run anyway</strong> on first launch (or <a href="#connect" style="color:#d4d4d8;text-decoration:underline;">run from source</a>)</p>
 
         <!-- Centerpiece 3-Pane Interactive Desktop App Mockup -->
         <div class="app-frame stagger-4" aria-label="Interactive RelayCode Control Center walkthrough">
@@ -2002,6 +2002,15 @@
         <div class="faq-list reveal">
           <details class="faq-item" open>
             <summary>
+              <span>Why does Windows show "Windows protected your PC" on first launch?</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              New open-source Windows binaries without a commercial Authenticode certificate trigger Microsoft Defender SmartScreen until publisher reputation builds up. Click <strong>More info</strong> → <strong>Run anyway</strong> once, or run directly from source in terminal via <code>git clone</code> (zero SmartScreen warning).
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>
               <span>Does RelayCode run in the cloud or on my computer?</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </summary>
@@ -2171,7 +2180,8 @@
             <h2>Stop losing hours to rate limits.</h2>
             <p>Download RelayCode, connect your coding agents once, and let the local daemon handle the wait.</p>
             <div class="hero-ctas">
-              <a class="btn primary shine-wrap" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+              <a class="btn primary shine-wrap" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>Download for Windows (.exe)</a>
+              <a class="btn" href="#connect">Run from Source (Git)</a>
               <a class="btn" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">View on GitHub</a>
             </div>
           </div>

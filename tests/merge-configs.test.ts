@@ -4,7 +4,9 @@ import path from 'node:path';
 import { parse as parseToml } from 'smol-toml';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { ResolvedInvocation } from '../src/installer/detect.js';
+import { EMBEDDED_CHECKPOINT_SCHEMA_MD, EMBEDDED_SKILL_MD } from '../src/installer/embedded-skill.js';
 import {
+  installSkillFiles,
   mergeAntigravityHooks,
   mergeClaudeSettings,
   mergeCodexConfigToml,
@@ -118,5 +120,18 @@ describe('merge-configs', () => {
     expect(parsed.mcp_servers.other).toBeTruthy();
     expect(parsed.mcp_servers.relaycode).toBeTruthy();
     expect(parsed.hooks.Stop).toHaveLength(1);
+  });
+
+  it('installs embedded SKILL.md and checkpoint schema even when skill directory is absent on disk', () => {
+    const onDiskSkill = fs.readFileSync(path.resolve('skill/SKILL.md'), 'utf8').trim();
+    const onDiskSchema = fs.readFileSync(path.resolve('skill/references/checkpoint-schema.md'), 'utf8').trim();
+    expect(EMBEDDED_SKILL_MD.trim()).toBe(onDiskSkill);
+    expect(EMBEDDED_CHECKPOINT_SCHEMA_MD.trim()).toBe(onDiskSchema);
+
+    const targetDir = path.join(dir, 'standalone-skill');
+    const results = installSkillFiles(path.join(dir, 'missing-skill-dir'), targetDir);
+    expect(results).toHaveLength(2);
+    expect(fs.existsSync(path.join(targetDir, 'SKILL.md'))).toBe(true);
+    expect(fs.existsSync(path.join(targetDir, 'references', 'checkpoint-schema.md'))).toBe(true);
   });
 });

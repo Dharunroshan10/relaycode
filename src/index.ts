@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,8 +13,16 @@ void (async () => {
   } else {
     await runMainCli();
   }
-})().catch((err) => {
-  console.error(err);
+})().catch(async (err) => {
+  console.error('\nRelayCode encountered an error:\n', err instanceof Error ? err.message : err);
+  if (process.argv.length <= 2 && process.stdin.isTTY) {
+    console.error('\nPress Enter to close this window...');
+    await new Promise<void>((resolve) => {
+      process.stdin.resume();
+      process.stdin.once('data', () => resolve());
+      setTimeout(resolve, 15_000);
+    });
+  }
   process.exitCode = 1;
 });
 
@@ -41,6 +50,44 @@ function getEntryScriptPath(): string {
     // Fallback for bundled SEA executables
   }
   return process.execPath;
+}
+
+async function probeRelaycodeDashboard(port: number): Promise<boolean> {
+  return await new Promise<boolean>((resolve) => {
+    const req = http.request(
+      { host: '127.0.0.1', port, path: '/api/overview', method: 'GET', timeout: 1_200 },
+      (res) => {
+        if (res.statusCode !== 200) {
+          res.resume();
+          resolve(false);
+          return;
+        }
+        const chunks: Buffer[] = [];
+        res.on('data', (c: Buffer) => chunks.push(c));
+        res.on('end', () => {
+          try {
+            const data = JSON.parse(Buffer.concat(chunks).toString('utf8')) as Record<string, unknown>;
+            resolve(Array.isArray(data.connections) && typeof data.daemon === 'object');
+          } catch {
+            resolve(false);
+          }
+        });
+      },
+    );
+    req.on('timeout', () => {
+      req.destroy();
+      resolve(false);
+    });
+    req.on('error', () => resolve(false));
+    req.end();
+  });
+}
+
+function isLikelyProjectWorkspace(dirPath: string): boolean {
+  if (!fs.existsSync(dirPath)) return false;
+  return ['.git', '.relaycode', '.agents', '.claude', '.codex'].some((marker) =>
+    fs.existsSync(path.join(dirPath, marker)),
+  );
 }
 
 async function runMainCli(): Promise<void> {
@@ -528,22 +575,66 @@ async function runMainCli(): Promise<void> {
 
   if (process.argv.length <= 2) {
     // Double-clicking RelayCode-Windows.exe launches the background daemon + Control Center automatically
+    const { discoverIdeProjects } = await import('./installer/discover-projects.js');
+    const { openBrowser, startDashboardServer } = await import('./ui/server.js');
+
+    console.log('Starting RelayCode Desktop v0.1.0...');
     const status = DaemonServiceManager.getStatus();
     if (!status.running) {
       try {
-        DaemonServiceManager.startDetached(getEntryScriptPath());
-      } catch {
-        // Non-fatal: dashboard still starts and shows daemon controls
+        const started = DaemonServiceManager.startDetached(getEntryScriptPath());
+        console.log(`  Background daemon: started${started.pid ? ` (PID ${started.pid})` : ''}`);
+      } catch (err) {
+        console.warn(`  Background daemon: warning (${err instanceof Error ? err.message : String(err)})`);
+      }
+    } else {
+      console.log(`  Background daemon: running (PID ${status.pid})`);
+    }
+
+    const cwdLooksLikeRepo = isLikelyProjectWorkspace(process.cwd());
+    const discovered = await discoverIdeProjects(os.homedir());
+    const initialRepoDir = cwdLooksLikeRepo ? process.cwd() : (discovered[0]?.path ?? process.cwd());
+    const skipInitialRepoUpsert = !cwdLooksLikeRepo && !discovered[0]?.path;
+
+    let dash: Awaited<ReturnType<typeof startDashboardServer>> | null = null;
+    try {
+      dash = await startDashboardServer({
+        port: 4321,
+        entryScriptPath: getEntryScriptPath(),
+        repoDir: initialRepoDir,
+        skipInitialRepoUpsert,
+      });
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (code === 'EADDRINUSE') {
+        const existingIsRelaycode = await probeRelaycodeDashboard(4321);
+        if (existingIsRelaycode) {
+          const existingUrl = 'http://127.0.0.1:4321';
+          console.log(`  RelayCode Control Center is already running at ${existingUrl}`);
+          console.log('  Opening dashboard in your browser...');
+          openBrowser(existingUrl);
+          await new Promise((r) => setTimeout(r, 1500));
+          return;
+        }
+        // Another application holds 4321 — bind an ephemeral open port cleanly
+        dash = await startDashboardServer({
+          port: 0,
+          entryScriptPath: getEntryScriptPath(),
+          repoDir: initialRepoDir,
+          skipInitialRepoUpsert,
+        });
+      } else {
+        throw err;
       }
     }
-    const { openBrowser, startDashboardServer } = await import('./ui/server.js');
-    const dash = await startDashboardServer({
-      port: 4321,
-      entryScriptPath: getEntryScriptPath(),
-      repoDir: process.cwd(),
-    });
-    console.log(`RelayCode Desktop running at ${dash.url} (close window or Ctrl+C to stop)`);
+
+    console.log(`  Detected projects: ${discovered.length}`);
+    console.log(`  Control Center:    ${dash.url}`);
+    console.log('');
+    console.log('Opening RelayCode Control Center in your browser...');
+    console.log('Keep this window open or minimize it. Press Ctrl+C to stop.');
     openBrowser(dash.url);
+
     const shutdown = async () => {
       await dash.close();
       process.exit(0);

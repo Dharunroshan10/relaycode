@@ -47,6 +47,7 @@ export interface DashboardServerOptions {
   entryScriptPath: string;
   sourceSkillDir?: string;
   repoDir?: string;
+  skipInitialRepoUpsert?: boolean;
   homeDir?: string;
   db?: RelayCodeDB;
   skipAccountCliSubprocess?: boolean;
@@ -234,8 +235,9 @@ async function buildUnifiedProjectsList(
   db: RelayCodeDB,
   defaultRepoPath: string,
   homeDir: string,
+  skipDefaultRepoUpsert?: boolean,
 ) {
-  if (fs.existsSync(defaultRepoPath)) {
+  if (!skipDefaultRepoUpsert && fs.existsSync(defaultRepoPath)) {
     db.upsertProject(defaultRepoPath);
   }
   const registeredRows = db.listProjects();
@@ -351,9 +353,9 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
     }
   };
 
-  // Register initial workspace in projects table
+  // Register initial workspace in projects table unless launched from a non-project folder (e.g. Downloads)
   await withDb((db) => {
-    if (fs.existsSync(repoPath)) {
+    if (!opts.skipInitialRepoUpsert && fs.existsSync(repoPath)) {
       db.upsertProject(repoPath);
     }
   });
@@ -404,7 +406,7 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
             ...n,
             error: n.error ? redactTextSecrets(n.error, cfg) : null,
           }));
-          const allProjects = await buildUnifiedProjectsList(db, repoPath, homeDir);
+          const allProjects = await buildUnifiedProjectsList(db, repoPath, homeDir, opts.skipInitialRepoUpsert);
           const connectedGlobal = connections.filter((c) => c.global.status === 'connected').length;
           const installedApps = connections.filter((c) => c.cliInstalled || c.ideInstalled).length;
           const counts = {
@@ -523,7 +525,9 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
       }
 
       if (method === 'GET' && pathname === '/api/projects') {
-        const projects = await withDb((db) => buildUnifiedProjectsList(db, repoPath, homeDir));
+        const projects = await withDb((db) =>
+          buildUnifiedProjectsList(db, repoPath, homeDir, opts.skipInitialRepoUpsert),
+        );
         sendJson(res, 200, { projects });
         return;
       }
