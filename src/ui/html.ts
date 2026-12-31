@@ -689,7 +689,10 @@ export function getDashboardHtml(): string {
 <div class="app-shell" id="appShell">
   <aside class="sidebar">
     <div class="brand">
-      <span class="brand-name">RelayCode</span>
+      <span style="display:inline-flex;align-items:center;gap:0.5rem;">
+        <svg width="16" height="16" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/></svg>
+        <span class="brand-name">RelayCode</span>
+      </span>
       <span class="dot" id="daemonDot" title="Daemon status"></span>
     </div>
 
