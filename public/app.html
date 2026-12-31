@@ -1,0 +1,1044 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>RelayCode Web App — Connect Your Notification Project</title>
+  <meta name="description" content="Hosted RelayCode Web App. Track AI coding agent rate-limit countdowns and connect your own Notification Project webhook directly from the browser — no local install required." />
+  <meta name="theme-color" content="#0a0a0a" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --side: #070709;
+      --card: #151517;
+      --card-inner: #0d0d0f;
+      --border: #2b2b30;
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --fg: #ededed;
+      --muted: #a1a1a1;
+      --subtle: #787880;
+      --green: #00ca52;
+      --green-bg: rgba(0, 202, 82, 0.12);
+      --green-border: rgba(0, 202, 82, 0.28);
+      --amber: #ffb200;
+      --amber-bg: rgba(255, 178, 0, 0.12);
+      --amber-border: rgba(255, 178, 0, 0.3);
+      --red: #ff5e63;
+      --font: "Inter", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font);
+      font-size: 14.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; }
+    button, input, select, textarea { font-family: inherit; }
+    :focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(237, 237, 237, 0.35); }
+    code {
+      font-family: var(--mono);
+      font-size: 0.85em;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 0.1em 0.35em;
+      border-radius: 5px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--side);
+      border-right: 1px solid var(--border-soft);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 8px 14px;
+      border-bottom: 1px solid var(--border-soft);
+      text-decoration: none;
+    }
+    .brand-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .brand-box {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: #17171a;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      display: grid;
+      place-items: center;
+    }
+    .brand-box svg { width: 13px; height: 13px; }
+    .mode-tag {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: #5ce690;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .nav {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 12px;
+    }
+    .nav-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 8px;
+      padding: 9px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--fg); }
+    .nav-btn.active {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--fg);
+    }
+    .nav-count {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--subtle);
+    }
+    .side-foot {
+      border-top: 1px solid var(--border-soft);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--subtle);
+    }
+    .side-foot a {
+      text-decoration: none;
+      color: var(--muted);
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .side-foot a:hover { color: var(--fg); background: rgba(255, 255, 255, 0.04); }
+
+    /* Main Content */
+    .main {
+      padding: 28px 36px 64px;
+      max-width: 1080px;
+      width: 100%;
+    }
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+    .topbar p {
+      margin: 4px 0 0;
+      font-size: 13.5px;
+      color: var(--muted);
+    }
+
+    .pane { display: none; }
+    .pane.active { display: block; }
+
+    /* Cards & Forms */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .stat-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 16px 18px;
+    }
+    .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-val {
+      margin-top: 4px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      font-family: var(--mono);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .card-head h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .field label { font-size: 12.5px; font-weight: 500; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #303036;
+      background: var(--card-inner);
+      color: var(--fg);
+      font-size: 13.5px;
+      padding: 9px 11px;
+    }
+    .field textarea {
+      min-height: 104px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      resize: vertical;
+    }
+    .hint { font-size: 12px; color: var(--subtle); margin-top: 2px; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: transparent;
+      color: var(--fg);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 140ms ease, border-color 140ms ease, transform 80ms ease;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.28); }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+      font-weight: 600;
+    }
+    .btn.primary:hover { background: #ffffff; }
+    .btn.sm { height: 32px; padding: 0 11px; font-size: 12px; border-radius: 7px; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .preset-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid #303036;
+      background: var(--card-inner);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .preset-btn:hover, .preset-btn.active { background: #26262c; color: var(--fg); border-color: #46464f; }
+
+    /* Jobs & Log Tables */
+    .job-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .job-row {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-inner);
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .job-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+    .job-left img { width: 20px; height: 20px; object-fit: contain; flex-shrink: 0; }
+    .brand-inv { filter: brightness(0) invert(1); }
+    .brand-claude { filter: brightness(0) saturate(100%) invert(56%) sepia(38%) saturate(925%) hue-rotate(327deg) brightness(93%) contrast(86%); }
+    .job-title { font-weight: 600; font-size: 14px; }
+    .job-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .job-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .countdown {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 600;
+      color: #ededed;
+      min-width: 84px;
+      text-align: right;
+    }
+    .badge {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .badge.ok { color: #5ce690; background: var(--green-bg); border-color: var(--green-border); }
+    .badge.wait { color: #ffd166; background: var(--amber-bg); border-color: var(--amber-border); }
+    .badge.err { color: var(--red); border-color: rgba(255, 94, 99, 0.35); background: rgba(255, 94, 99, 0.1); }
+
+    pre.snippet {
+      margin: 0;
+      padding: 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #070709;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.65;
+      overflow-x: auto;
+      color: #e4e4e7;
+    }
+    .empty {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--subtle);
+      font-size: 13.5px;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+    }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      z-index: 60;
+      background: #1c1c21;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: var(--fg);
+      padding: 10px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .note-box {
+      padding: 12px 14px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.025);
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border-soft); }
+      .nav { flex-direction: row; flex-wrap: wrap; }
+      .nav-btn { width: auto; }
+      .main { padding: 20px 16px 48px; }
+      .stats, .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div>
+        <a class="brand" href="/">
+          <span class="brand-left">
+            <span class="brand-box" aria-hidden="true">
+              <svg viewBox="0 0 100 100" fill="none">
+                <path fill="#EDEDED" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
+              </svg>
+            </span>
+            <span>RelayCode</span>
+          </span>
+          <span class="mode-tag">Web</span>
+        </a>
+
+        <nav class="nav" role="tablist" aria-label="Workspace sections">
+          <button type="button" class="nav-btn active" data-pane="timers">
+            <span>Timers &amp; Jobs</span>
+            <span class="nav-count" id="countJobs">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-pane="notifier">
+            <span>Connect Notifier</span>
+            <span class="nav-count" id="notifierStateTag">off</span>
+          </button>
+          <button type="button" class="nav-btn" data-pane="hooks">
+            <span>Agent Hooks</span>
+            <span class="nav-count">3</span>
+          </button>
+          <button type="button" class="nav-btn" data-pane="logs">
+            <span>Delivery Log</span>
+            <span class="nav-count" id="countLogs">0</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="side-foot">
+        <div>Runs in browser + Vercel <code>/api/notify</code>. No local install needed for alerts.</div>
+        <a href="/">← Back to homepage</a>
+        <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub Repository ↗</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div>
+          <h1 id="pageTitle">Timers &amp; Jobs</h1>
+          <p id="pageSub">Track AI coding rate-limit resets and automatically trigger your connected Notification Project.</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn sm" id="btnQuickTest">Send Test Alert</button>
+          <button type="button" class="btn primary sm" id="btnGoNotifier">Connect Notifier</button>
+        </div>
+      </div>
+
+      <!-- PANE 1: TIMERS & JOBS -->
+      <section class="pane active" id="pane-timers">
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-label">Active timers</div>
+            <div class="stat-val" id="statActive">0</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Notifier endpoint</div>
+            <div class="stat-val" id="statNotifier" style="font-size:15px; padding-top:6px;">Not connected</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Alerts sent</div>
+            <div class="stat-val" id="statSent">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Start a rate-limit countdown</h2>
+            <span class="hint">When the timer hits 00:00:00, RelayCode calls <code>/api/notify</code> to trigger your Notification Project automatically.</span>
+          </div>
+
+          <div class="grid-3">
+            <div class="field">
+              <label for="jobAgent">AI Coding Agent</label>
+              <select id="jobAgent">
+                <option value="antigravity">Google Antigravity</option>
+                <option value="claude-code">Claude Code</option>
+                <option value="codex">OpenAI Codex</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="jobProject">Project Name</label>
+              <input id="jobProject" type="text" placeholder="e.g. relaycode-web" />
+            </div>
+            <div class="field">
+              <label for="jobMinutes">Wait Duration (minutes)</label>
+              <input id="jobMinutes" type="number" min="1" max="1440" value="300" />
+            </div>
+          </div>
+
+          <div class="preset-row" aria-label="Quick duration presets">
+            <button type="button" class="preset-btn" data-mins="1">1m (test)</button>
+            <button type="button" class="preset-btn" data-mins="15">15m</button>
+            <button type="button" class="preset-btn" data-mins="60">1h</button>
+            <button type="button" class="preset-btn" data-mins="180">3h</button>
+            <button type="button" class="preset-btn active" data-mins="300">5h (default)</button>
+          </div>
+
+          <div class="field">
+            <label for="jobGoal">Task / Checkpoint Note</label>
+            <input id="jobGoal" type="text" placeholder="e.g. Finish auth tests and deploy build" />
+          </div>
+
+          <button type="button" class="btn primary" id="btnAddJob">Start Countdown &amp; Auto-Alert</button>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Queued &amp; recent jobs</h2>
+            <button type="button" class="btn sm" id="btnClearCompleted">Clear completed</button>
+          </div>
+          <div class="job-list" id="jobList">
+            <div class="empty">No active rate-limit timers yet. Start one above or trigger directly from your agent hook.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE 2: CONNECT NOTIFICATION PROJECT -->
+      <section class="pane" id="pane-notifier">
+        <div class="note-box">
+          Connect your own Notification Project (e.g. a Vercel / Express / FastAPI / WhatsApp / SMS service you built). RelayCode forwards alerts server-side via <code>POST /api/notify</code> so browser CORS never blocks it.
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Your Notification Project Webhook</h2>
+            <button type="button" class="btn sm" id="btnTestNotifier">Test Connection</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfgUrl">Notification Project Endpoint URL</label>
+              <input id="cfgUrl" type="url" placeholder="https://your-notifier.vercel.app/api/send" />
+              <span class="hint">Must be a public <code>https://</code> (or <code>http://</code>) endpoint.</span>
+            </div>
+            <div class="field">
+              <label for="cfgMethod">HTTP Method</label>
+              <select id="cfgMethod">
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label for="cfgPhone">Mobile Number (sent inside payload)</label>
+              <input id="cfgPhone" type="text" placeholder="+91 98765 43210" />
+            </div>
+            <div class="field">
+              <label for="cfgNtfy">Optional ntfy.sh Backup Channel</label>
+              <input id="cfgNtfy" type="text" placeholder="relaycode-xxxxxxxxxxxx (optional)" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cfgHeaders">Custom Headers (JSON, optional)</label>
+            <textarea id="cfgHeaders" placeholder='{"Authorization": "Bearer YOUR_SECRET_KEY"}' style="min-height:70px;"></textarea>
+          </div>
+
+          <div class="field">
+            <label for="cfgTemplate">JSON Payload Template</label>
+            <textarea id="cfgTemplate"></textarea>
+            <span class="hint">Available placeholders: <code>{{event}}</code>, <code>{{title}}</code>, <code>{{message}}</code>, <code>{{phone}}</code>, <code>{{agent}}</code>, <code>{{project}}</code>, <code>{{timestamp}}</code>. Edit keys to match your Notification Project API.</span>
+          </div>
+
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <button type="button" class="btn primary" id="btnSaveNotifier">Save Connector</button>
+            <button type="button" class="btn" id="btnResetTemplate">Reset Default Payload</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANE 3: ZERO-INSTALL AGENT HOOKS -->
+      <section class="pane" id="pane-hooks">
+        <div class="note-box">
+          Use these zero-install 1-line commands to let Antigravity, Claude Code, Codex, or any CI script fire your connected Notification Project through this hosted RelayCode Web App — no local <code>npm install</code> needed. (If you also want local <code>git worktree</code> auto-resume on your laptop, install the CLI from the <a href="/#connect" style="text-decoration:underline;">homepage</a>.)
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>1-Line Webhook Call (cURL)</h2>
+            <button type="button" class="btn sm" data-copy-el="hookCurl">Copy</button>
+          </div>
+          <pre class="snippet" id="hookCurl"></pre>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Windows PowerShell Hook Snippet</h2>
+            <button type="button" class="btn sm" data-copy-el="hookPs">Copy</button>
+          </div>
+          <pre class="snippet" id="hookPs"></pre>
+        </div>
+      </section>
+
+      <!-- PANE 4: DELIVERY LOG -->
+      <section class="pane" id="pane-logs">
+        <div class="card">
+          <div class="card-head">
+            <h2>Notification delivery history</h2>
+            <button type="button" class="btn sm" id="btnClearLogs">Clear logs</button>
+          </div>
+          <div class="job-list" id="logList">
+            <div class="empty">No notifications dispatched yet.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_CFG = 'relaycode_web_notifier_v1';
+    const STORAGE_JOBS = 'relaycode_web_jobs_v1';
+    const STORAGE_LOGS = 'relaycode_web_logs_v1';
+
+    const DEFAULT_TEMPLATE = JSON.stringify({
+      event: '{{event}}',
+      title: '{{title}}',
+      message: '{{message}}',
+      phone: '{{phone}}',
+      agent: '{{agent}}',
+      project: '{{project}}',
+      timestamp: '{{timestamp}}',
+    }, null, 2);
+
+    const agentMeta = {
+      antigravity: { label: 'Google Antigravity', icon: '/brands/antigravity.svg', cls: '' },
+      'claude-code': { label: 'Claude Code', icon: '/brands/claude.svg', cls: 'brand-claude' },
+      codex: { label: 'OpenAI Codex', icon: '/brands/openai.svg', cls: 'brand-inv' },
+    };
+
+    const pageTitles = {
+      timers: ['Timers & Jobs', 'Track AI coding rate-limit resets and automatically trigger your connected Notification Project.'],
+      notifier: ['Connect Notifier', 'Configure your own Notification Project endpoint, headers, and JSON payload schema.'],
+      hooks: ['Agent Hooks', 'Copy zero-install webhook commands to trigger alerts from Antigravity, Claude Code, or Codex.'],
+      logs: ['Delivery Log', 'Real HTTP status and response previews from your Notification Project.'],
+    };
+
+    function loadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+    function saveJson(key, val) {
+      try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
+    }
+
+    let cfg = loadJson(STORAGE_CFG, {
+      url: '',
+      method: 'POST',
+      phone: '',
+      ntfy: '',
+      headers: '',
+      template: DEFAULT_TEMPLATE,
+    });
+    let jobs = loadJson(STORAGE_JOBS, []);
+    let logs = loadJson(STORAGE_LOGS, []);
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = 0;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    // Navigation
+    const navBtns = Array.from(document.querySelectorAll('.nav-btn'));
+    function switchPane(name) {
+      navBtns.forEach((b) => b.classList.toggle('active', b.dataset.pane === name));
+      document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + name));
+      const [t, s] = pageTitles[name] || pageTitles.timers;
+      document.getElementById('pageTitle').textContent = t;
+      document.getElementById('pageSub').textContent = s;
+      if (name === 'hooks') renderHooks();
+    }
+    navBtns.forEach((b) => b.addEventListener('click', () => switchPane(b.dataset.pane)));
+    document.getElementById('btnGoNotifier').addEventListener('click', () => switchPane('notifier'));
+
+    // Hydrate Notifier Form
+    function hydrateForm() {
+      document.getElementById('cfgUrl').value = cfg.url || '';
+      document.getElementById('cfgMethod').value = cfg.method || 'POST';
+      document.getElementById('cfgPhone').value = cfg.phone || '';
+      document.getElementById('cfgNtfy').value = cfg.ntfy || '';
+      document.getElementById('cfgHeaders').value = cfg.headers || '';
+      document.getElementById('cfgTemplate').value = cfg.template || DEFAULT_TEMPLATE;
+      updateStats();
+    }
+
+    function readFormIntoCfg() {
+      cfg = {
+        url: document.getElementById('cfgUrl').value.trim(),
+        method: document.getElementById('cfgMethod').value,
+        phone: document.getElementById('cfgPhone').value.trim(),
+        ntfy: document.getElementById('cfgNtfy').value.trim(),
+        headers: document.getElementById('cfgHeaders').value.trim(),
+        template: document.getElementById('cfgTemplate').value.trim() || DEFAULT_TEMPLATE,
+      };
+      saveJson(STORAGE_CFG, cfg);
+      updateStats();
+      renderHooks();
+    }
+
+    document.getElementById('btnSaveNotifier').addEventListener('click', () => {
+      try {
+        if (cfg.headers) JSON.parse(document.getElementById('cfgHeaders').value.trim() || '{}');
+      } catch {
+        showToast('Custom Headers must be valid JSON.');
+        return;
+      }
+      readFormIntoCfg();
+      showToast('Notification Project connector saved.');
+    });
+    document.getElementById('btnResetTemplate').addEventListener('click', () => {
+      document.getElementById('cfgTemplate').value = DEFAULT_TEMPLATE;
+      showToast('Payload template reset.');
+    });
+
+    function buildPayload(vars) {
+      const raw = (cfg.template || DEFAULT_TEMPLATE).replace(/\{\{(event|title|message|phone|agent|project|timestamp)\}\}/g, (_, k) => {
+        return String(vars[k] ?? '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n');
+      });
+      try {
+        return JSON.parse(raw);
+      } catch {
+        return vars;
+      }
+    }
+
+    async function dispatchAlert(vars) {
+      if (!cfg.url && !cfg.ntfy) {
+        showToast('Connect your Notification Project URL first.');
+        switchPane('notifier');
+        return false;
+      }
+      let parsedHeaders = {};
+      if (cfg.headers) {
+        try { parsedHeaders = JSON.parse(cfg.headers); } catch {}
+      }
+      const payload = buildPayload({
+        ...vars,
+        phone: cfg.phone || '',
+        timestamp: new Date().toISOString(),
+      });
+
+      try {
+        const res = await fetch('/api/notify', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            targetUrl: cfg.url,
+            method: cfg.method || 'POST',
+            headers: parsedHeaders,
+            payload,
+            ntfyTopic: cfg.ntfy,
+          }),
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: 'Invalid response' }));
+        const entry = {
+          id: 'log_' + Date.now(),
+          at: new Date().toLocaleTimeString(),
+          event: vars.event,
+          title: vars.title,
+          target: cfg.url || ('ntfy.sh/' + cfg.ntfy),
+          ok: Boolean(data.ok),
+          detail: data.results
+            ? data.results.map((r) => `${r.channel}: HTTP ${r.status} ${r.responsePreview || ''}`).join(' | ')
+            : (data.error || `HTTP ${res.status}`),
+        };
+        logs.unshift(entry);
+        logs = logs.slice(0, 50);
+        saveJson(STORAGE_LOGS, logs);
+        renderLogs();
+        updateStats();
+        showToast(entry.ok ? 'Notification delivered!' : 'Delivery failed: ' + entry.detail);
+        return entry.ok;
+      } catch (err) {
+        showToast('Network error: ' + (err instanceof Error ? err.message : String(err)));
+        return false;
+      }
+    }
+
+    document.getElementById('btnTestNotifier').addEventListener('click', async () => {
+      readFormIntoCfg();
+      await dispatchAlert({
+        event: 'test',
+        title: 'RelayCode Test Alert',
+        message: 'Your Notification Project is connected to RelayCode Web App.',
+        agent: 'antigravity',
+        project: 'relaycode-web',
+      });
+    });
+    document.getElementById('btnQuickTest').addEventListener('click', async () => {
+      await dispatchAlert({
+        event: 'test',
+        title: 'RelayCode Test Alert',
+        message: 'Live delivery check from RelayCode Web App.',
+        agent: 'antigravity',
+        project: 'relaycode-web',
+      });
+    });
+
+    // Presets
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('jobMinutes').value = btn.dataset.mins;
+      });
+    });
+
+    // Add Job Timer
+    document.getElementById('btnAddJob').addEventListener('click', () => {
+      const agent = document.getElementById('jobAgent').value;
+      const project = document.getElementById('jobProject').value.trim() || 'workspace';
+      const mins = Math.max(1, Number(document.getElementById('jobMinutes').value) || 300);
+      const goal = document.getElementById('jobGoal').value.trim() || 'Resume coding task after quota reset';
+      const job = {
+        id: 'job_' + Math.random().toString(36).slice(2, 8),
+        agent,
+        project,
+        goal,
+        resumeAt: Date.now() + mins * 60 * 1000,
+        status: 'waiting',
+      };
+      jobs.unshift(job);
+      saveJson(STORAGE_JOBS, jobs);
+      document.getElementById('jobGoal').value = '';
+      renderJobs();
+      updateStats();
+      showToast('Countdown started for ' + project);
+    });
+
+    document.getElementById('btnClearCompleted').addEventListener('click', () => {
+      jobs = jobs.filter((j) => j.status === 'waiting');
+      saveJson(STORAGE_JOBS, jobs);
+      renderJobs();
+      updateStats();
+    });
+    document.getElementById('btnClearLogs').addEventListener('click', () => {
+      logs = [];
+      saveJson(STORAGE_LOGS, logs);
+      renderLogs();
+      updateStats();
+    });
+
+    function fmtMs(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const h = String(Math.floor(s / 3600)).padStart(2, '0');
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      const sec = String(s % 60).padStart(2, '0');
+      return `${h}:${m}:${sec}`;
+    }
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function renderJobs() {
+      const wrap = document.getElementById('jobList');
+      if (!jobs.length) {
+        wrap.innerHTML = '<div class="empty">No active rate-limit timers yet. Start one above or trigger directly from your agent hook.</div>';
+        return;
+      }
+      wrap.innerHTML = jobs.map((j) => {
+        const m = agentMeta[j.agent] || agentMeta.antigravity;
+        const left = j.resumeAt - Date.now();
+        const badgeCls = j.status === 'notified' ? 'ok' : j.status === 'failed' ? 'err' : 'wait';
+        return `
+          <div class="job-row">
+            <div class="job-left">
+              <img src="${m.icon}" alt="" class="${m.cls}" />
+              <div>
+                <div class="job-title">${esc(j.project)} · <span style="color:var(--muted);font-weight:400;">${esc(m.label)}</span></div>
+                <div class="job-sub">${esc(j.goal)}</div>
+              </div>
+            </div>
+            <div class="job-right">
+              <span class="countdown" data-timer="${j.id}">${j.status === 'waiting' ? fmtMs(left) : '00:00:00'}</span>
+              <span class="badge ${badgeCls}">${esc(j.status)}</span>
+              <button type="button" class="btn sm" data-trigger-job="${j.id}">Trigger Now</button>
+              <button type="button" class="btn sm" data-del-job="${j.id}">Remove</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('[data-trigger-job]').forEach((btn) => {
+        btn.addEventListener('click', () => triggerJob(btn.dataset.triggerJob));
+      });
+      wrap.querySelectorAll('[data-del-job]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          jobs = jobs.filter((j) => j.id !== btn.dataset.delJob);
+          saveJson(STORAGE_JOBS, jobs);
+          renderJobs();
+          updateStats();
+        });
+      });
+    }
+
+    async function triggerJob(id) {
+      const job = jobs.find((j) => j.id === id);
+      if (!job) return;
+      job.status = 'sending';
+      renderJobs();
+      const ok = await dispatchAlert({
+        event: 'quota_refilled',
+        title: `RelayCode: ${job.project} quota reset`,
+        message: `${(agentMeta[job.agent]?.label || job.agent)} is ready to resume: ${job.goal}`,
+        agent: job.agent,
+        project: job.project,
+      });
+      job.status = ok ? 'notified' : 'failed';
+      saveJson(STORAGE_JOBS, jobs);
+      renderJobs();
+      updateStats();
+    }
+
+    function renderLogs() {
+      const wrap = document.getElementById('logList');
+      if (!logs.length) {
+        wrap.innerHTML = '<div class="empty">No notifications dispatched yet.</div>';
+        return;
+      }
+      wrap.innerHTML = logs.map((l) => `
+        <div class="job-row">
+          <div>
+            <div class="job-title">${esc(l.title)} <span style="color:var(--subtle);font-weight:400;font-size:12px;">(${esc(l.at)})</span></div>
+            <div class="job-sub" style="font-family:var(--mono);">${esc(l.target)} · ${esc(l.detail)}</div>
+          </div>
+          <span class="badge ${l.ok ? 'ok' : 'err'}">${l.ok ? 'delivered' : 'failed'}</span>
+        </div>`).join('');
+    }
+
+    function updateStats() {
+      const waiting = jobs.filter((j) => j.status === 'waiting').length;
+      document.getElementById('statActive').textContent = String(waiting);
+      document.getElementById('countJobs').textContent = String(jobs.length);
+      document.getElementById('countLogs').textContent = String(logs.length);
+      document.getElementById('statSent').textContent = String(logs.filter((l) => l.ok).length);
+      const connected = Boolean(cfg.url || cfg.ntfy);
+      document.getElementById('notifierStateTag').textContent = connected ? 'on' : 'off';
+      document.getElementById('statNotifier').textContent = cfg.url
+        ? (() => { try { return new URL(cfg.url).host; } catch { return 'Configured'; } })()
+        : (cfg.ntfy ? 'ntfy.sh' : 'Not connected');
+    }
+
+    function renderHooks() {
+      const origin = window.location.origin;
+      const target = cfg.url || 'https://your-notifier.vercel.app/api/send';
+      const body = JSON.stringify({
+        targetUrl: target,
+        payload: {
+          event: 'rate_limit_detected',
+          title: 'RelayCode: Rate limit hit',
+          message: 'Agent paused and waiting for quota reset.',
+          phone: cfg.phone || '+919876543210',
+        },
+      });
+      document.getElementById('hookCurl').textContent =
+        `curl -X POST "${origin}/api/notify" \\\n  -H "Content-Type: application/json" \\\n  -d '${body}'`;
+      document.getElementById('hookPs').textContent =
+        `Invoke-RestMethod -Method Post -Uri "${origin}/api/notify" -ContentType "application/json" -Body '${body.replace(/'/g, "''")}'`;
+    }
+
+    document.querySelectorAll('[data-copy-el]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const el = document.getElementById(btn.dataset.copyEl);
+        if (!el) return;
+        try {
+          await navigator.clipboard.writeText(el.textContent.trim());
+          showToast('Copied snippet to clipboard.');
+        } catch {
+          showToast('Select and copy snippet.');
+        }
+      });
+    });
+
+    // Live 1-second tick for countdowns & auto-trigger
+    setInterval(() => {
+      const now = Date.now();
+      for (const j of jobs) {
+        if (j.status !== 'waiting') continue;
+        const left = j.resumeAt - now;
+        const el = document.querySelector(`[data-timer="${j.id}"]`);
+        if (el) el.textContent = fmtMs(left);
+        if (left <= 0) {
+          void triggerJob(j.id);
+        }
+      }
+    }, 1000);
+
+    hydrateForm();
+    renderJobs();
+    renderLogs();
+    renderHooks();
+  </script>
+</body>
+</html>
