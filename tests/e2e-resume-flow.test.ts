@@ -210,19 +210,21 @@ console.log(JSON.stringify({ type: 'result', result: 'Completed step-2', is_erro
       expect(job).not.toBeNull();
 
       // Developer manually edits a file during the wait window
-      fs.writeFileSync(path.join(repoDir, 'notes.txt'), 'developer-manual-edit\n', 'utf8');
+      fs.writeFileSync(path.join(repoDir, 'notes.txt'), 'untracked-wip\ndeveloper-manual-edit\n', 'utf8');
 
-      // Make job due and tick -> MUST abort cleanly
+      // Make job due and tick -> MUST abort cleanly and name the modified file
       db.updateJob(job!.id, { resume_at_utc: new Date(Date.now() - 1_000).toISOString() });
       await runner.processDueJobs();
 
       const aborted = db.getJob(job!.id);
       expect(aborted?.status).toBe('aborted_manual_edit');
+      expect(aborted?.last_error).toContain('notes.txt');
       expect(receivedWebhooks.some((w) => w.event === 'job_aborted_manual_edit')).toBe(true);
 
-      // Force resume overrides manual-edit guard and succeeds
+      // Force resume re-snapshots current working tree (preserving manual edit) into isolated worktree
       const forced = await runner.executeJob(job!.id, { force: true });
       expect(forced?.status).toBe('completed');
+      expect(git(repoDir, 'show', `${forced!.branch_name}:notes.txt`)).toContain('developer-manual-edit');
     } finally {
       db.close();
     }

@@ -37,6 +37,7 @@ import {
   commitWorktreeChanges,
   createIsolatedWorktree,
   detectManualEdits,
+  detectModifiedTestFiles,
   getRepoRoot,
   isGitRepo,
 } from '../git/guard.js';
@@ -118,8 +119,8 @@ export function buildResumePrompt(checkpoint: Checkpoint | null, job: JobRecord)
     lines.push(
       `Instructions:`,
       `1. Read .relaycode/checkpoint.json first to confirm exact task context.`,
-      `2. Run \`git status\` and inspect diffs to verify the workspace matches the checkpoint.`,
-      `3. Do NOT repeat completed steps unless verification fails.`,
+      `2. Run \`git status\` and inspect diffs to verify the actual disk state — if the previous turn was interrupted mid-write, inspect the affected file before retrying.`,
+      `3. Do NOT repeat completed steps unless verification fails, and do NOT modify existing test files to bypass failures unless the task explicitly asks to update tests.`,
       `4. Complete all remaining steps below carefully.`,
       checkpoint.verification_command
         ? `5. Run the verification command: \`${checkpoint.verification_command}\` and fix any failures within scope.`
@@ -728,20 +729,26 @@ export class DaemonRunner {
         const check = await detectManualEdits(job.repo_path, baseline);
         if (check.changed) {
           const reasonText = check.reasons.join('; ');
+          const previewFiles = check.changedFiles.slice(0, 10);
+          const extraCount = Math.max(0, check.changedFiles.length - previewFiles.length);
+          const filesText = previewFiles.length
+            ? ` Changed files: ${previewFiles.join(', ')}${extraCount ? ` (+${extraCount} more)` : ''}.`
+            : '';
           const aborted = db.updateJob(job.id, {
             status: 'aborted_manual_edit',
-            last_error: `Manual edits detected during pause: ${reasonText}`,
+            last_error: `Manual edits detected during pause: ${reasonText}.${filesText}`,
           });
           db.appendAuditLog({
             job_id: job.id,
             level: 'warn',
             event: 'aborted_manual_edit',
-            message: `Auto-resume aborted due to manual edits: ${reasonText}`,
+            message: `Auto-resume aborted due to manual edits: ${reasonText}.${filesText}`,
+            metadata: { reasons: check.reasons, changedFiles: check.changedFiles },
           });
           await this.notifier.dispatch({
             event: 'job_aborted_manual_edit',
             title: 'RelayCode: Auto-resume aborted (manual edits detected)',
-            message: `Files changed during the wait (${reasonText}). Run \`relaycode resume-now ${job.id} --force\` to proceed anyway.`,
+            message: `Files changed during the wait (${reasonText}).${filesText} Your edits are untouched — run \`relaycode resume-now ${job.id} --force\` to snapshot and resume from them.`,
             job: {
               id: job.id,
               agent: job.agent,
@@ -781,10 +788,21 @@ export class DaemonRunner {
       }
 
       // 3. Create isolated git worktree & apply snapshot
+      // When --force is used after manual edits, re-snapshot the current working tree
+      // so the developer's manual edits are preserved and carried into the isolated worktree.
       let worktreePath = job.repo_path;
       let branchName = job.branch_name;
+      let snapshotDirToApply = job.snapshot_dir;
       if (inGit) {
-        const wt = await createIsolatedWorktree(job.repo_path, job.id, job.snapshot_dir);
+        if (force) {
+          const refreshed = await captureWorkspaceSnapshot(job.repo_path, `${job.id}_forced_${Date.now()}`);
+          snapshotDirToApply = refreshed.snapshotDir;
+          db.updateJob(job.id, {
+            fingerprint_json: JSON.stringify(refreshed.fingerprint),
+            snapshot_dir: refreshed.snapshotDir,
+          });
+        }
+        const wt = await createIsolatedWorktree(job.repo_path, job.id, snapshotDirToApply);
         worktreePath = wt.worktreePath;
         branchName = wt.branchName;
       }
@@ -1038,12 +1056,17 @@ export class DaemonRunner {
 
       if (verifyPassed) {
         let diffSummary = 'No changes committed';
+        let modifiedTestFiles: string[] = [];
         if (inGit) {
+          modifiedTestFiles = await detectModifiedTestFiles(worktreePath);
           const commitRes = await commitWorktreeChanges(
             worktreePath,
             `relaycode(${job.id}): resume completed${verifyCmd ? ' & verified' : ''}`,
           );
           diffSummary = commitRes.diffSummary;
+          if (modifiedTestFiles.length > 0) {
+            diffSummary = `${diffSummary}\n[WARNING] Test files modified during unattended resume: ${modifiedTestFiles.join(', ')}`;
+          }
         }
         logStream.end();
         db.updateRun(runId, {
@@ -1057,19 +1080,37 @@ export class DaemonRunner {
           last_error: null,
           diff_summary: diffSummary,
         });
+        if (modifiedTestFiles.length > 0) {
+          db.appendAuditLog({
+            job_id: job.id,
+            level: 'warn',
+            event: 'test_files_modified',
+            message: `Test files were modified during unattended resume (${modifiedTestFiles.join(', ')}). Review before merging.`,
+            metadata: { modifiedTestFiles },
+          });
+        }
         db.appendAuditLog({
           job_id: job.id,
           level: 'info',
           event: 'job_completed',
           message: `Completed job ${job.id} on branch ${branchName ?? 'workspace'}`,
-          metadata: { diffSummary },
+          metadata: { diffSummary, modifiedTestFiles },
         });
+        const testWarnSuffix =
+          modifiedTestFiles.length > 0
+            ? ` Warning: test files changed (${modifiedTestFiles.slice(0, 5).join(', ')}). Review before merging.`
+            : '';
         await this.notifier.dispatch({
           event: 'job_completed',
-          title: 'RelayCode: Auto-resume completed & verified',
-          message: verifyCmd
-            ? `Verification \`${verifyCmd}\` passed. Review branch ${branchName ?? 'workspace'}.`
-            : `Resume finished cleanly. Review branch ${branchName ?? 'workspace'}.`,
+          title:
+            modifiedTestFiles.length > 0
+              ? 'RelayCode: Completed & verified (review test changes)'
+              : 'RelayCode: Auto-resume completed & verified',
+          message:
+            (verifyCmd
+              ? `Verification \`${verifyCmd}\` passed. Review branch ${branchName ?? 'workspace'}.`
+              : `Resume finished cleanly. Review branch ${branchName ?? 'workspace'}.`) +
+            testWarnSuffix,
           job: {
             id: job.id,
             agent: job.agent,

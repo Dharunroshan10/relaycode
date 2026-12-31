@@ -173,10 +173,40 @@ export async function captureFingerprint(repoPath: string): Promise<GitFingerpri
   };
 }
 
+const TEST_FILE_PATTERN =
+  /(^|\/)(__tests__|tests?|spec)\/|\.(test|spec)\.[a-z0-9]+$|_test\.[a-z0-9]+$|(^|\/)test_[^/]+\.py$/i;
+
+export function isTestFilePath(filePath: string): boolean {
+  return TEST_FILE_PATTERN.test(filePath.replace(/\\/g, '/'));
+}
+
+async function listChangedFiles(repoPath: string): Promise<string[]> {
+  const names = new Set<string>();
+  const [unstaged, staged, untracked] = await Promise.all([
+    runGit(repoPath, ['diff', '--name-only'], { allowFailure: true }),
+    runGit(repoPath, ['diff', '--cached', '--name-only'], { allowFailure: true }),
+    runGit(repoPath, ['ls-files', '--others', '--exclude-standard'], { allowFailure: true }),
+  ]);
+  for (const out of [unstaged.stdout, staged.stdout, untracked.stdout]) {
+    for (const raw of out.split(/\r?\n/)) {
+      const f = raw.trim().replace(/\\/g, '/');
+      if (f && f !== '.relaycode' && !f.startsWith('.relaycode/')) {
+        names.add(f);
+      }
+    }
+  }
+  return Array.from(names).sort();
+}
+
+export async function detectModifiedTestFiles(worktreePath: string): Promise<string[]> {
+  const changed = await listChangedFiles(worktreePath);
+  return changed.filter((f) => isTestFilePath(f));
+}
+
 export async function detectManualEdits(
   repoPath: string,
   baseline: GitFingerprint,
-): Promise<{ changed: boolean; reasons: string[]; current: GitFingerprint }> {
+): Promise<{ changed: boolean; reasons: string[]; changedFiles: string[]; current: GitFingerprint }> {
   const current = await captureFingerprint(repoPath);
   const reasons: string[] = [];
 
@@ -196,7 +226,20 @@ export async function detectManualEdits(
     reasons.push('Repository status changed');
   }
 
-  return { changed: reasons.length > 0, reasons, current };
+  let changedFiles: string[] = [];
+  if (reasons.length > 0) {
+    const currentFiles = await listChangedFiles(repoPath);
+    const baselineUntracked = new Set(baseline.untrackedFiles.map((f) => f.replace(/\\/g, '/')));
+    const combined = new Set<string>(currentFiles);
+    for (const f of baselineUntracked) {
+      if (!current.untrackedFiles.map((u) => u.replace(/\\/g, '/')).includes(f)) {
+        combined.add(f);
+      }
+    }
+    changedFiles = Array.from(combined).sort();
+  }
+
+  return { changed: reasons.length > 0, reasons, changedFiles, current };
 }
 
 export interface SnapshotManifest {

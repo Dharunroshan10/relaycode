@@ -10,6 +10,8 @@ import {
   commitWorktreeChanges,
   createIsolatedWorktree,
   detectManualEdits,
+  detectModifiedTestFiles,
+  isTestFilePath,
 } from '../src/git/guard.js';
 
 function git(cwd: string, ...args: string[]): string {
@@ -43,6 +45,7 @@ describe('git/guard', () => {
     const trackedEdit = await detectManualEdits(repoDir, baseline);
     expect(trackedEdit.changed).toBe(true);
     expect(trackedEdit.reasons.some((r) => r.includes('Unstaged'))).toBe(true);
+    expect(trackedEdit.changedFiles).toContain('app.ts');
 
     // Reset and test untracked file edit
     git(repoDir, 'checkout', '--', 'app.ts');
@@ -96,5 +99,18 @@ describe('git/guard', () => {
     await cleanupWorktree(repoDir, worktreePath);
     // Branch remains intact even after worktree cleanup
     expect(git(repoDir, 'show-ref', '--verify', `refs/heads/${branchName}`)).toBeTruthy();
+  });
+
+  it('detects modified test files to warn against unattended test tampering', async () => {
+    expect(isTestFilePath('src/auth.test.ts')).toBe(true);
+    expect(isTestFilePath('tests/login.spec.js')).toBe(true);
+    expect(isTestFilePath('tests/helper.ts')).toBe(true);
+    expect(isTestFilePath('pkg/test_auth.py')).toBe(true);
+    expect(isTestFilePath('src/app.ts')).toBe(false);
+
+    fs.mkdirSync(path.join(repoDir, 'tests'), { recursive: true });
+    fs.writeFileSync(path.join(repoDir, 'tests', 'app.test.ts'), 'export const ok = true;\n', 'utf8');
+    const modifiedTests = await detectModifiedTestFiles(repoDir);
+    expect(modifiedTests).toEqual(['tests/app.test.ts']);
   });
 });
