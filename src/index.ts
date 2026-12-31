@@ -5,20 +5,42 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Ultra-fast bypass for hook invocations: avoid importing commander, SQLite, or MCP SDK
-if (process.argv[2] === 'hook-event') {
-  const { runHookEvent } = await import('./hook-event.js');
-  await runHookEvent(process.argv.slice(3));
-} else {
-  await runMainCli();
-}
+void (async () => {
+  if (process.argv[2] === 'hook-event') {
+    const { runHookEvent } = await import('./hook-event.js');
+    await runHookEvent(process.argv.slice(3));
+  } else {
+    await runMainCli();
+  }
+})().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
 
 function getPackageSkillDir(): string {
-  const thisFile = fileURLToPath(import.meta.url);
-  return path.resolve(path.dirname(thisFile), '..', 'skill');
+  try {
+    if (import.meta.url) {
+      const thisFile = fileURLToPath(import.meta.url);
+      const candidate = path.resolve(path.dirname(thisFile), '..', 'skill');
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  } catch {
+    // Fallback for bundled SEA executables
+  }
+  const nearExe = path.resolve(path.dirname(process.execPath), 'skill');
+  if (fs.existsSync(nearExe)) return nearExe;
+  return path.resolve(process.cwd(), 'skill');
 }
 
 function getEntryScriptPath(): string {
-  return fileURLToPath(import.meta.url);
+  try {
+    if (import.meta.url) {
+      return fileURLToPath(import.meta.url);
+    }
+  } catch {
+    // Fallback for bundled SEA executables
+  }
+  return process.execPath;
 }
 
 async function runMainCli(): Promise<void> {
@@ -503,6 +525,33 @@ async function runMainCli(): Promise<void> {
       process.on('SIGINT', () => void shutdown());
       process.on('SIGTERM', () => void shutdown());
     });
+
+  if (process.argv.length <= 2) {
+    // Double-clicking RelayCode-Windows.exe launches the background daemon + Control Center automatically
+    const status = DaemonServiceManager.getStatus();
+    if (!status.running) {
+      try {
+        DaemonServiceManager.startDetached(getEntryScriptPath());
+      } catch {
+        // Non-fatal: dashboard still starts and shows daemon controls
+      }
+    }
+    const { openBrowser, startDashboardServer } = await import('./ui/server.js');
+    const dash = await startDashboardServer({
+      port: 4321,
+      entryScriptPath: getEntryScriptPath(),
+      repoDir: process.cwd(),
+    });
+    console.log(`RelayCode Desktop running at ${dash.url} (close window or Ctrl+C to stop)`);
+    openBrowser(dash.url);
+    const shutdown = async () => {
+      await dash.close();
+      process.exit(0);
+    };
+    process.on('SIGINT', () => void shutdown());
+    process.on('SIGTERM', () => void shutdown());
+    return;
+  }
 
   await program.parseAsync(process.argv);
 }

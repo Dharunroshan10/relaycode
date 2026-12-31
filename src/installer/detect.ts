@@ -79,6 +79,13 @@ export function resolveRelaycodeInvocation(
 
   const nodeBin = process.execPath;
   const script = path.resolve(entryScriptPath);
+  if (script.toLowerCase() === path.resolve(nodeBin).toLowerCase()) {
+    return {
+      command: nodeBin,
+      argsPrefix: [],
+      formatCommand: (subArgs) => [quoteArg(nodeBin), ...subArgs.map(quoteArg)].join(' '),
+    };
+  }
   return {
     command: nodeBin,
     argsPrefix: [script],

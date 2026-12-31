@@ -1328,7 +1328,10 @@ export class DaemonServiceManager {
       return { started: false, pid: status.pid, alreadyRunning: true };
     }
     fs.mkdirSync(getRelaycodeHome(), { recursive: true });
-    const child = spawn(process.execPath, [entryScriptPath, 'daemon', 'run'], {
+    const isSelfExe =
+      path.resolve(entryScriptPath).toLowerCase() === path.resolve(process.execPath).toLowerCase();
+    const spawnArgs = isSelfExe ? ['daemon', 'run'] : [entryScriptPath, 'daemon', 'run'];
+    const child = spawn(process.execPath, spawnArgs, {
       detached: true,
       stdio: 'ignore',
       env: process.env,
@@ -1405,9 +1408,11 @@ export class DaemonServiceManager {
 
   static async installService(entryScriptPath: string): Promise<{ installed: boolean; platform: string; detail: string }> {
     const nodePath = process.execPath;
+    const isSelfExe =
+      path.resolve(entryScriptPath).toLowerCase() === path.resolve(nodePath).toLowerCase();
     if (process.platform === 'win32') {
       const taskName = 'RelayCodeDaemon';
-      const cmd = `"${nodePath}" "${entryScriptPath}" daemon run`;
+      const cmd = isSelfExe ? `"${nodePath}" daemon run` : `"${nodePath}" "${entryScriptPath}" daemon run`;
       await execFileAsync(
         'schtasks',
         ['/Create', '/TN', taskName, '/TR', cmd, '/SC', 'ONLOGON', '/RL', 'LIMITED', '/F'],

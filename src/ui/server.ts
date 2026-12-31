@@ -56,8 +56,18 @@ export interface DashboardServerOptions {
 }
 
 function defaultPackageSkillDir(): string {
-  const thisFile = fileURLToPath(import.meta.url);
-  return path.resolve(path.dirname(thisFile), '..', '..', 'skill');
+  try {
+    if (import.meta.url) {
+      const thisFile = fileURLToPath(import.meta.url);
+      const candidate = path.resolve(path.dirname(thisFile), '..', '..', 'skill');
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  } catch {
+    // Fallback for bundled SEA executables
+  }
+  const nearExe = path.resolve(path.dirname(process.execPath), 'skill');
+  if (fs.existsSync(nearExe)) return nearExe;
+  return path.resolve(process.cwd(), 'skill');
 }
 
 const SECURITY_HEADERS: Record<string, string> = {

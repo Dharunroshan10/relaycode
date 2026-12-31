@@ -824,30 +824,26 @@ export function getDashboardHtml(): string {
           <div class="notif-row">
             <div class="notif-head">
               <div class="notif-info">
-                <span class="notif-name">Phone Alerts</span>
-                <span class="notif-desc" id="descMobilePush">Instant mobile push · just enter your mobile number (no SID or API keys)</span>
+                <span class="notif-name">Telegram Bot (Free)</span>
+                <span class="notif-desc">Free unlimited mobile alerts via your own Telegram bot</span>
               </div>
               <div class="row-actions">
-                <label class="switch"><input type="checkbox" id="notifMobileEnabled" /> On</label>
-                <button class="small" data-test-channel="mobile_push">Test</button>
+                <label class="switch"><input type="checkbox" id="notifTgEnabled" /> On</label>
+                <button class="small" data-test-channel="telegram">Test</button>
               </div>
             </div>
-            <div class="notif-fields open" id="cfgMobilePush" style="padding-top:0.875rem;">
+            <div class="notif-fields open" id="cfgTg" style="padding-top:0.875rem;">
               <div class="grid-2">
-                <div class="field">
-                  <label>Mobile Number</label>
-                  <input type="text" id="notifMobilePhone" placeholder="+91 98765 43210" autocomplete="tel" />
-                </div>
-                <div class="field">
-                  <label>Your Push Channel (auto-generated)</label>
-                  <div style="display:flex; gap:0.5rem; align-items:center;">
-                    <input type="text" id="mobilePushTopicPreview" readonly placeholder="Enter mobile number..." style="font-family:var(--mono); color:var(--secondary);" />
-                    <button type="button" class="small" id="btnCopyMobileTopic">Copy</button>
-                    <a id="mobilePushAppLink" href="https://ntfy.sh" target="_blank" rel="noopener noreferrer" style="font-size:0.75rem; color:var(--text); text-decoration:none; padding:0.375rem 0.625rem; border:1px solid var(--border); border-radius:var(--radius-sm); white-space:nowrap;">Open</a>
-                  </div>
-                </div>
+                <div class="field"><label>Bot Token (from @BotFather)</label><input type="password" id="notifTgToken" placeholder="123456:ABC... or \${RELAYCODE_TELEGRAM_TOKEN}" /><div class="hint" id="notifTgTokenHint"></div></div>
+                <div class="field"><label>Your Chat ID (from @userinfobot)</label><input type="text" id="notifTgChatId" placeholder="987654321" /></div>
               </div>
-              <div class="hint" style="margin-top:0.5rem;">1. Enter your mobile number and click <strong>Save</strong>. 2. Install the free <strong>ntfy</strong> app (iOS / Android) and subscribe to your channel above.</div>
+              <div class="hint" style="margin-top:0.55rem; line-height:1.6;">
+                <strong>Easy 4-step setup:</strong>
+                1. Open Telegram, search <strong>@BotFather</strong>, send <code>/newbot</code>, and copy the <strong>Bot Token</strong>.
+                2. Open your new bot link and tap <strong>Start</strong>.
+                3. Search <strong>@userinfobot</strong>, tap <strong>Start</strong>, and copy your numeric <strong>Chat ID</strong>.
+                4. Paste both above, toggle <strong>On</strong>, click <strong>Save</strong>, then hit <strong>Test</strong>.
+              </div>
             </div>
           </div>
 
@@ -867,9 +863,39 @@ export function getDashboardHtml(): string {
 
         <details class="section" id="advancedGateways">
           <summary class="section-head" style="cursor:pointer; user-select:none;">
-            <span class="section-title">Advanced Gateways</span>
-            <span class="hint" style="margin:0;">Telegram, Discord, Twilio SMS, WhatsApp, Webhook</span>
+            <span class="section-title">Advanced &amp; Pro Gateways</span>
+            <span class="hint" style="margin:0;">WhatsApp, Phone SMS, ntfy Push, Discord, Webhook</span>
           </summary>
+
+          <div class="notif-row">
+            <div class="notif-head">
+              <div class="notif-info">
+                <span class="notif-name">Phone Push (ntfy)</span>
+                <span class="notif-desc" id="descMobilePush">Instant mobile push via ntfy app</span>
+              </div>
+              <div class="row-actions">
+                <label class="switch"><input type="checkbox" id="notifMobileEnabled" /> On</label>
+                <button class="small" data-toggle-cfg="cfgMobilePush">Configure</button>
+                <button class="small" data-test-channel="mobile_push">Test</button>
+              </div>
+            </div>
+            <div class="notif-fields" id="cfgMobilePush">
+              <div class="grid-2">
+                <div class="field">
+                  <label>Mobile Number</label>
+                  <input type="text" id="notifMobilePhone" placeholder="+91 98765 43210" autocomplete="tel" />
+                </div>
+                <div class="field">
+                  <label>Push Channel</label>
+                  <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <input type="text" id="mobilePushTopicPreview" readonly placeholder="Enter mobile number..." style="font-family:var(--mono); color:var(--secondary);" />
+                    <button type="button" class="small" id="btnCopyMobileTopic">Copy</button>
+                    <a id="mobilePushAppLink" href="https://ntfy.sh" target="_blank" rel="noopener noreferrer" style="font-size:0.75rem; color:var(--text); text-decoration:none; padding:0.375rem 0.625rem; border:1px solid var(--border); border-radius:var(--radius-sm); white-space:nowrap;">Open</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
 
           <div class="notif-row">
             <div class="notif-head">
@@ -918,26 +944,6 @@ export function getDashboardHtml(): string {
               <div id="waMetaFields" class="grid-2" style="display:none; margin-top:0.75rem;">
                 <div class="field"><label>Meta Phone Number ID</label><input type="text" id="notifWaPhoneId" placeholder="123456789012345" /></div>
                 <div class="field"><label>Meta Access Token</label><input type="password" id="notifWaAccessToken" placeholder="EAA..." /><div class="hint" id="notifWaAccessHint"></div></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="notif-row">
-            <div class="notif-head">
-              <div class="notif-info">
-                <span class="notif-name">Telegram</span>
-                <span class="notif-desc">Bot API chat alerts</span>
-              </div>
-              <div class="row-actions">
-                <label class="switch"><input type="checkbox" id="notifTgEnabled" /> On</label>
-                <button class="small" data-toggle-cfg="cfgTg">Configure</button>
-                <button class="small" data-test-channel="telegram">Test</button>
-              </div>
-            </div>
-            <div class="notif-fields" id="cfgTg">
-              <div class="grid-2">
-                <div class="field"><label>Bot Token</label><input type="password" id="notifTgToken" placeholder="123456:ABC... or \${RELAYCODE_TELEGRAM_TOKEN}" /><div class="hint" id="notifTgTokenHint"></div></div>
-                <div class="field"><label>Chat ID</label><input type="text" id="notifTgChatId" placeholder="987654321" /></div>
               </div>
             </div>
           </div>

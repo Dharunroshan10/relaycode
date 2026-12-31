@@ -1112,6 +1112,134 @@
     }
 
     /* =========================================================================
+       TELEGRAM BEGINNER GUIDE & PRICING SECTION (Layerwise aesthetic)
+       ========================================================================= */
+    .tg-steps-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .tg-step-card {
+      background: var(--bento);
+      border: 1px solid var(--bento-border);
+      border-radius: 12px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tg-step-num {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      color: var(--fg);
+    }
+    .tg-step-card h3 {
+      margin: 2px 0 0;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .tg-step-card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.58;
+      color: var(--fg-muted);
+    }
+
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+    .price-card {
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .price-card.featured {
+      background: rgba(255, 255, 255, 0.045);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .price-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .price-name { font-size: 16px; font-weight: 600; color: var(--fg); }
+    .popular-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--bg);
+      background: var(--fg);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .price-amount {
+      margin: 14px 0 6px;
+      font-size: 40px;
+      font-weight: 650;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--fg);
+    }
+    .price-amount span {
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--fg-muted);
+      letter-spacing: 0;
+    }
+    .price-sub {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--fg-muted);
+    }
+    .price-list {
+      list-style: none;
+      margin: 20px 0 0;
+      padding: 18px 0 0;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      font-size: 13.5px;
+      color: var(--fg-muted);
+    }
+    .price-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .price-list li::before {
+      content: "✓";
+      color: var(--green);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    @media (max-width: 980px) {
+      .tg-steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .pricing-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .tg-steps-grid { grid-template-columns: 1fr; }
+    }
+
+    /* =========================================================================
        CLOSING SPOTLIGHT & LIGHT-RAY CTA CARD (Layerwise signature)
        ========================================================================= */
     .cta-section {
@@ -1336,18 +1464,17 @@
         </a>
         <nav class="nav" aria-label="Primary">
           <a href="#features">Features</a>
-          <a href="#connect">How to connect</a>
-          <a href="#integrations">Integrations</a>
+          <a href="#telegram-guide">Telegram Setup</a>
+          <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
           <a href="#support">Contact</a>
         </nav>
       </div>
       <div class="header-right">
-        <a class="btn sm" href="/app">Open Web App</a>
-        <a class="btn sm" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="btn primary sm" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span>Download ZIP</span>
+        <a class="btn sm" href="/app">Web App</a>
+        <a class="btn primary sm" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.55 10.35 4.5v7.1H3V5.55zm8.35-1.19L21 3v8.6h-9.65V4.36zM3 12.6h7.35v7.1L3 18.65V12.6zm8.35 0H21V21l-9.65-1.36V12.6z"/></svg>
+          <span>Download .exe</span>
         </a>
         <button class="menu-toggle" type="button" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
@@ -1400,11 +1527,14 @@
         </p>
 
         <div class="hero-ctas stagger-3">
-          <a class="btn primary shine-wrap" href="/app">Open Web App</a>
-          <a class="btn" href="#connect">Install CLI</a>
-          <a class="btn" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+          <a class="btn primary shine-wrap" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.55 10.35 4.5v7.1H3V5.55zm8.35-1.19L21 3v8.6h-9.65V4.36zM3 12.6h7.35v7.1L3 18.65V12.6zm8.35 0H21V21l-9.65-1.36V12.6z"/></svg>
+            <span>Download for Windows (.exe)</span>
+          </a>
+          <a class="btn" href="/app">Open Web App</a>
+          <a class="btn" href="#telegram-guide">Free Telegram Guide</a>
         </div>
-        <p class="hero-meta stagger-3">Open source · MIT License · Runs locally on Node.js 22.13+ (zero cloud uploads)</p>
+        <p class="hero-meta stagger-3">Double-click to auto-run &amp; auto-detect your IDEs · Free Telegram alerts · MIT Open Source</p>
 
         <!-- Centerpiece 3-Pane Interactive Desktop App Mockup -->
         <div class="app-frame stagger-4" aria-label="Interactive RelayCode Control Center walkthrough">
@@ -1741,6 +1871,120 @@
               </tr>
             </tbody>
           </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Non-Technical 4-Step Telegram Setup Guide -->
+    <section class="band" id="telegram-guide" style="border-top:1px solid var(--border-soft);">
+      <div class="container">
+        <div class="band-head reveal">
+          <div class="eyebrow">Free Mobile Alerts</div>
+          <h2 class="band-title">
+            Set up free Telegram alerts in 60 seconds.
+            <span class="dim">No coding required.</span>
+          </h2>
+          <p class="band-desc">
+            Telegram bots are 100% free with unlimited messages. Follow these four simple steps on your phone to connect Telegram to RelayCode.
+          </p>
+        </div>
+
+        <div class="tg-steps-grid reveal">
+          <article class="tg-step-card">
+            <span class="tg-step-num">1</span>
+            <h3>Create a free bot</h3>
+            <p>Open Telegram, search for <strong>@BotFather</strong> (blue verified badge), tap <strong>Start</strong>, and send the message <code>/newbot</code>.</p>
+          </article>
+          <article class="tg-step-card">
+            <span class="tg-step-num">2</span>
+            <h3>Copy your Bot Token</h3>
+            <p>Give your bot any name (for example <em>My RelayCode Bot</em>) and a username ending in <code>bot</code>. BotFather will reply with a secret <strong>Bot Token</strong> — copy it.</p>
+          </article>
+          <article class="tg-step-card">
+            <span class="tg-step-num">3</span>
+            <h3>Get your Chat ID</h3>
+            <p>Tap your new bot's link and press <strong>Start</strong>. Next, search for <strong>@userinfobot</strong> in Telegram, press <strong>Start</strong>, and copy the numeric <strong>Id</strong> it sends you.</p>
+          </article>
+          <article class="tg-step-card">
+            <span class="tg-step-num">4</span>
+            <h3>Paste into RelayCode</h3>
+            <p>Open RelayCode → <strong>Alerts</strong>, paste your <strong>Bot Token</strong> and <strong>Chat ID</strong>, switch Telegram <strong>On</strong>, click <strong>Save</strong>, and press <strong>Test</strong>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pricing Section (Free Telegram vs Paid WhatsApp & Phone SMS) -->
+    <section class="band" id="pricing" style="border-top:1px solid var(--border-soft);">
+      <div class="container">
+        <div class="band-head reveal">
+          <div class="eyebrow">Pricing</div>
+          <h2 class="band-title">
+            Free forever with Telegram.
+            <span class="dim">Upgrade only if you want WhatsApp or SMS.</span>
+          </h2>
+          <p class="band-desc">
+            The desktop app, auto-detection, git worktree resume, and Telegram alerts are completely free. Paid plans cover carrier &amp; WhatsApp API messaging costs.
+          </p>
+        </div>
+
+        <div class="pricing-grid reveal">
+          <!-- Free Tier -->
+          <article class="price-card">
+            <div>
+              <div class="price-top">
+                <span class="price-name">Free</span>
+              </div>
+              <div class="price-amount">$0 <span>/ forever</span></div>
+              <p class="price-sub">Everything you need for unattended coding with free Telegram &amp; Desktop alerts.</p>
+              <ul class="price-list">
+                <li>Windows Desktop App (<code>RelayCode-Windows.exe</code>) &amp; CLI</li>
+                <li>Auto-detects Antigravity, Claude Code, Codex &amp; active projects</li>
+                <li><strong>Unlimited free Telegram Bot alerts</strong></li>
+                <li>Native Windows / macOS / Linux desktop notifications</li>
+                <li>Manual-Edit Guard, Git Worktree Isolation &amp; Account-Switch Wake</li>
+              </ul>
+            </div>
+            <a class="btn" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download style="width:100%;">Download Free (.exe)</a>
+          </article>
+
+          <!-- Pro WhatsApp & SMS Tier -->
+          <article class="price-card featured">
+            <div>
+              <div class="price-top">
+                <span class="price-name">Pro Alerts</span>
+                <span class="popular-pill">Popular</span>
+              </div>
+              <div class="price-amount">$5 <span>/ month</span></div>
+              <p class="price-sub">Direct WhatsApp &amp; SMS alerts to your phone number — zero Twilio or Meta setup.</p>
+              <ul class="price-list">
+                <li>Everything in Free</li>
+                <li><strong>Direct WhatsApp alerts</strong> to your phone number</li>
+                <li><strong>Direct SMS text alerts</strong> worldwide</li>
+                <li>Managed messaging relay (no Twilio SID or Meta Cloud API needed)</li>
+                <li>Priority email &amp; setup support</li>
+              </ul>
+            </div>
+            <button type="button" class="btn primary" id="btnChoosePro" style="width:100%;">Get Pro WhatsApp &amp; SMS</button>
+          </article>
+
+          <!-- Team / BYOK Tier -->
+          <article class="price-card">
+            <div>
+              <div class="price-top">
+                <span class="price-name">Team &amp; BYOK</span>
+              </div>
+              <div class="price-amount">Custom</div>
+              <p class="price-sub">For engineering teams using their own Twilio, Meta WhatsApp, Discord, or internal webhooks.</p>
+              <ul class="price-list">
+                <li>Everything in Free</li>
+                <li>Bring your own Twilio / Meta / Discord / Custom Webhook keys</li>
+                <li>Shared team notification relay &amp; custom SLA</li>
+                <li>Dedicated onboarding &amp; agent hook integration help</li>
+              </ul>
+            </div>
+            <button type="button" class="btn" id="btnChooseTeam" style="width:100%;">Contact sales</button>
+          </article>
         </div>
       </div>
     </section>
@@ -2387,6 +2631,17 @@ relaycode watch codex`,
         btnSubmitSupport.textContent = origLabel;
       }
     });
+    // Pricing buttons pre-fill Contact form cleanly
+    function openContactWithSubject(subj) {
+      const contactTab = document.querySelector('[data-fmode="contact"]');
+      if (contactTab) contactTab.click();
+      const subjEl = document.getElementById('fSubject');
+      if (subjEl) subjEl.value = subj;
+      const sec = document.getElementById('support');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+    }
+    document.getElementById('btnChoosePro')?.addEventListener('click', () => openContactWithSubject('Pro WhatsApp & SMS Alerts ($5/mo)'));
+    document.getElementById('btnChooseTeam')?.addEventListener('click', () => openContactWithSubject('Team & BYOK Plan Inquiry'));
   </script>
 </body>
 </html>
