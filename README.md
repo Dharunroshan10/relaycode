@@ -1,9 +1,13 @@
 # RelayCode
 
+[![Live Site](https://img.shields.io/badge/Live_Site-relaycode--k36z.vercel.app-000000?logo=vercel&logoColor=white)](https://relaycode-k36z.vercel.app/)
 [![CI](https://img.shields.io/badge/CI-GitHub_Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/ci.yml)
 [![Node](https://img.shields.io/badge/Node.js-%E2%89%A522.13-339933?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-000000.svg)](LICENSE)
+
+> [!TIP]
+> **Live Website:** [https://relaycode-k36z.vercel.app/](https://relaycode-k36z.vercel.app/) — Interactive walkthrough, setup guide, zero-SID phone push calculator, and direct [Download ZIP](https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip). *(RelayCode's daemon, MCP server, hooks, and git worktrees run locally on your machine.)*
 
 **Never lose momentum to 5-hour AI coding agent rate limits again.**
 
