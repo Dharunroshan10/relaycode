@@ -3,1284 +3,1541 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>RelayCode — Resume AI coding agents after rate limits</title>
-  <meta name="description" content="RelayCode checkpoints Google Antigravity, Claude Code, and OpenAI Codex locally, alerts your phone when quota resets, and continues in an isolated git worktree." />
+  <title>RelayCode — Auto-resume AI coding agents after rate limits</title>
+  <meta name="description" content="Open-source local CLI, MCP server, background daemon, and control center for Google Antigravity, Claude Code, and OpenAI Codex. Zero-SID phone alerts and isolated git-worktree resume." />
   <meta property="og:title" content="RelayCode" />
-  <meta property="og:description" content="Local checkpointing, zero-SID phone push alerts, and isolated git-worktree auto-resume for Google Antigravity, Claude Code, and OpenAI Codex." />
+  <meta property="og:description" content="Auto-resume Google Antigravity, Claude Code, and OpenAI Codex after 5-hour rate limits. Local-first, MIT licensed." />
   <meta property="og:type" content="website" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#0a0a0a" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate icon" type="image/x-icon" href="/favicon.ico" />
-  <link rel="stylesheet" href="/assets/font.css" />
-  <link rel="stylesheet" href="/assets/transition.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --paper: #000000;
-      --surface: #0a0a0c;
-      --surface-2: #121216;
-      --surface-3: #19191f;
-      --ink: #f5f5f7;
-      --secondary: #a1a1aa;
-      --muted: #71717a;
-      --line: rgba(255, 255, 255, 0.11);
-      --line-strong: rgba(255, 255, 255, 0.24);
-      --button-color: #ffffff;
-      --button-text: #000000;
-      --ok: #30d158;
-      --warn: #f59e0b;
-      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-      --font: "Instrument Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      --bg: #0a0a0a;
+      --bg-deep: #000000;
+      --bento: #151517;
+      --bento-border: #2b2b30;
+      --mockup-bg: #0d0d0f;
+      --mockup-panel: #111113;
+      --fg: #ededed;
+      --fg-muted: #a1a1a1;
+      --fg-subtle: #878787;
+      --border: rgba(255, 255, 255, 0.14);
+      --border-soft: rgba(255, 255, 255, 0.08);
+      --green: #00ca52;
+      --green-bg: rgba(0, 202, 82, 0.12);
+      --green-border: rgba(0, 202, 82, 0.28);
+      --blue: #50a8ff;
+      --amber: #ffb200;
+      --amber-bg: rgba(255, 178, 0, 0.1);
+      --amber-border: rgba(255, 178, 0, 0.3);
+      --claude: #d97757;
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --max-w: 1280px;
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
     html {
       scroll-behavior: smooth;
-      background: var(--paper);
-      color: var(--ink);
-      font-family: var(--font);
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--font-sans);
       font-size: 16px;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
     body {
       margin: 0;
-      background: var(--paper);
-      color: var(--ink);
+      background: var(--bg);
+      color: var(--fg);
       line-height: 1.5;
       overflow-x: clip;
     }
     a { color: inherit; }
     button, input { font-family: inherit; }
-    a:focus-visible, button:focus-visible, input:focus-visible {
-      outline: 2px solid #ffffff;
-      outline-offset: 3px;
+    a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(237, 237, 237, 0.35);
     }
     code {
-      font-family: var(--mono);
-      font-size: 0.86em;
-      color: #f4f4f5;
-      background: rgba(255, 255, 255, 0.07);
-      padding: 0.1em 0.36em;
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #ededed;
+      padding: 0.1em 0.38em;
       border-radius: 5px;
     }
 
-    /* =========================================================================
-       1. OPENING — taste-skill "exploded" direction (Parts assembled in order)
-       ========================================================================= */
-    .ts-exploded {
-      position: relative;
-      box-sizing: border-box;
-      display: grid;
-      isolation: isolate;
-      --space: clamp(min(1.25rem, 6vw), 3.6vw, 5rem);
-      min-block-size: min(98svh, 82vw);
-      padding: clamp(1.25rem, 2.6vw, 2.5rem) var(--space) var(--space);
-      gap: clamp(1rem, 2vw, 2.25rem);
-      align-items: center;
-      grid-template-columns: 2fr 3fr 3fr;
-      grid-template-rows: auto 1fr auto auto;
-      grid-template-areas:
-        "menu menu menu"
-        "work work work"
-        "title title context"
-        ". . action";
-      font-family: var(--font);
-      background:
-        radial-gradient(62% 50% at 50% 42%, rgba(255, 255, 255, 0.065) 0%, rgba(0, 0, 0, 0) 74%);
-    }
-    .ts-exploded > * { margin: 0; min-inline-size: 0; }
-
-    /* Name and key link at opposite ends */
-    .ts-exploded > .menu {
-      grid-area: menu;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem 1.5rem;
-      font-weight: 470;
-      letter-spacing: normal;
-      line-height: 1.25;
-    }
-    .brand-link {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.65rem;
-      text-decoration: none;
-      font-size: clamp(1.15rem, 0.95rem + 0.65vw, 1.5rem);
-      font-weight: 650;
-      letter-spacing: -0.02em;
-      min-height: 44px;
-    }
-    .brand-link svg { width: 22px; height: 22px; display: block; }
-    .menu-right {
-      display: flex;
-      align-items: center;
-      gap: 1.25rem;
-      font-size: 0.95rem;
-    }
-    .menu-right a {
-      text-decoration: none;
-      color: var(--secondary);
-      min-height: 44px;
-      display: inline-flex;
-      align-items: center;
-      white-space: nowrap;
-      transition: color 150ms ease;
-    }
-    .menu-right a:hover { color: #ffffff; }
-    .menu-right a[data-ts-keep] {
-      color: #ffffff;
-      font-weight: 560;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.35);
-      padding-bottom: 0.1rem;
-      min-height: auto;
-    }
-    .menu-right a[data-ts-keep]:hover { border-bottom-color: #ffffff; }
-
-    /* Exploded Assembly Stage (.work) */
-    .ts-exploded > .work {
-      grid-area: work;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 1.35rem;
-      padding: clamp(1.25rem, 3vw, 2.75rem) 0;
-    }
-    .assembly-stage {
-      position: relative;
+    .container {
       width: 100%;
-      max-width: 1120px;
-      min-height: 290px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      perspective: 1200px;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding-inline: 24px;
     }
-    /* Ground plane & axis rail — exposes the join even with motion off */
-    .assembly-floor {
-      position: absolute;
-      inset: auto 8% 12px 8%;
-      height: 54px;
-      border-radius: 50%;
-      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.025) 48%, transparent 75%);
-      pointer-events: none;
-    }
-    .assembly-axis {
-      position: absolute;
-      left: 6%;
-      right: 6%;
-      top: 50%;
-      height: 1px;
-      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.28) 18%, rgba(255, 255, 255, 0.45) 50%, rgba(255, 255, 255, 0.28) 82%, transparent 100%);
-      pointer-events: none;
-      z-index: 0;
-    }
-    .axis-pulse {
-      position: absolute;
-      top: -1px;
-      left: 0;
-      width: 110px;
-      height: 3px;
-      border-radius: 999px;
-      background: linear-gradient(90deg, transparent, #ffffff, transparent);
-      animation: axisGlide 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-    }
-    @keyframes axisGlide {
-      0% { transform: translateX(0); opacity: 0; }
-      15% { opacity: 0.95; }
-      85% { opacity: 0.95; }
-      100% { transform: translateX(calc(min(1120px, 88vw) - 110px)); opacity: 0; }
-    }
-
-    .assembly-parts {
-      position: relative;
-      z-index: 2;
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: clamp(0.85rem, 2.2vw, 2rem);
-      width: 100%;
-      align-items: center;
-      transform-style: preserve-3d;
-    }
-    .part-plate {
-      position: relative;
-      border-radius: 18px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      padding: 1.25rem;
-      min-height: 214px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      text-align: left;
-      color: var(--ink);
-      cursor: pointer;
-      box-shadow:
-        0 26px 56px rgba(0, 0, 0, 0.85),
-        inset 0 1px 0 rgba(255, 255, 255, 0.22);
-      transition: border-color 180ms ease, box-shadow 180ms ease;
-      will-change: transform;
-    }
-    /* Shade each layer along the assembly axis (depth shading per taste-skill) */
-    .part-plate[data-layer="0"] { background: linear-gradient(155deg, #1b1b21 0%, #0c0c10 100%); }
-    .part-plate[data-layer="1"] {
-      background: linear-gradient(155deg, #25252d 0%, #0f0f14 100%);
-      border-color: rgba(255, 255, 255, 0.32);
-      box-shadow:
-        0 32px 72px rgba(0, 0, 0, 0.92),
-        0 0 48px rgba(255, 255, 255, 0.08),
-        inset 0 1px 1px rgba(255, 255, 255, 0.45);
-    }
-    .part-plate[data-layer="2"] { background: linear-gradient(155deg, #17171c 0%, #0a0a0d 100%); }
-    .part-plate[data-layer="3"] { background: linear-gradient(155deg, #121216 0%, #070709 100%); }
-
-    .part-plate:hover, .part-plate.selected {
-      border-color: rgba(255, 255, 255, 0.56);
-    }
-    /* Join pins on the sides of plates */
-    .part-plate::before, .part-plate::after {
-      content: "";
-      position: absolute;
-      top: 50%;
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: #000000;
-      border: 1.5px solid rgba(255, 255, 255, 0.45);
-      transform: translateY(-50%);
-      pointer-events: none;
-    }
-    .part-plate::before { left: -4px; }
-    .part-plate::after { right: -4px; }
-    .part-plate[data-layer="0"]::before { display: none; }
-    .part-plate[data-layer="3"]::after { display: none; }
-
-    .plate-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-    }
-    .plate-title {
-      font-size: 1rem;
-      font-weight: 600;
-      letter-spacing: -0.015em;
-    }
-    .plate-desc {
-      font-size: 0.84rem;
-      color: var(--secondary);
-      line-height: 1.45;
-      margin-top: 0.3rem;
-    }
-    .plate-art {
-      margin-top: 0.9rem;
-      padding-top: 0.85rem;
-      border-top: 1px solid rgba(255, 255, 255, 0.08);
-      display: flex;
-      align-items: center;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      color: var(--secondary);
-    }
-    .core-mark-box {
-      width: 52px;
-      height: 52px;
-      border-radius: 14px;
-      background: #000000;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      display: grid;
-      place-items: center;
-    }
-    .core-mark-box svg { width: 26px; height: 26px; display: block; }
-
-    /* Interactive Assembly Control Row */
-    .assembly-controls {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.65rem;
-      flex-wrap: wrap;
-    }
-    .ctrl-chip {
-      min-height: 40px;
-      padding: 0 1rem;
-      border-radius: 999px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      color: var(--secondary);
-      font-size: 0.875rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 90ms ease-out;
-    }
-    .ctrl-chip:hover { color: #ffffff; border-color: rgba(255, 255, 255, 0.48); }
-    .ctrl-chip:active { transform: scale(0.97); }
-    .ctrl-chip[aria-pressed="true"] {
-      background: #ffffff;
-      color: #000000;
-      border-color: #ffffff;
-      font-weight: 600;
-    }
-    .assembly-readout {
-      font-size: 0.875rem;
-      color: var(--secondary);
-      text-align: center;
-      max-width: 62ch;
-    }
-    .assembly-readout strong { color: #ffffff; font-weight: 600; }
-
-    /* Opening Title, Context, Action (.ts-exploded areas) */
-    .ts-exploded > .title {
-      grid-area: title;
-      overflow-wrap: anywhere;
-      text-wrap: balance;
-      font-family: var(--font);
-      font-size: clamp(2.15rem, 5.4vw, 6.25rem);
-      font-weight: 520;
-      letter-spacing: -0.025em;
-      line-height: 0.99;
-      justify-self: end;
-      text-align: end;
-    }
-    .ts-exploded > .context {
-      grid-area: context;
-      font-size: clamp(1rem, 1.35vw, 1.35rem);
-      max-inline-size: 40ch;
-      line-height: 1.48;
-      color: var(--secondary);
-      align-self: end;
-    }
-    .ts-exploded > .action {
-      grid-area: action;
-      justify-self: start;
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      flex-wrap: wrap;
-    }
-
-    /* taste-skill .ts-button (tactile expanding outer halo + crisp press) */
-    .ts-button {
-      --ts-fill: #ffffff;
-      --ts-label: #000000;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
-      position: relative;
-      isolation: isolate;
-      box-sizing: border-box;
-      min-inline-size: 2.75rem;
-      min-block-size: 3em;
-      padding: 0.72em 1.45em;
-      border: 0;
-      border-radius: 1.6em;
-      color: var(--ts-label);
-      background: transparent;
-      text-decoration: none;
-      font-family: var(--font);
-      font-size: clamp(0.95rem, 1.05vw, 1.125rem);
-      font-weight: 580;
-      line-height: 1.2;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-    .ts-button::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-      background: var(--ts-fill);
-    }
-    .ts-button::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-      border: 1.5px solid var(--ts-fill);
-      transform: scale(0.95);
-      opacity: 0;
-    }
-    @media (prefers-reduced-motion: no-preference) {
-      .ts-button::before, .ts-button::after {
-        transition: transform 230ms cubic-bezier(0.23, 1, 0.32, 1), opacity 180ms ease-out;
-      }
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .ts-button:hover::before { transform: scale(0.98); }
-      .ts-button:hover::after { transform: scale(1.04, 1.15); opacity: 1; }
-    }
-    .ts-button:active::before { transition-duration: 90ms; transform: scale(0.96); }
-    .ts-button:active::after { transition-duration: 90ms; opacity: 0; }
-
-    .ghost-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 48px;
-      padding: 0 1.25rem;
-      border-radius: 999px;
-      border: 1px solid var(--line-strong);
-      background: transparent;
-      color: #ffffff;
-      text-decoration: none;
-      font-size: 0.95rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 150ms ease, border-color 150ms ease, transform 90ms ease-out;
-    }
-    .ghost-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.45); }
-    .ghost-btn:active { transform: scale(0.97); }
 
     /* =========================================================================
-       2. STORY FLOW — taste-skill .ts-flow (Pieces 2 through 8, 8 sections total)
+       ENTRANCE & ATMOSPHERIC KEYFRAMES
        ========================================================================= */
-    .ts-flow {
-      --side: clamp(1.25rem, 4vw, 5.5rem);
-      --gap: clamp(1rem, 2vw, 2.5rem);
-      padding-bottom: clamp(4rem, 9vw, 9rem);
+    @keyframes lwEnter {
+      from { opacity: 0; transform: translateY(22px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-    .ts-flow > * {
-      box-sizing: border-box;
-      display: grid;
-      padding-inline: var(--side);
-      gap: var(--gap);
-      align-items: center;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+    @keyframes lwGlow {
+      0%, 100% { opacity: 0.72; transform: translateX(-50%) scale(1); }
+      50% { opacity: 1; transform: translateX(-50%) scale(1.06); }
     }
-    .ts-flow > * > * { min-inline-size: 0; margin: 0; }
-    .ts-flow > * > .heading {
-      grid-area: heading;
-      font-family: var(--font);
-      font-size: clamp(1.75rem, 3.4vw, 3.5rem);
-      font-weight: 520;
-      line-height: 1.06;
-      letter-spacing: -0.024em;
-      text-wrap: balance;
+    @keyframes lwRays {
+      0%, 100% { transform: translateX(-50%) rotate(-1.2deg); opacity: 0.45; }
+      50% { transform: translateX(-50%) rotate(1.2deg); opacity: 0.68; }
     }
-    .ts-flow > * > .context {
-      grid-area: context;
-      max-inline-size: 46ch;
-      font-size: 1.02rem;
-      line-height: 1.55;
-      color: var(--secondary);
+    @keyframes lwShine {
+      0% { transform: translateX(-120%); }
+      60%, 100% { transform: translateX(220%); }
     }
-    .ts-flow > * > .work { grid-area: work; }
-    .ts-flow > * > .other { grid-area: other; }
-    .ts-flow > * > .records { grid-area: records; }
-    .ts-flow > * > .action { grid-area: action; }
+    .stagger-0 { animation: lwEnter 0.72s var(--ease-out) 0ms both; }
+    .stagger-1 { animation: lwEnter 0.78s var(--ease-out) 80ms both; }
+    .stagger-2 { animation: lwEnter 0.78s var(--ease-out) 160ms both; }
+    .stagger-3 { animation: lwEnter 0.78s var(--ease-out) 240ms both; }
+    .stagger-4 { animation: lwEnter 0.9s var(--ease-out) 320ms both; }
 
-    /* Staggered scroll reveal */
     .reveal {
       opacity: 0;
-      transform: translateY(22px);
-      transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(20px);
+      transition: opacity 620ms var(--ease-out), transform 620ms var(--ease-out);
     }
-    .reveal.in {
-      opacity: 1;
-      transform: translateY(0);
-    }
+    .reveal.in { opacity: 1; transform: translateY(0); }
 
-    /* Piece 2: Scope — Offset the answer under a long heading */
-    .ts-flow > .piece-2 {
-      margin-block-start: clamp(4rem, 9vw, 10rem);
-      padding-top: clamp(3rem, 6vw, 5rem);
-      border-top: 1px solid var(--line);
-      grid-template-areas:
-        ". heading heading heading heading heading"
-        "context context context . . .";
+    /* =========================================================================
+       FIXED TRANSLUCENT HEADER (64px)
+       ========================================================================= */
+    .header {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 50;
+      height: 64px;
+      background: rgba(10, 10, 10, 0.8);
+      backdrop-filter: blur(20px) saturate(150%);
+      -webkit-backdrop-filter: blur(20px) saturate(150%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
     }
-
-    /* Piece 3: Try it — Registered scroll slide transition + interactive simulator */
-    .ts-flow > .piece-3 {
-      margin-block-start: clamp(4rem, 8vw, 8.5rem);
-      grid-template-areas:
-        ". work work work work work"
-        "action action . heading heading heading";
-      align-items: start;
-    }
-    .sim-toolbar {
+    .header-inner {
+      height: 100%;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 0.75rem;
-      margin-bottom: 1rem;
+      gap: 24px;
     }
-    .sim-group {
+    .header-left {
       display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
+      align-items: center;
+      gap: 32px;
+      min-width: 0;
     }
-    .sim-btn {
-      min-height: 40px;
-      padding: 0 0.95rem;
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      color: var(--secondary);
-      font-size: 0.875rem;
-      font-weight: 500;
-      cursor: pointer;
+    .brand {
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 90ms ease-out;
-    }
-    .sim-btn:hover { color: #ffffff; border-color: var(--line-strong); }
-    .sim-btn:active { transform: scale(0.97); }
-    .sim-btn.active {
-      background: #ffffff;
-      color: #000000;
-      border-color: #ffffff;
+      gap: 10px;
+      text-decoration: none;
       font-weight: 600;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      color: var(--fg);
+      white-space: nowrap;
     }
-
-    /* taste-skill slide transition stage customization */
-    .shift-frame[data-taste-shift="slide"] {
-      --shift-ratio: 2.35;
-      --shift-origin: 63% 22%;
-    }
-    .shift-frame .ts-scene {
-      border-radius: 20px;
-      border: 1px solid var(--line-strong);
-      background: #060608;
-      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
-    }
-    .scene-panel {
-      width: 100%;
-      height: 100%;
-      padding: clamp(1.25rem, 3vw, 2.5rem);
+    .brand-box {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: #17171a;
+      border: 1px solid rgba(255, 255, 255, 0.22);
       display: grid;
-      grid-template-columns: 1.15fr 1fr;
-      gap: 1.5rem;
+      place-items: center;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    }
+    .brand-box svg { width: 14px; height: 14px; display: block; }
+    .nav {
+      display: flex;
       align-items: center;
+      gap: 24px;
     }
-    .scene-panel.before {
-      background: linear-gradient(145deg, #16161b 0%, #09090b 100%);
+    .nav a {
+      text-decoration: none;
+      font-size: 14px;
+      font-weight: 450;
+      color: var(--fg-muted);
+      transition: color 200ms ease;
     }
-    .scene-panel.after {
-      background: linear-gradient(145deg, #0d1410 0%, #060708 100%);
+    .nav a:hover { color: var(--fg); }
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
     }
-    .scene-panel.aborted {
-      background: linear-gradient(145deg, #1a140c 0%, #080706 100%);
-    }
-    .scene-label {
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      color: var(--secondary);
-      margin-bottom: 0.5rem;
-    }
-    .scene-headline {
-      font-size: clamp(1.25rem, 2.2vw, 2rem);
-      font-weight: 600;
-      line-height: 1.15;
-      letter-spacing: -0.025em;
-      margin: 0 0 0.65rem;
-    }
-    .scene-copy {
-      font-size: 0.92rem;
-      color: var(--secondary);
-      margin: 0;
-      line-height: 1.55;
-    }
-    .scene-terminal {
-      border-radius: 14px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      background: rgba(0, 0, 0, 0.72);
-      padding: 1rem 1.15rem;
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      line-height: 1.75;
-      color: #e4e4e7;
-      overflow-x: auto;
-    }
-    .scene-terminal .dim { color: var(--muted); }
-    .scene-terminal .ok { color: var(--ok); }
-    .scene-terminal .warn { color: var(--warn); }
 
-    /* Accessible text summary below slide transition */
-    .sim-summary {
-      margin-top: 1rem;
-      padding: 0.9rem 1.15rem;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--surface);
+    /* Tactile Buttons (matching Layerwise bevel feel) */
+    .btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 550;
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--fg);
+      transition: background 200ms ease, border-color 200ms ease, transform 90ms ease;
+    }
+    .btn:hover { background: rgba(255, 255, 255, 0.06); border-color: rgba(255, 255, 255, 0.24); }
+    .btn:active { transform: translateY(1px); }
+    .btn.primary {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: rgba(0, 0, 0, 0.12);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12), inset 0 -2px 0 rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+    .btn.primary:hover { background: #ffffff; }
+    .btn.sm {
+      height: 36px;
+      padding: 0 14px;
+      font-size: 13px;
+      border-radius: 7px;
+    }
+    .menu-toggle {
+      display: none;
+      width: 40px;
+      height: 40px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--fg);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .mobile-drawer {
+      display: none;
+      position: fixed;
+      inset: 64px 0 auto 0;
+      z-index: 49;
+      background: rgba(10, 10, 10, 0.96);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 16px 24px 24px;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .mobile-drawer.open { display: flex; }
+    .mobile-drawer a {
+      text-decoration: none;
+      padding: 12px 0;
+      font-size: 15px;
+      color: var(--fg-muted);
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .mobile-drawer a:last-of-type { border-bottom: none; }
+    .mobile-drawer a:hover { color: var(--fg); }
+
+    /* =========================================================================
+       HERO SECTION (Centered + Inline Brand Icons + 3-Pane Desktop Frame)
+       ========================================================================= */
+    .hero {
+      padding: 128px 0 88px;
+      text-align: center;
+    }
+    .announce-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+      padding: 5px 12px 5px 7px;
+      font-size: 13px;
+      color: var(--fg-muted);
+      text-decoration: none;
+      margin-bottom: 32px;
+      transition: border-color 200ms ease, background 200ms ease, color 200ms ease;
+    }
+    .announce-pill:hover {
+      border-color: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--fg);
+    }
+    .pill-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      display: grid;
+      place-items: center;
+      color: var(--green);
+    }
+
+    h1.hero-title {
+      margin: 0 auto;
+      max-width: 980px;
+      font-size: clamp(2.55rem, 5.8vw, 4.5rem);
+      font-weight: 600;
+      line-height: 1.04;
+      letter-spacing: -0.045em;
+      color: var(--fg);
+      text-wrap: balance;
+    }
+    .inline-logo {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 0.86em;
+      height: 0.86em;
+      border-radius: 0.22em;
+      vertical-align: -0.1em;
+      margin-inline: 0.06em;
+      box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+    .inline-logo.openai { background: #ededed; color: #0a0a0a; }
+    .inline-logo.claude { background: #d97757; color: #ffffff; }
+    .inline-logo.antigravity { background: #19191d; border: 1px solid rgba(255, 255, 255, 0.2); }
+    .inline-logo svg { width: 62%; height: 62%; display: block; }
+
+    .hero-sub {
+      margin: 26px auto 34px;
+      max-width: 590px;
+      font-size: clamp(1rem, 1.5vw, 1.125rem);
+      line-height: 1.58;
+      color: var(--fg-muted);
+    }
+    .hero-ctas {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .hero-meta {
+      margin: 14px 0 0;
+      font-size: 13px;
+      color: var(--fg-subtle);
+    }
+
+    /* 3-Pane Centerpiece Desktop App Frame */
+    .app-frame {
+      margin: 68px auto 0;
+      max-width: 1180px;
+      border-radius: 14px;
+      border: 1px solid var(--bento-border);
+      background: var(--mockup-bg);
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.03);
+      overflow: hidden;
+      text-align: left;
+    }
+    .frame-chrome {
+      height: 42px;
+      padding: 0 16px;
+      background: #121215;
+      border-bottom: 1px solid var(--bento-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .traffic-dots { display: flex; gap: 7px; align-items: center; }
+    .traffic-dots span { width: 10px; height: 10px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+    .frame-url {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--fg-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 3px 14px;
+      border-radius: 6px;
+    }
+    .frame-tag {
+      font-size: 11px;
+      color: var(--fg-subtle);
+      font-family: var(--font-mono);
+    }
+
+    .frame-body {
+      display: grid;
+      grid-template-columns: 220px 1.25fr 1fr;
+      min-height: 440px;
+    }
+    .pane-side {
+      background: #09090b;
+      border-right: 1px solid var(--bento-border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .pane-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 8px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 8px;
+    }
+    .pane-brand svg { width: 14px; height: 14px; }
+    .side-group-label {
+      font-size: 11px;
+      color: var(--fg-subtle);
+      padding: 6px 8px 4px;
+    }
+    .side-agent-btn {
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--fg-muted);
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .side-agent-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--fg); }
+    .side-agent-btn.active {
+      background: rgba(255, 255, 255, 0.08);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: var(--fg);
+      font-weight: 500;
+    }
+    .side-agent-left { display: inline-flex; align-items: center; gap: 8px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+    .status-dot.amber { background: var(--amber); }
+
+    .pane-center {
+      padding: 18px 20px;
+      border-right: 1px solid var(--bento-border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      background: var(--mockup-bg);
+    }
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pane-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .scenario-pills {
+      display: inline-flex;
+      background: #151518;
+      border: 1px solid var(--bento-border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .scen-btn {
+      border: none;
+      background: transparent;
+      color: var(--fg-muted);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .scen-btn:hover { color: var(--fg); }
+    .scen-btn.active { background: #26262c; color: var(--fg); }
+
+    .log-stream {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      flex: 1;
+    }
+    .log-item {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: var(--mockup-panel);
+      color: #d4d4d8;
+    }
+    .log-item.ok { border-color: var(--green-border); background: rgba(0, 202, 82, 0.05); }
+    .log-item.warn { border-color: var(--amber-border); background: rgba(255, 178, 0, 0.05); }
+    .log-head {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 0.75rem;
-      font-size: 0.9rem;
-      color: var(--secondary);
+      font-size: 11px;
+      color: var(--fg-subtle);
+      margin-bottom: 3px;
     }
-    .sim-summary strong { color: #ffffff; }
+    .log-item.ok .log-head { color: #5ce690; }
+    .log-item.warn .log-head { color: #ffd166; }
 
-    /* Piece 4: Evidence — Compare across the page under a short heading */
-    .ts-flow > .piece-4 {
-      margin-block-start: clamp(4rem, 8vw, 8rem);
-      grid-template-areas:
-        ". . heading heading heading ."
-        "records records records records records records";
-      align-items: start;
+    .pane-cmd-bar {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #ededed;
+      background: #070709;
+      border: 1px solid var(--bento-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      white-space: nowrap;
     }
-    .table-card {
-      border-radius: 18px;
-      border: 1px solid var(--line);
-      background: var(--surface);
+
+    .pane-right {
+      padding: 18px 20px;
+      background: #101013;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .preview-card {
+      border-radius: 10px;
+      border: 1px solid var(--bento-border);
+      background: #151518;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .preview-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .badge-ok {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: #5ce690;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .badge-warn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      color: #ffd166;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--fg-muted);
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .kv:last-child { border-bottom: none; }
+    .kv code { font-size: 11px; padding: 1px 5px; }
+
+    /* =========================================================================
+       COMPATIBILITY LOGO STRIP
+       ========================================================================= */
+    .logo-strip {
+      padding: 36px 0 88px;
+      text-align: center;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .logo-strip-label {
+      font-size: 13px;
+      color: var(--fg-subtle);
+      margin-bottom: 22px;
+    }
+    .logo-strip-grid {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px;
+      flex-wrap: wrap;
+      color: var(--fg-muted);
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .strip-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    /* =========================================================================
+       SECTIONS & TWO-TONE HEADINGS
+       ========================================================================= */
+    section.band {
+      padding: 104px 0;
+    }
+    .band-head {
+      max-width: 680px;
+      margin-bottom: 48px;
+    }
+    .eyebrow {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--fg-muted);
+      margin-bottom: 12px;
+    }
+    h2.band-title {
+      margin: 0 0 14px;
+      font-size: clamp(2rem, 3.8vw, 3rem);
+      font-weight: 600;
+      line-height: 1.08;
+      letter-spacing: -0.038em;
+      color: var(--fg);
+      text-wrap: balance;
+    }
+    h2.band-title .dim { color: var(--fg-muted); }
+    .band-desc {
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.6;
+      color: var(--fg-muted);
+    }
+
+    /* =========================================================================
+       12-COLUMN ASYMMETRIC BENTO GRID (Layerwise surface #151517 / #2b2b30)
+       ========================================================================= */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .bento-card {
+      background: var(--bento);
+      border: 1px solid var(--bento-border);
+      border-radius: 12px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 24px;
+      overflow: hidden;
+      transition: border-color 220ms ease;
+    }
+    .bento-card:hover { border-color: #3f3f46; }
+    .col-7 { grid-column: span 7; }
+    .col-5 { grid-column: span 5; }
+    .col-12 { grid-column: span 12; }
+
+    .bento-card.horizontal {
+      flex-direction: row;
+      align-items: center;
+      gap: 40px;
+    }
+    .bento-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 520px;
+    }
+    .bento-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--fg-muted);
+      text-decoration: none;
+    }
+    .bento-card h3 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      color: var(--fg);
+    }
+    .bento-card p {
+      margin: 0;
+      font-size: 14.5px;
+      line-height: 1.58;
+      color: var(--fg-muted);
+    }
+
+    /* Recessed Mockup Window inside Bento Cards */
+    .bento-win {
+      border-radius: 10px;
+      border: 1px solid #2b2b30;
+      background: #0d0d0f;
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: #d4d4d8;
+      width: 100%;
+    }
+    .win-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 11px;
+      color: var(--fg-subtle);
+    }
+    .win-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+    .win-row:last-child { border-bottom: none; }
+    .win-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid #323238;
+      background: #08080a;
+      color: #ededed;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+    .win-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .win-pill-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid #323238;
+      background: #17171b;
+      color: var(--fg-muted);
+      font-size: 12px;
+      font-family: var(--font-sans);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .win-pill-btn:hover { color: var(--fg); border-color: #52525b; }
+    .win-pill-btn.active {
+      background: var(--fg);
+      color: var(--bg);
+      border-color: var(--fg);
+    }
+
+    /* =========================================================================
+       HOW TO CONNECT (Segmented Tabs + Bordered Matrix)
+       ========================================================================= */
+    .connect-head-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 32px;
+    }
+    .seg-tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--bento-border);
+      background: #131316;
+      gap: 2px;
+    }
+    .seg-tab {
+      border: none;
+      background: transparent;
+      color: var(--fg-muted);
+      font-size: 13px;
+      font-weight: 500;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .seg-tab:hover { color: var(--fg); }
+    .seg-tab.active { background: #26262b; color: var(--fg); }
+
+    .connect-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.2fr;
+      gap: 16px;
+    }
+    .connect-card {
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .connect-card h3 { margin: 0 0 8px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .connect-card p { margin: 0; font-size: 14.5px; color: var(--fg-muted); }
+    .connect-steps {
+      margin: 16px 0 0;
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      color: var(--fg-muted);
+      font-size: 14px;
+    }
+    .connect-steps li::marker { color: var(--fg); font-weight: 600; }
+
+    .code-window {
+      border-radius: 12px;
+      border: 1px solid var(--bento-border);
+      background: #0d0d0f;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .code-top {
+      height: 42px;
+      padding: 0 16px;
+      border-bottom: 1px solid var(--bento-border);
+      background: #141417;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+    .code-window pre {
+      margin: 0;
+      padding: 20px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.7;
+      color: #ededed;
+      flex: 1;
+    }
+
+    /* Clean Bordered Table (Layerwise Model Pricing Table style) */
+    .data-table-wrap {
+      margin-top: 28px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.015);
       overflow-x: auto;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
-      min-width: 700px;
+      font-size: 13.5px;
+      min-width: 680px;
     }
     th, td {
       text-align: left;
-      padding: 1rem 1.2rem;
-      border-bottom: 1px solid var(--line);
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border-soft);
       vertical-align: top;
     }
     th {
-      font-weight: 600;
-      color: #ffffff;
-      background: rgba(255, 255, 255, 0.03);
-    }
-    th .th-brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.55rem;
-    }
-    td { color: var(--secondary); }
-    td strong { color: #ffffff; font-weight: 560; }
-    tr:last-child td { border-bottom: none; }
-
-    /* Piece 5: Exception — Bring the Manual-Edit Guard record to reading size */
-    .ts-flow > .piece-5 {
-      margin-block-start: clamp(4rem, 8vw, 8rem);
-      grid-template-areas:
-        ". work work work work ."
-        "context context context context . .";
-    }
-    .guard-inspector {
-      border-radius: 20px;
-      border: 1px solid var(--line-strong);
-      background: var(--surface);
-      padding: clamp(1.25rem, 2.5vw, 2rem);
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-    .guard-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      flex-wrap: wrap;
-    }
-    .guard-head h3 {
-      margin: 0;
-      font-size: 1.25rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-    .guard-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.85rem;
-    }
-    .hash-row {
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: #050507;
-      padding: 0.9rem 1.05rem;
-      font-family: var(--mono);
-      font-size: 0.82rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.35rem;
-      transition: border-color 200ms ease, background 200ms ease;
-    }
-    .hash-row.changed {
-      border-color: rgba(245, 158, 11, 0.55);
-      background: rgba(245, 158, 11, 0.06);
-    }
-    .hash-top {
-      display: flex;
-      justify-content: space-between;
-      gap: 0.75rem;
-      color: #ffffff;
-    }
-    .hash-status.ok { color: var(--ok); }
-    .hash-status.warn { color: var(--warn); }
-    .hash-val { color: var(--muted); font-size: 0.76rem; }
-    .guard-outcome {
-      padding: 0.9rem 1.1rem;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: #060608;
-      font-size: 0.92rem;
-      color: #ffffff;
-      display: flex;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 0.5rem;
-    }
-
-    /* Piece 6: Alternative — Two valid controls held on one axis */
-    .ts-flow > .piece-6 {
-      margin-block-start: clamp(4rem, 8vw, 8.5rem);
-      grid-template-areas:
-        "heading heading heading work work work"
-        "context context context work work work"
-        "context context context other other other";
-    }
-    .axis-card {
-      border-radius: 18px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-    }
-    .axis-card h3 {
-      margin: 0;
-      font-size: 1.15rem;
-      font-weight: 600;
-      letter-spacing: -0.015em;
-    }
-    .axis-card p {
-      margin: 0;
-      font-size: 0.92rem;
-      color: var(--secondary);
-    }
-    .phone-demo {
-      display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 0.65rem;
-      align-items: center;
-    }
-    .phone-input {
-      min-height: 44px;
-      padding: 0 0.95rem;
-      border-radius: 10px;
-      border: 1px solid var(--line-strong);
-      background: #040406;
-      color: #ffffff;
-      font-family: var(--mono);
-      font-size: 0.9rem;
-      width: 100%;
-    }
-    .channel-out {
-      border-radius: 10px;
-      border: 1px solid var(--line);
-      background: #050507;
-      padding: 0.75rem 0.95rem;
-      font-family: var(--mono);
-      font-size: 0.82rem;
-      color: #e4e4e7;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-    .limit-list {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.75rem;
-    }
-    .limit-item {
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: #050507;
-      padding: 0.85rem 1rem;
-    }
-    .limit-num {
-      font-size: 1.35rem;
-      font-weight: 600;
-      color: #ffffff;
-      letter-spacing: -0.02em;
-    }
-    .limit-label {
-      font-size: 0.82rem;
-      color: var(--secondary);
-      margin-top: 0.15rem;
-    }
-
-    /* Piece 7: Consequence — Edge-to-edge interactive connection & CLI workbench */
-    .ts-flow > .piece-7 {
-      margin-block-start: clamp(4rem, 8vw, 8.5rem);
-      grid-template-areas:
-        "work work work work work work"
-        ". . context context context .";
-      padding-inline: 0;
-    }
-    .workbench {
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      background: #060608;
-      padding: clamp(2.5rem, 5vw, 4.5rem) var(--side);
-    }
-    .workbench-inner {
-      max-width: 1180px;
-      margin: 0 auto;
-    }
-    .workbench-title {
-      margin: 0 0 1.25rem;
-      font-size: clamp(1.6rem, 3vw, 2.6rem);
-      font-weight: 520;
-      letter-spacing: -0.025em;
-    }
-    .spring-tabs {
-      position: relative;
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 0.2rem;
-      padding: 0.3rem;
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: #0c0c10;
-      margin-bottom: 1.5rem;
-      max-width: 100%;
-    }
-    .spring-pill {
-      position: absolute;
-      top: 0;
-      left: 0;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.15);
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      pointer-events: none;
-      z-index: 0;
-    }
-    .spring-tab {
-      position: relative;
-      z-index: 1;
-      min-height: 40px;
-      padding: 0 0.95rem;
-      border: none;
-      background: transparent;
-      color: var(--secondary);
-      font-size: 0.88rem;
       font-weight: 500;
-      border-radius: 9px;
-      cursor: pointer;
-      transition: color 140ms ease, transform 90ms ease-out;
+      font-size: 12.5px;
+      color: var(--fg-subtle);
+      background: rgba(255, 255, 255, 0.02);
     }
-    .spring-tab:hover { color: #ffffff; }
-    .spring-tab:active { transform: scale(0.97); }
-    .spring-tab.active { color: #ffffff; font-weight: 600; }
-
-    .wb-grid {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 1.25rem;
-      align-items: stretch;
+    tr.group-row td {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--fg-subtle);
+      background: rgba(255, 255, 255, 0.02);
+      padding: 8px 18px;
     }
-    .wb-panel {
-      border-radius: 16px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1rem;
-    }
-    .wb-panel h3 { margin: 0 0 0.45rem; font-size: 1.2rem; font-weight: 600; }
-    .wb-panel p { margin: 0; color: var(--secondary); font-size: 0.94rem; }
-    .wb-steps {
-      margin: 1rem 0 0;
-      padding-left: 1.25rem;
-      color: var(--secondary);
-      font-size: 0.92rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.6rem;
-    }
-    .wb-steps li::marker { color: #ffffff; font-weight: 600; }
-    .wb-term {
-      border-radius: 16px;
-      border: 1px solid var(--line);
-      background: #020203;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .wb-term-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0.75rem 1.1rem;
-      border-bottom: 1px solid var(--line);
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      color: var(--secondary);
-    }
-    .wb-term pre {
-      margin: 0;
-      padding: 1.25rem;
-      overflow-x: auto;
-      font-family: var(--mono);
-      font-size: 0.85rem;
-      line-height: 1.72;
-      color: #f4f4f5;
-      flex: 1;
-    }
-    .cli-compact {
-      margin-top: 1.5rem;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.75rem;
-    }
-    .cli-cell {
-      border-radius: 12px;
-      border: 1px solid var(--line);
-      background: var(--surface);
-      padding: 0.85rem 1rem;
-      font-size: 0.84rem;
-      color: var(--secondary);
-    }
-    .cli-cell code { display: inline-block; margin-bottom: 0.35rem; }
-
-    /* Piece 8: Continue — Give the last heading room, keep the action close */
-    .ts-flow > .piece-8 {
-      margin-block-start: clamp(4.5rem, 10vw, 10rem);
-      grid-template-areas:
-        "heading heading heading heading heading ."
-        ". . context context context ."
-        ". . action action action .";
-    }
-    .piece-8 .action {
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      flex-wrap: wrap;
-    }
-
-    /* Footer */
-    footer.site-footer {
-      border-top: 1px solid var(--line);
-      padding: 2rem clamp(1.25rem, 4vw, 5.5rem);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 1rem 2rem;
-      font-size: 0.875rem;
-      color: var(--secondary);
-    }
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1.25rem;
-    }
-    .footer-links a { text-decoration: none; color: var(--secondary); }
-    .footer-links a:hover { color: #ffffff; }
+    td { color: var(--fg-muted); }
+    td strong { color: var(--fg); font-weight: 550; }
+    tr:last-child td { border-bottom: none; }
+    td code { font-size: 12px; }
 
     /* =========================================================================
-       RESPONSIVE RULES (Preserves taste-skill exploded + flow phone recomposition)
+       FAQ (Asymmetric 1/3 Sticky Left + 2/3 Clean Accordion Right)
        ========================================================================= */
-    @media (width > 760px) {
-      .ts-flow > .piece-6 > .heading { align-self: end; }
-      .ts-flow > .piece-6 > .context { align-self: start; }
+    .faq-grid {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 48px;
+      align-items: start;
     }
-    @media (max-width: 960px) {
-      .assembly-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .assembly-axis { display: none; }
-      .part-plate::before, .part-plate::after { display: none; }
-      .scene-panel { grid-template-columns: 1fr; }
-      .shift-frame[data-taste-shift="slide"] { --shift-ratio: 1.05; }
-      .wb-grid { grid-template-columns: 1fr; }
-      .cli-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .faq-left {
+      position: sticky;
+      top: 96px;
     }
-    @media (max-width: 760px) {
-      .ts-exploded {
-        grid-template-columns: 1fr;
-        grid-template-rows: auto auto auto auto auto;
-        grid-template-areas:
-          "menu"
-          "title"
-          "context"
-          "action"
-          "work";
-        min-block-size: auto;
-      }
-      .ts-exploded > .title {
-        justify-self: start;
-        text-align: start;
-        font-size: clamp(2.15rem, 10vw, 3.6rem);
-      }
-      .ts-exploded > .context { max-inline-size: 100%; }
-      .assembly-parts { grid-template-columns: 1fr; }
-      .part-plate { min-height: auto; }
+    .faq-left h2 {
+      margin: 0 0 12px;
+      font-size: clamp(2rem, 3.2vw, 2.5rem);
+      font-weight: 600;
+      letter-spacing: -0.035em;
+      line-height: 1.08;
+    }
+    .faq-left p { margin: 0 0 18px; color: var(--fg-muted); font-size: 15px; }
+    .faq-left a {
+      font-size: 14px;
+      color: var(--fg);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+    .faq-list { border-top: 1px solid var(--border); }
+    details.faq-item {
+      border-bottom: 1px solid var(--border);
+    }
+    details.faq-item summary {
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px 4px;
+      font-size: 16px;
+      font-weight: 500;
+      color: var(--fg);
+      cursor: pointer;
+    }
+    details.faq-item summary::-webkit-details-marker { display: none; }
+    details.faq-item summary svg {
+      flex-shrink: 0;
+      color: var(--fg-muted);
+      transition: transform 200ms var(--ease-out);
+    }
+    details.faq-item[open] summary svg { transform: rotate(180deg); color: var(--fg); }
+    .faq-body {
+      padding: 0 4px 20px;
+      font-size: 14.5px;
+      line-height: 1.62;
+      color: var(--fg-muted);
+      max-width: 66ch;
+    }
 
-      .ts-flow > .piece-2 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: "heading heading heading heading" "context context context context"; }
-      .ts-flow > .piece-3 { grid-template-columns: 1fr; grid-template-areas: "work" "heading" "action"; }
-      .ts-flow > .piece-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: "heading heading heading heading" "records records records records"; }
-      .ts-flow > .piece-5 { grid-template-columns: 1fr; grid-template-areas: "work" "context"; }
-      .ts-flow > .piece-6 { grid-template-columns: 1fr; grid-template-areas: "heading" "work" "other" "context"; }
-      .ts-flow > .piece-7 { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas: "work work work work work work" "context context context context context context"; }
-      .ts-flow > .piece-7 > .context { padding-inline: var(--side); }
-      .ts-flow > .piece-8 { grid-template-columns: 1fr; grid-template-areas: "heading" "context" "action"; }
+    /* =========================================================================
+       CLOSING SPOTLIGHT & LIGHT-RAY CTA CARD (Layerwise signature)
+       ========================================================================= */
+    .cta-section {
+      padding: 24px 0 96px;
+    }
+    .cta-card {
+      position: relative;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: #0e0e11;
+      padding: 88px 24px;
+      text-align: center;
+      overflow: hidden;
+    }
+    .cta-glow {
+      position: absolute;
+      top: -120px;
+      left: 50%;
+      width: 680px;
+      height: 360px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0.04) 48%, transparent 72%);
+      filter: blur(28px);
+      pointer-events: none;
+      animation: lwGlow 7s ease-in-out infinite;
+    }
+    .cta-rays {
+      position: absolute;
+      top: -40px;
+      left: 50%;
+      width: 820px;
+      height: 420px;
+      background:
+        conic-gradient(from 160deg at 50% 0%, transparent 0deg, rgba(255, 255, 255, 0.06) 14deg, transparent 28deg, rgba(255, 255, 255, 0.045) 44deg, transparent 62deg);
+      mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 74%);
+      -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 0%, transparent 74%);
+      pointer-events: none;
+      animation: lwRays 9s ease-in-out infinite;
+    }
+    .cta-noise {
+      position: absolute;
+      inset: 0;
+      opacity: 0.045;
+      background-image: radial-gradient(#ffffff 0.75px, transparent 0.75px);
+      background-size: 4px 4px;
+      pointer-events: none;
+    }
+    .cta-inner {
+      position: relative;
+      z-index: 2;
+    }
+    .cta-card h2 {
+      margin: 0 auto 14px;
+      max-width: 600px;
+      font-size: clamp(1.9rem, 4vw, 2.9rem);
+      font-weight: 600;
+      letter-spacing: -0.038em;
+      line-height: 1.08;
+    }
+    .cta-card p {
+      margin: 0 auto 28px;
+      max-width: 500px;
+      color: var(--fg-muted);
+      font-size: 16px;
+    }
+    .shine-wrap {
+      position: relative;
+      overflow: hidden;
+    }
+    .shine-wrap::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+      animation: lwShine 4.8s ease-in-out infinite;
+      pointer-events: none;
+    }
 
-      .guard-grid, .limit-list, .cli-compact { grid-template-columns: 1fr; }
-      .shift-frame[data-taste-shift="slide"] { --shift-ratio: 0.78; }
-      .menu-right { gap: 0.9rem; font-size: 0.875rem; }
-      .menu-right a:first-child { display: none; }
+    /* =========================================================================
+       FOOTER + SIGNATURE SLICED GIANT WORDMARK
+       ========================================================================= */
+    footer.footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg);
+      padding-top: 64px;
+      overflow: hidden;
+    }
+    .footer-top {
+      display: grid;
+      grid-template-columns: 1.5fr repeat(4, 1fr);
+      gap: 40px;
+      padding-bottom: 56px;
+    }
+    .footer-brand-desc {
+      margin: 12px 0 18px;
+      font-size: 14px;
+      color: var(--fg-muted);
+      max-width: 280px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      color: #5ce690;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .footer-col h4 {
+      margin: 0 0 14px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--fg);
+    }
+    .footer-col a {
+      display: block;
+      text-decoration: none;
+      font-size: 13.5px;
+      color: var(--fg-muted);
+      padding: 4px 0;
+      transition: color 160ms ease;
+    }
+    .footer-col a:hover { color: var(--fg); }
+
+    .footer-util {
+      border-top: 1px solid var(--border-soft);
+      padding: 20px 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--fg-subtle);
+    }
+    .footer-util-links { display: flex; gap: 18px; align-items: center; }
+    .footer-util-links a { text-decoration: none; color: var(--fg-muted); }
+    .footer-util-links a:hover { color: var(--fg); }
+
+    /* Giant sliced bottom wordmark */
+    .giant-wordmark {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+      user-select: none;
+      pointer-events: none;
+      line-height: 0.78;
+      text-align: center;
+      font-size: clamp(4.5rem, 18vw, 15.5rem);
+      font-weight: 700;
+      letter-spacing: -0.055em;
+      padding-top: 8px;
+      margin-bottom: -0.14em;
+    }
+    .word-band {
+      display: block;
+      color: rgba(237, 237, 237, 0.08);
+    }
+    .word-band.top {
+      background: linear-gradient(180deg, rgba(237, 237, 237, 0.14) 0%, rgba(237, 237, 237, 0.04) 68%, transparent 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    /* =========================================================================
+       RESPONSIVE
+       ========================================================================= */
+    @media (max-width: 1024px) {
+      .frame-body { grid-template-columns: 190px 1fr; }
+      .pane-right { grid-column: span 2; border-top: 1px solid var(--bento-border); flex-direction: row; flex-wrap: wrap; }
+      .preview-card { flex: 1; min-width: 240px; }
+      .bento-card.horizontal { flex-direction: column; align-items: stretch; }
+      .footer-top { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 860px) {
+      .col-7, .col-5 { grid-column: span 12; }
+      .connect-grid { grid-template-columns: 1fr; }
+      .faq-grid { grid-template-columns: 1fr; gap: 28px; }
+      .faq-left { position: static; }
+    }
+    @media (max-width: 720px) {
+      .nav, .header-right .btn { display: none; }
+      .menu-toggle { display: inline-flex; }
+      .hero { padding: 104px 0 64px; }
+      .hero-ctas .btn { width: 100%; }
+      .frame-body { grid-template-columns: 1fr; }
+      .pane-side { border-right: none; border-bottom: 1px solid var(--bento-border); }
+      .pane-center { border-right: none; }
+      .pane-right { grid-column: span 1; flex-direction: column; }
+      .logo-strip-grid { display: grid; grid-template-columns: repeat(2, auto); gap: 18px 28px; }
+      section.band { padding: 72px 0; }
+      .footer-top { grid-template-columns: repeat(2, 1fr); gap: 28px; }
+      .frame-tag { display: none; }
+      .announce-pill { font-size: 12.5px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .axis-pulse { animation: none; display: none; }
+      .stagger-0, .stagger-1, .stagger-2, .stagger-3, .stagger-4, .cta-glow, .cta-rays, .shine-wrap::after { animation: none; opacity: 1; transform: none; }
       .reveal { opacity: 1; transform: none; transition: none; }
-      .ts-button::before, .ts-button::after, .ctrl-chip, .sim-btn, .spring-tab { transition: none !important; }
+      .btn, details.faq-item summary svg { transition: none; }
     }
   </style>
 </head>
 <body>
-  <!-- =========================================================================
-       SECTION 1 — OPENING (Exploded Assembly: Parts assembled in order)
-       ========================================================================= -->
-  <section class="ts-exploded" id="top">
-    <nav class="menu" aria-label="Primary">
-      <a class="brand-link" href="#top" rel="home">
-        <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
-          <path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
-        </svg>
-        <span>RelayCode</span>
-      </a>
-      <div class="menu-right">
-        <a href="#try">Try simulator</a>
-        <a href="#install">Connect</a>
-        <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download data-ts-keep>Download ZIP</a>
+  <!-- Fixed Translucent Header -->
+  <header class="header">
+    <div class="container header-inner">
+      <div class="header-left">
+        <a class="brand" href="#top">
+          <span class="brand-box" aria-hidden="true">
+            <svg viewBox="0 0 100 100" fill="none">
+              <path fill="#EDEDED" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
+            </svg>
+          </span>
+          <span>RelayCode</span>
+        </a>
+        <nav class="nav" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#connect">How to connect</a>
+          <a href="#integrations">Integrations</a>
+          <a href="#faq">FAQ</a>
+        </nav>
       </div>
-    </nav>
+      <div class="header-right">
+        <a class="btn sm" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a class="btn primary sm" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Download ZIP</span>
+        </a>
+        <button class="menu-toggle" type="button" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
 
-    <div class="work">
-      <div class="assembly-stage" id="assemblyStage">
-        <div class="assembly-floor" aria-hidden="true"></div>
-        <div class="assembly-axis" aria-hidden="true"><div class="axis-pulse"></div></div>
+  <nav class="mobile-drawer" id="mobileDrawer" aria-label="Mobile navigation">
+    <a href="#features">Features</a>
+    <a href="#connect">How to connect</a>
+    <a href="#integrations">Integrations</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
+    <a class="btn primary" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download style="margin-top:12px;">Download ZIP</a>
+  </nav>
 
-        <div class="assembly-parts" id="assemblyParts">
-          <!-- Layer 0: Coding Agents -->
-          <button type="button" class="part-plate" data-layer="0" data-part="agents">
-            <div>
-              <div class="plate-top">
-                <span class="plate-title">Agent hooks</span>
-              </div>
-              <p class="plate-desc">Native lifecycle hooks finish in under 150ms without blocking editor exit.</p>
-            </div>
-            <div class="plate-art">
-              <!-- Antigravity -->
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-label="Google Antigravity">
-                <defs><linearGradient id="ag1" x1="4" y1="20" x2="20" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#4285F4"/><stop offset="40%" stop-color="#EA4335"/><stop offset="70%" stop-color="#FBBC04"/><stop offset="100%" stop-color="#34A853"/></linearGradient></defs>
-                <path d="M5 19C7 13.5 9.3 5 12 5C14.7 5 17 13.5 19 19" stroke="url(#ag1)" stroke-width="2.4" stroke-linecap="round"/>
-                <path d="M7.6 14.8C9.8 13.2 14.2 13.2 16.4 14.8" stroke="url(#ag1)" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-              <!-- Claude -->
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-label="Claude Code">
-                <g stroke="#D97757" stroke-width="2" stroke-linecap="round">
-                  <line x1="12" y1="3" x2="12" y2="7.5"/><line x1="12" y1="16.5" x2="12" y2="21"/>
-                  <line x1="3" y1="12" x2="7.5" y2="12"/><line x1="16.5" y1="12" x2="21" y2="12"/>
-                  <line x1="5.7" y1="5.7" x2="8.8" y2="8.8"/><line x1="15.2" y1="15.2" x2="18.3" y2="18.3"/>
-                  <line x1="18.3" y1="5.7" x2="15.2" y2="8.8"/><line x1="8.8" y1="15.2" x2="5.7" y2="18.3"/>
-                </g>
-              </svg>
-              <!-- OpenAI -->
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="#ffffff" aria-label="OpenAI Codex">
-                <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>
-              </svg>
-              <span>MCP + hooks</span>
-            </div>
-          </button>
+  <main id="top">
+    <!-- Hero Section -->
+    <section class="hero">
+      <div class="container">
+        <a class="announce-pill stagger-0" href="#alerts-card">
+          <span class="pill-badge" aria-hidden="true">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </span>
+          <span>Zero-SID Phone Alerts via ntfy</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+        </a>
 
-          <!-- Layer 1: RelayCode Core (User's Exact Brand Logo) -->
-          <button type="button" class="part-plate selected" data-layer="1" data-part="core">
-            <div>
-              <div class="plate-top">
-                <span class="plate-title">RelayCode core</span>
-                <span class="core-mark-box" aria-hidden="true">
-                  <svg viewBox="0 0 100 100" fill="none">
-                    <path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
+        <h1 class="hero-title stagger-1">
+          Auto-resume
+          <span class="inline-logo antigravity" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <defs><linearGradient id="agHero" x1="3" y1="20" x2="21" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#4285F4"/><stop offset="40%" stop-color="#EA4335"/><stop offset="72%" stop-color="#FBBC04"/><stop offset="100%" stop-color="#34A853"/></linearGradient></defs>
+              <path d="M5 19C7 13.5 9.3 5 12 5C14.7 5 17 13.5 19 19" stroke="url(#agHero)" stroke-width="2.5" stroke-linecap="round"/>
+              <path d="M7.6 14.8C9.8 13.2 14.2 13.2 16.4 14.8" stroke="url(#agHero)" stroke-width="2.1" stroke-linecap="round"/>
+            </svg>
+          </span>
+          Antigravity,
+          <span class="inline-logo claude" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <g stroke="#ffffff" stroke-width="2.2" stroke-linecap="round">
+                <line x1="12" y1="3" x2="12" y2="7.5"/><line x1="12" y1="16.5" x2="12" y2="21"/>
+                <line x1="3" y1="12" x2="7.5" y2="12"/><line x1="16.5" y1="12" x2="21" y2="12"/>
+                <line x1="5.7" y1="5.7" x2="8.8" y2="8.8"/><line x1="15.2" y1="15.2" x2="18.3" y2="18.3"/>
+                <line x1="18.3" y1="5.7" x2="15.2" y2="8.8"/><line x1="8.8" y1="15.2" x2="5.7" y2="18.3"/>
+              </g>
+            </svg>
+          </span>
+          Claude Code &amp;
+          <span class="inline-logo openai" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>
+            </svg>
+          </span>
+          Codex
+        </h1>
+
+        <p class="hero-sub stagger-2">
+          Save structured checkpoints on your computer, wait safely through 5-hour quota resets or laptop sleep, get instant phone alerts, and resume in an isolated git worktree without touching <code>main</code>.
+        </p>
+
+        <div class="hero-ctas stagger-3">
+          <a class="btn primary shine-wrap" href="#connect">Install locally</a>
+          <a class="btn" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+        </div>
+        <p class="hero-meta stagger-3">Open source · MIT License · Runs locally on Node.js 22.13+ (zero cloud uploads)</p>
+
+        <!-- Centerpiece 3-Pane Interactive Desktop App Mockup -->
+        <div class="app-frame stagger-4" aria-label="Interactive RelayCode Control Center walkthrough">
+          <div class="frame-chrome">
+            <div class="traffic-dots" aria-hidden="true"><span class="dot-r"></span><span class="dot-y"></span><span class="dot-g"></span></div>
+            <div class="frame-url">http://127.0.0.1:4321</div>
+            <div class="frame-tag">interactive preview</div>
+          </div>
+
+          <div class="frame-body">
+            <!-- Left Rail -->
+            <div class="pane-side">
+              <div>
+                <div class="pane-brand">
+                  <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
+                    <path fill="#EDEDED" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
                   </svg>
-                </span>
-              </div>
-              <p class="plate-desc">SQLite job queue, 15s sleep/wake heartbeat, and account-switch watcher.</p>
-            </div>
-            <div class="plate-art">
-              <span>node:sqlite</span>
-              <span>·</span>
-              <span>127.0.0.1:4321</span>
-            </div>
-          </button>
-
-          <!-- Layer 2: Zero-SID Phone Push -->
-          <button type="button" class="part-plate" data-layer="2" data-part="alerts">
-            <div>
-              <div class="plate-top">
-                <span class="plate-title">Phone push</span>
-              </div>
-              <p class="plate-desc">Mobile number hashed locally to a private ntfy channel. Zero Twilio SIDs.</p>
-            </div>
-            <div class="plate-art">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-              </svg>
-              <span>ntfy.sh/relaycode-…</span>
-            </div>
-          </button>
-
-          <!-- Layer 3: Isolated Git Worktree -->
-          <button type="button" class="part-plate" data-layer="3" data-part="worktree">
-            <div>
-              <div class="plate-top">
-                <span class="plate-title">Git worktree</span>
-              </div>
-              <p class="plate-desc">Verifies SHA-256 diff hashes, resumes headlessly, tests, and commits off main.</p>
-            </div>
-            <div class="plate-art">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>
-              </svg>
-              <span>relaycode/&lt;job-id&gt;</span>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      <div class="assembly-controls">
-        <button type="button" class="ctrl-chip" id="btnExplode" aria-pressed="true">Exploded view</button>
-        <button type="button" class="ctrl-chip" id="btnAssemble" aria-pressed="false">Assemble layers</button>
-      </div>
-      <div class="assembly-readout" id="assemblyReadout" aria-live="polite">
-        <strong>RelayCode core</strong> keeps <code>resume_at_utc</code> in built-in <code>node:sqlite</code> and checks overdue jobs every 15 seconds after OS sleep.
-      </div>
-    </div>
-
-    <h1 class="title">Resume AI coding agents.</h1>
-    <p class="context">
-      RelayCode checkpoints Google Antigravity, Claude Code, and OpenAI Codex on your machine, alerts your phone when quota resets, and continues the task in an isolated git worktree.
-    </p>
-    <div class="action">
-      <a class="ts-button" href="#install">Install locally</a>
-      <a class="ghost-btn" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
-    </div>
-  </section>
-
-  <!-- =========================================================================
-       SECTIONS 2 THROUGH 8 — taste-skill .ts-flow narrative sequence
-       ========================================================================= -->
-  <main class="ts-flow">
-    <!-- SECTION 2 (piece-2): Scope -->
-    <section class="piece-2 reveal" id="scope">
-      <h2 class="heading">Built for five-hour rate limits across IDEs and terminals</h2>
-      <p class="context">
-        One local TypeScript package replaces manual timer watching and fragile GUI macros. Interactive IDE sessions write checkpoints through a local stdio MCP server, and a persistent daemon resumes work through the official <code>agy</code>, <code>claude</code>, and <code>codex</code> CLIs.
-      </p>
-    </section>
-
-    <!-- SECTION 3 (piece-3): Try it (Registered scroll slide transition + live recomputed pipeline) -->
-    <section class="piece-3 reveal" id="try">
-      <div class="work">
-        <div class="sim-toolbar" role="group" aria-label="Choose agent and interruption scenario">
-          <div class="sim-group" id="simAgents">
-            <button type="button" class="sim-btn active" data-sim-agent="antigravity">Google Antigravity</button>
-            <button type="button" class="sim-btn" data-sim-agent="claude">Claude Code</button>
-            <button type="button" class="sim-btn" data-sim-agent="codex">OpenAI Codex</button>
-          </div>
-          <div class="sim-group" id="simScenarios">
-            <button type="button" class="sim-btn active" data-sim-scenario="reset">Quota reset</button>
-            <button type="button" class="sim-btn" data-sim-scenario="switch">Account switch</button>
-            <button type="button" class="sim-btn" data-sim-scenario="manual">Manual edit</button>
-          </div>
-        </div>
-
-        <!-- Scroll-driven slide transition (taste-skill transition.js) -->
-        <div class="shift-frame" data-taste-shift="slide" aria-hidden="true">
-          <div class="ts-scene">
-            <!-- Base layer: Outcome after RelayCode runs -->
-            <div class="ts-base">
-              <div class="scene-panel after" id="sceneAfterPanel">
-                <div>
-                  <div class="scene-label" id="afterLabel">After · Isolated git worktree</div>
-                  <h3 class="scene-headline" id="afterHeadline">Resumed headlessly and passed tests</h3>
-                  <p class="scene-copy" id="afterCopy">RelayCode verified the pause fingerprint, replayed uncommitted edits into a dedicated worktree branch, ran npm test, and sent a summary to your phone.</p>
+                  <span>RelayCode</span>
                 </div>
-                <div class="scene-terminal" id="afterTerm"></div>
+                <div class="side-group-label">Connected agents</div>
+                <button type="button" class="side-agent-btn active" data-agent="antigravity">
+                  <span class="side-agent-left"><span class="status-dot"></span><span>Antigravity</span></span>
+                  <span style="font-family:var(--font-mono);font-size:11px;">agy</span>
+                </button>
+                <button type="button" class="side-agent-btn" data-agent="claude">
+                  <span class="side-agent-left"><span class="status-dot"></span><span>Claude Code</span></span>
+                  <span style="font-family:var(--font-mono);font-size:11px;">cli</span>
+                </button>
+                <button type="button" class="side-agent-btn" data-agent="codex">
+                  <span class="side-agent-left"><span class="status-dot"></span><span>OpenAI Codex</span></span>
+                  <span style="font-family:var(--font-mono);font-size:11px;">exec</span>
+                </button>
+              </div>
+              <div style="padding:10px 8px 0;border-top:1px solid var(--border-soft);font-size:11px;color:var(--fg-subtle);font-family:var(--font-mono);">
+                <div>daemon: 15s heartbeat</div>
+                <div>store: node:sqlite</div>
               </div>
             </div>
 
-            <!-- Top layer: Paused moment that slides away on scroll -->
-            <div class="ts-top">
-              <div class="scene-panel before">
-                <div>
-                  <div class="scene-label" id="beforeLabel">Before · Interruption captured</div>
-                  <h3 class="scene-headline" id="beforeHeadline">Rate limit hit mid-refactor</h3>
-                  <p class="scene-copy" id="beforeCopy">The hook logs the pause in under 150ms, snapshots tracked diffs plus untracked files, and hands off to the background daemon.</p>
+            <!-- Center Execution Trace -->
+            <div class="pane-center">
+              <div class="pane-head">
+                <div class="pane-title" id="simTitle">Google Antigravity · Recovery flow</div>
+                <div class="scenario-pills" role="group" aria-label="Select scenario">
+                  <button type="button" class="scen-btn active" data-scen="reset">Quota reset</button>
+                  <button type="button" class="scen-btn" data-scen="switch">Account switch</button>
+                  <button type="button" class="scen-btn" data-scen="manual">Manual edit</button>
                 </div>
-                <div class="scene-terminal" id="beforeTerm"></div>
+              </div>
+              <div class="log-stream" id="simLogs"></div>
+              <div class="pane-cmd-bar" id="simCmd"></div>
+            </div>
+
+            <!-- Right Inspector Panel -->
+            <div class="pane-right">
+              <div class="preview-card">
+                <div class="preview-card-head">
+                  <span>Worktree state</span>
+                  <span class="badge-ok" id="simBadge">ready</span>
+                </div>
+                <div class="kv"><span>Target branch</span><code id="simBranch">relaycode/job_9f2a</code></div>
+                <div class="kv"><span>Main branch</span><code>untouched</code></div>
+                <div class="kv"><span>Hook config</span><code id="simHookPath">~/.gemini/config/hooks.json</code></div>
+                <div class="kv"><span>MCP server</span><code>relaycode mcp</code></div>
+              </div>
+
+              <div class="preview-card">
+                <div class="preview-card-head">
+                  <span>Phone push preview</span>
+                  <span style="font-family:var(--font-mono);font-size:11px;color:var(--fg-subtle);">ntfy</span>
+                </div>
+                <div style="font-size:12.5px;color:var(--fg);font-weight:550;" id="simPushTitle">RelayCode · Quota refilled</div>
+                <div style="font-size:12px;color:var(--fg-muted);line-height:1.45;" id="simPushBody">Resuming task in isolated worktree branch relaycode/job_9f2a.</div>
               </div>
             </div>
           </div>
         </div>
-
-        <!-- Accessible live text summary paired with the visual slide -->
-        <div class="sim-summary" id="simSummary" aria-live="polite">
-          <span><strong>Scroll to slide</strong> from interruption to recovery, or switch agent and scenario above.</span>
-          <code id="simCmdSummary">agy -p "&lt;checkpoint&gt;" --output-format stream-json</code>
-        </div>
-      </div>
-
-      <h2 class="heading">See what happens when a limit hits</h2>
-      <div class="action">
-        <p class="context" style="margin-bottom:1.1rem;">Pick an agent and event above. Every path and flag matches the real adapter code in <code>src/adapters/</code>.</p>
-        <a class="ghost-btn" href="#install">Jump to setup</a>
       </div>
     </section>
 
-    <!-- SECTION 4 (piece-4): Evidence (Full-width integration matrix) -->
-    <section class="piece-4 reveal" id="evidence">
-      <h2 class="heading">Exact files and resume commands</h2>
-      <div class="records">
-        <div class="table-card">
+    <!-- Compatibility Strip -->
+    <div class="logo-strip">
+      <div class="container">
+        <div class="logo-strip-label">Works with standard open protocols and local runtimes</div>
+        <div class="logo-strip-grid">
+          <span class="strip-item">Google Antigravity</span>
+          <span class="strip-item">Claude Code</span>
+          <span class="strip-item">OpenAI Codex</span>
+          <span class="strip-item">Model Context Protocol</span>
+          <span class="strip-item">Node.js 22+ SQLite</span>
+          <span class="strip-item">Git Worktrees</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Features 12-Col Bento Grid -->
+    <section class="band" id="features">
+      <div class="container">
+        <div class="band-head reveal">
+          <div class="eyebrow">Features</div>
+          <h2 class="band-title">
+            Everything built in to survive rate limits.
+            <span class="dim">Local, guarded, and reversible.</span>
+          </h2>
+          <p class="band-desc">
+            No cloud servers, no fragile mouse macros, and no Twilio keys required just to ping your phone.
+          </p>
+        </div>
+
+        <div class="bento-grid">
+          <!-- Row 1: 7 cols — Git Worktree Isolation -->
+          <article class="bento-card col-7 reveal">
+            <div class="bento-copy">
+              <span class="bento-kicker">Git Worktrees</span>
+              <h3>Resumes on an isolated branch, never on main</h3>
+              <p>Snapshots tracked diffs and untracked files into <code>.relaycode/worktrees/&lt;job-id&gt;</code>, runs your verification command headlessly, and commits clean output (or a <code>[WIP]</code> snapshot on failure).</p>
+            </div>
+            <div class="bento-win">
+              <div class="win-bar"><span>git worktree · isolated</span><span class="badge-ok">main clean</span></div>
+              <div class="win-row"><span>relaycode/job_9f2a</span><span style="color:#5ce690;">tests passed</span></div>
+              <div class="win-row"><span>.relaycode/worktrees/job_9f2a</span><span style="color:var(--fg-subtle);">patch restored</span></div>
+              <div class="win-row"><span>main</span><span style="color:var(--fg-subtle);">zero unattended writes</span></div>
+            </div>
+          </article>
+
+          <!-- Row 1: 5 cols — Live Zero-SID Phone Push Calculator -->
+          <article class="bento-card col-5 reveal" id="alerts-card">
+            <div class="bento-copy">
+              <span class="bento-kicker">Phone Alerts</span>
+              <h3>Instant push with just your mobile number</h3>
+              <p>Hashes your number locally via SHA-256 into a private <code>ntfy.sh</code> channel — zero Twilio SIDs or API keys.</p>
+            </div>
+            <div class="bento-win">
+              <div class="win-bar"><span>SHA-256 channel derivation</span><span>local only</span></div>
+              <label for="phoneCalcInput" style="display:block;font-size:11px;color:var(--fg-subtle);margin-bottom:6px;">Mobile number</label>
+              <input id="phoneCalcInput" class="win-input" type="text" value="+91 98765 43210" autocomplete="off" />
+              <div style="margin-top:10px;padding:8px 10px;border-radius:6px;background:#08080a;border:1px solid #26262c;font-size:11.5px;color:#5ce690;word-break:break-all;" id="phoneCalcOut">https://ntfy.sh/relaycode-…</div>
+              <div class="win-actions">
+                <button type="button" class="win-pill-btn active" id="btnCopyChannel">Copy channel</button>
+                <span style="font-size:11px;color:var(--fg-subtle);align-self:center;">+ Desktop, Telegram, Discord, SMS, WhatsApp</span>
+              </div>
+            </div>
+          </article>
+
+          <!-- Row 2: 12 cols horizontal — Sleep/Wake & Account-Switch Wake -->
+          <article class="bento-card col-12 horizontal reveal">
+            <div class="bento-copy">
+              <span class="bento-kicker">Continuity</span>
+              <h3>Survives laptop sleep and wakes early on account switches</h3>
+              <p><code>resume_at_utc</code> is persisted in built-in <code>node:sqlite</code> and checked every 15 seconds on wake. Switch accounts in Google Antigravity, Claude Code, or OpenAI Codex and waiting jobs wake immediately under the new quota.</p>
+            </div>
+            <div class="bento-win" style="max-width:520px;">
+              <div class="win-bar"><span>account watcher · ~/.relaycode/relaycode.db</span><span class="badge-ok">watching</span></div>
+              <div class="win-row"><span>Antigravity</span><span style="color:var(--fg-muted);">app_storage.json</span></div>
+              <div class="win-row"><span>Claude Code</span><span style="color:var(--fg-muted);">~/.claude.json</span></div>
+              <div class="win-row"><span>OpenAI Codex</span><span style="color:var(--fg-muted);">~/.codex/auth.json</span></div>
+              <div class="win-row"><span>Heartbeat tick</span><span style="color:#ededed;">15s default</span></div>
+            </div>
+          </article>
+
+          <!-- Row 3: 5 cols — Non-Destructive Config Merge -->
+          <article class="bento-card col-5 reveal">
+            <div class="bento-copy">
+              <span class="bento-kicker">Config Merging</span>
+              <h3>Backs up existing hooks before touching anything</h3>
+              <p>Merges only tagged RelayCode entries so unrelated user hooks and MCP servers remain untouched. Run <code>relaycode disconnect</code> to cleanly undo.</p>
+            </div>
+            <div class="bento-win">
+              <div class="win-bar"><span>relaycode init --global</span><span>reversible</span></div>
+              <div class="win-row"><span>~/.gemini/config/hooks.json</span><span style="color:#5ce690;">merged</span></div>
+              <div class="win-row"><span>.claude/settings.json</span><span style="color:#5ce690;">backed up</span></div>
+              <div class="win-row"><span>.codex/hooks.json</span><span style="color:#5ce690;">merged</span></div>
+            </div>
+          </article>
+
+          <!-- Row 3: 7 cols — Interactive Manual-Edit Guard -->
+          <article class="bento-card col-7 reveal">
+            <div class="bento-copy">
+              <span class="bento-kicker">Manual-Edit Guard</span>
+              <h3>Never overwrites edits you made while away</h3>
+              <p>Recomputes <code>HEAD</code>, status, staged/unstaged diffs, and untracked file hashes before resuming. Toggle below to see how the guard reacts.</p>
+            </div>
+            <div class="bento-win">
+              <div class="win-bar">
+                <span>fingerprint check</span>
+                <div style="display:flex;gap:6px;">
+                  <button type="button" class="win-pill-btn active" id="guardCleanBtn">Clean</button>
+                  <button type="button" class="win-pill-btn" id="guardEditBtn">Simulate edit</button>
+                </div>
+              </div>
+              <div class="win-row"><span>git rev-parse HEAD</span><span style="color:#5ce690;">match</span></div>
+              <div class="win-row"><span>git diff + diff --cached</span><span id="guardDiffState" style="color:#5ce690;">sha256 match</span></div>
+              <div class="win-row"><span>Outcome</span><span id="guardResultText" style="color:#ededed;">ready_to_resume</span></div>
+            </div>
+          </article>
+
+          <!-- Row 4: 7 cols — Circuit Breakers -->
+          <article class="bento-card col-7 reveal">
+            <div class="bento-copy">
+              <span class="bento-kicker">Circuit Breakers</span>
+              <h3>Stops runaway loops and preserves partial progress</h3>
+              <p>Terminates unattended runs and saves a <code>[WIP]</code> commit if wall-clock time, turn count, identical normalized errors, or rate-limit requeues hit their limit.</p>
+            </div>
+            <div class="bento-win">
+              <div class="win-bar"><span>default guardrails · ~/.relaycode/config.json</span><span>configurable</span></div>
+              <div class="win-row"><span>maxRuntimeMinutes</span><span style="color:#ededed;">20 min</span></div>
+              <div class="win-row"><span>maxTurns</span><span style="color:#ededed;">25 turns</span></div>
+              <div class="win-row"><span>maxConsecutiveErrors</span><span style="color:#ededed;">3 identical</span></div>
+              <div class="win-row"><span>maxRequeues</span><span style="color:#ededed;">2 rate-limit retries</span></div>
+            </div>
+          </article>
+
+          <!-- Row 4: 5 cols — Localhost Security -->
+          <article class="bento-card col-5 reveal">
+            <div class="bento-copy">
+              <span class="bento-kicker">Local-First Privacy</span>
+              <h3>No cloud runtime. No login gate.</h3>
+              <p>The Control Center binds strictly to <code>127.0.0.1</code>, rejects cross-origin calls with HTTP <code>403</code>, and redacts tokens in logs and API responses.</p>
+            </div>
+            <div class="bento-win">
+              <div class="win-bar"><span>127.0.0.1:4321</span><span class="badge-ok">local</span></div>
+              <div class="win-row"><span>Cross-origin Origin header</span><span style="color:#ffd166;">403 blocked</span></div>
+              <div class="win-row"><span>X-Frame-Options</span><span style="color:#ededed;">DENY</span></div>
+              <div class="win-row"><span>Secrets in logs</span><span style="color:#5ce690;">redacted</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How to Connect + Integration Matrix -->
+    <section class="band" id="connect" style="border-top:1px solid var(--border-soft);">
+      <div class="container">
+        <div class="connect-head-row reveal">
+          <div class="band-head" style="margin-bottom:0;">
+            <div class="eyebrow">How to connect</div>
+            <h2 class="band-title">Set up locally in a minute.</h2>
+            <p class="band-desc">Requires Node.js <code>&gt;= 22.13.0</code>, Git, and at least one supported AI coding agent.</p>
+          </div>
+          <div class="seg-tabs" role="tablist" aria-label="Setup guide">
+            <button type="button" class="seg-tab active" role="tab" aria-selected="true" data-ctab="install">Install</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-ctab="ui">Control Center</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-ctab="antigravity">Antigravity</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-ctab="claude">Claude Code</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-ctab="codex">Codex</button>
+          </div>
+        </div>
+
+        <div class="connect-grid reveal">
+          <div class="connect-card">
+            <div>
+              <h3 id="cTitle">Clone or download and build</h3>
+              <p id="cDesc">Zero native addons — built directly on Node.js 22.13+ built-in <code>node:sqlite</code>.</p>
+              <ol class="connect-steps" id="cSteps"></ol>
+            </div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;">
+              <a class="btn sm" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+              <a class="btn sm" href="https://github.com/Dharunroshan10/relaycode#readme" target="_blank" rel="noopener noreferrer">Full README</a>
+            </div>
+          </div>
+
+          <div class="code-window">
+            <div class="code-top">
+              <span id="cLabel">terminal</span>
+              <button type="button" class="win-pill-btn" id="btnCopyCode">Copy</button>
+            </div>
+            <pre id="cCode"></pre>
+          </div>
+        </div>
+
+        <!-- Tabular Integration & CLI Reference -->
+        <div class="data-table-wrap reveal" id="integrations">
           <table>
             <thead>
               <tr>
-                <th>Integration</th>
-                <th>
-                  <span class="th-brand">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19C7 13.5 9.3 5 12 5C14.7 5 17 13.5 19 19" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><path d="M7.6 14.8C9.8 13.2 14.2 13.2 16.4 14.8" stroke="#a1a1aa" stroke-width="1.8" stroke-linecap="round"/></svg>
-                    <span>Google Antigravity</span>
-                  </span>
-                </th>
-                <th>
-                  <span class="th-brand">
-                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="#D97757" stroke-width="2" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="7.5"/><line x1="12" y1="16.5" x2="12" y2="21"/><line x1="3" y1="12" x2="7.5" y2="12"/><line x1="16.5" y1="12" x2="21" y2="12"/><line x1="5.7" y1="5.7" x2="8.8" y2="8.8"/><line x1="15.2" y1="15.2" x2="18.3" y2="18.3"/><line x1="18.3" y1="5.7" x2="15.2" y2="8.8"/><line x1="8.8" y1="15.2" x2="5.7" y2="18.3"/></g></svg>
-                    <span>Claude Code</span>
-                  </span>
-                </th>
-                <th>
-                  <span class="th-brand">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>
-                    <span>OpenAI Codex</span>
-                  </span>
-                </th>
+                <th>Integration / Command</th>
+                <th>Google Antigravity</th>
+                <th>Claude Code</th>
+                <th>OpenAI Codex</th>
               </tr>
             </thead>
             <tbody>
+              <tr class="group-row"><td colspan="4">Platform paths &amp; headless execution</td></tr>
               <tr>
-                <td><strong>Skill path</strong></td>
+                <td><strong>Skill file</strong></td>
                 <td><code>.agents/skills/relaycode/SKILL.md</code></td>
                 <td><code>.claude/skills/relaycode/SKILL.md</code></td>
                 <td><code>.agents/skills/relaycode/SKILL.md</code></td>
@@ -1292,7 +1549,7 @@
                 <td><code>.codex/hooks.json</code></td>
               </tr>
               <tr>
-                <td><strong>Limit probe</strong></td>
+                <td><strong>Limit detection</strong></td>
                 <td><code>agy usage --json</code> + <code>Stop</code></td>
                 <td><code>StopFailure</code> (<code>rate_limit|overloaded</code>)</td>
                 <td><code>Stop</code> + <code>relaycode watch codex</code></td>
@@ -1309,325 +1566,203 @@
                 <td><code>claude -p --continue --permission-mode dontAsk</code></td>
                 <td><code>codex exec --sandbox workspace-write --json</code></td>
               </tr>
+              <tr class="group-row"><td colspan="4">Core CLI commands (works across all three agents)</td></tr>
+              <tr>
+                <td><code>relaycode ui</code></td>
+                <td colspan="3">Open the local Control Center dashboard at <code>http://127.0.0.1:4321</code></td>
+              </tr>
+              <tr>
+                <td><code>relaycode init [--global] [--dry-run]</code></td>
+                <td colspan="3">Non-destructively install skill, MCP config, and hooks (backs up existing files)</td>
+              </tr>
+              <tr>
+                <td><code>relaycode daemon start|stop|install-service</code></td>
+                <td colspan="3">Manage the persistent SQLite recovery daemon and optional OS autostart</td>
+              </tr>
+              <tr>
+                <td><code>relaycode resume-now [jobId] [--force]</code></td>
+                <td colspan="3">Resume a queued or manual-edit-aborted job immediately</td>
+              </tr>
+              <tr>
+                <td><code>relaycode disconnect [--global]</code></td>
+                <td colspan="3">Cleanly remove RelayCode entries without touching unrelated user settings</td>
+              </tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 5 (piece-5): Exception (Manual-Edit Guard brought to reading size) -->
-    <div class="piece-5 reveal" id="guard">
-      <div class="work">
-        <div class="guard-inspector">
-          <div class="guard-head">
-            <h3>Manual-Edit Guard fingerprint check</h3>
-            <div class="sim-group">
-              <button type="button" class="sim-btn active" id="btnGuardClean">Clean working tree</button>
-              <button type="button" class="sim-btn" id="btnGuardEdited">Simulate manual edit</button>
-            </div>
-          </div>
-
-          <div class="guard-grid">
-            <div class="hash-row" id="hashHead">
-              <div class="hash-top"><span>git rev-parse HEAD</span><span class="hash-status ok">match</span></div>
-              <div class="hash-val">2baafd68c1a49e01</div>
-            </div>
-            <div class="hash-row" id="hashStatus">
-              <div class="hash-top"><span>git status --porcelain</span><span class="hash-status ok" id="stStatus">match</span></div>
-              <div class="hash-val" id="valStatus">sha256:9c41f02a8d7e</div>
-            </div>
-            <div class="hash-row" id="hashDiff">
-              <div class="hash-top"><span>git diff + diff --cached</span><span class="hash-status ok" id="stDiff">match</span></div>
-              <div class="hash-val" id="valDiff">sha256:31b7e89f4402</div>
-            </div>
-            <div class="hash-row" id="hashUntracked">
-              <div class="hash-top"><span>Non-ignored untracked files</span><span class="hash-status ok">match</span></div>
-              <div class="hash-val">sha256:7f20a5d319be</div>
-            </div>
-          </div>
-
-          <div class="guard-outcome" id="guardOutcome" aria-live="polite">
-            <span>All 4 hashes match pause snapshot — safe to restore into <code>relaycode/job_9f2a</code>.</span>
-            <code>status: ready_to_resume</code>
-          </div>
+    <!-- Asymmetric FAQ Section -->
+    <section class="band" id="faq" style="border-top:1px solid var(--border-soft);">
+      <div class="container faq-grid">
+        <div class="faq-left reveal">
+          <div class="eyebrow">FAQ</div>
+          <h2>Questions &amp; answers</h2>
+          <p>Everything about local execution, safety guards, and phone alerts.</p>
+          <a href="https://github.com/Dharunroshan10/relaycode/issues" target="_blank" rel="noopener noreferrer">Open an issue on GitHub</a>
         </div>
-      </div>
 
-      <p class="context">
-        If you edit a single file during the five-hour gap, RelayCode refuses to auto-resume, marks the job <code>aborted_manual_edit</code>, and sends you an alert so you decide whether to run <code>relaycode resume-now --force</code>.
-      </p>
-    </div>
-
-    <!-- SECTION 6 (piece-6): Alternative (Two controls held on one axis) -->
-    <section class="piece-6 reveal" id="alerts">
-      <h2 class="heading">Phone alerts without Twilio, backed by hard limits</h2>
-      <p class="context">
-        Type any mobile number on the right to see the exact deterministic <code>ntfy.sh</code> push channel RelayCode computes locally with SHA-256 — no Account SID, no Auth Token, and no third-party account. Below it are the default circuit-breaker limits that stop runaway runs.
-      </p>
-
-      <div class="work">
-        <div class="axis-card">
-          <h3>Zero-SID phone push calculator</h3>
-          <p>Runs locally in your browser using the same SHA-256 derivation as <code>src/daemon/notifier.ts</code>.</p>
-          <div class="phone-demo">
-            <label for="livePhoneInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Mobile number</label>
-            <input type="text" id="livePhoneInput" class="phone-input" value="+91 98765 43210" autocomplete="off" />
-            <button type="button" class="ctrl-chip" id="btnCopyLiveChannel">Copy channel</button>
-          </div>
-          <div class="channel-out">
-            <span id="liveChannelOut">https://ntfy.sh/relaycode-…</span>
-            <span style="color:var(--muted);">Desktop · Telegram · Discord · SMS · WhatsApp also included</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="other">
-        <div class="axis-card">
-          <h3>Circuit breakers on every unattended run</h3>
-          <div class="limit-list">
-            <div class="limit-item">
-              <div class="limit-num">20 min</div>
-              <div class="limit-label">Max wall-clock runtime per resume</div>
+        <div class="faq-list reveal">
+          <details class="faq-item" open>
+            <summary>
+              <span>Does RelayCode run in the cloud or on my computer?</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              RelayCode runs 100% locally on your own computer. It needs direct access to your git repositories, installed CLIs (<code>agy</code>, <code>claude</code>, <code>codex</code>), IDE hook configs, and local SQLite daemon. This public page only helps you inspect and download RelayCode.
             </div>
-            <div class="limit-item">
-              <div class="limit-num">25 turns</div>
-              <div class="limit-label">Hard turn ceiling before [WIP] stop</div>
+          </details>
+          <details class="faq-item">
+            <summary>
+              <span>Do I need Twilio or Meta API keys for phone alerts?</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              No. Enter your mobile number inside the Alerts tab and RelayCode deterministically hashes it locally into a private <code>ntfy.sh</code> push topic. Subscribe to that topic once in the free ntfy app on iOS or Android. Twilio SMS, WhatsApp, Telegram, Discord, and custom webhooks are still available inside Advanced Gateways.
             </div>
-            <div class="limit-item">
-              <div class="limit-num">3 errors</div>
-              <div class="limit-label">Identical normalized error cutoff</div>
+          </details>
+          <details class="faq-item">
+            <summary>
+              <span>Will RelayCode overwrite my edits or mutate main?</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              No. Before resuming, the Manual-Edit Guard compares SHA-256 fingerprints of <code>HEAD</code>, tracked diffs, and untracked files. If anything changed while you were away, it aborts with <code>aborted_manual_edit</code> and notifies you. Clean resumes always execute inside an isolated <code>.relaycode/worktrees/&lt;job-id&gt;</code> branch.
             </div>
-            <div class="limit-item">
-              <div class="limit-num">2 requeues</div>
-              <div class="limit-label">Max rate-limit retries per job</div>
+          </details>
+          <details class="faq-item">
+            <summary>
+              <span>What happens if my laptop goes to sleep during the 5-hour wait?</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              Every waiting job stores its UTC reset timestamp (<code>resume_at_utc</code>) inside SQLite. When your computer wakes up, the 15-second heartbeat detects overdue jobs immediately, probes quota when supported, and resumes cleanly.
             </div>
-          </div>
+          </details>
+          <details class="faq-item">
+            <summary>
+              <span>What if I switch accounts in Antigravity, Claude Code, or Codex?</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              RelayCode monitors local account metadata for all three tools. When it detects an account switch, it wakes queued waiting jobs early so work continues right away on your new quota.
+            </div>
+          </details>
+          <details class="faq-item">
+            <summary>
+              <span>Can I uninstall RelayCode cleanly later?</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div class="faq-body">
+              Yes. Run <code>relaycode disconnect --global</code> (or per-project) to remove only RelayCode's tagged hooks, MCP entries, and skills without touching your other editor settings.
+            </div>
+          </details>
         </div>
       </div>
     </section>
 
-    <!-- SECTION 7 (piece-7): Consequence (Edge-to-edge interactive install & CLI workbench) -->
-    <div class="piece-7 reveal" id="install">
-      <div class="work">
-        <div class="workbench">
-          <div class="workbench-inner">
-            <h2 class="workbench-title">Connect locally in one minute</h2>
-
-            <div class="spring-tabs" id="springTabs" role="tablist" aria-label="Setup commands">
-              <div class="spring-pill" id="springPill" aria-hidden="true"></div>
-              <button type="button" class="spring-tab active" role="tab" aria-selected="true" data-tab="install">Install</button>
-              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="dashboard">Control Center</button>
-              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="antigravity">Antigravity</button>
-              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="claude">Claude Code</button>
-              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="codex">OpenAI Codex</button>
-              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="alerts">Phone alerts</button>
-            </div>
-
-            <div class="wb-grid">
-              <div class="wb-panel">
-                <div>
-                  <h3 id="wbTitle">Clone or download and build</h3>
-                  <p id="wbDesc">Requires Node.js 22.13+ (built-in SQLite, zero native addons) and Git.</p>
-                  <ol class="wb-steps" id="wbSteps"></ol>
-                </div>
-                <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
-                  <a class="ghost-btn" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download style="min-height:40px; font-size:0.875rem;">Download ZIP</a>
-                  <a class="ghost-btn" href="https://github.com/Dharunroshan10/relaycode#readme" target="_blank" rel="noopener noreferrer" style="min-height:40px; font-size:0.875rem;">Read README</a>
-                </div>
-              </div>
-
-              <div class="wb-term">
-                <div class="wb-term-head">
-                  <span id="wbLabel">terminal</span>
-                  <button type="button" class="ctrl-chip" id="btnCopyWb" style="min-height:32px; padding:0 0.75rem; font-size:0.8rem;">Copy</button>
-                </div>
-                <pre id="wbCode"></pre>
-              </div>
-            </div>
-
-            <div class="cli-compact" aria-label="Common CLI commands">
-              <div class="cli-cell"><code>relaycode ui</code><div>Open local Control Center on 127.0.0.1:4321</div></div>
-              <div class="cli-cell"><code>relaycode init --global</code><div>Back up and merge hooks, MCP, and SKILL.md</div></div>
-              <div class="cli-cell"><code>relaycode disconnect --global</code><div>Remove RelayCode entries cleanly</div></div>
-              <div class="cli-cell"><code>relaycode daemon start</code><div>Run persistent SQLite recovery daemon</div></div>
-              <div class="cli-cell"><code>relaycode doctor</code><div>Inspect Node, Git, CLIs, and alert channels</div></div>
-              <div class="cli-cell"><code>relaycode resume-now --force</code><div>Override Manual-Edit Guard after review</div></div>
+    <!-- Closing Spotlight & Light-Ray CTA Card -->
+    <section class="cta-section">
+      <div class="container">
+        <div class="cta-card reveal">
+          <div class="cta-glow" aria-hidden="true"></div>
+          <div class="cta-rays" aria-hidden="true"></div>
+          <div class="cta-noise" aria-hidden="true"></div>
+          <div class="cta-inner">
+            <h2>Stop losing hours to rate limits.</h2>
+            <p>Download RelayCode, connect your coding agents once, and let the local daemon handle the wait.</p>
+            <div class="hero-ctas">
+              <a class="btn primary shine-wrap" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+              <a class="btn" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">View on GitHub</a>
             </div>
           </div>
         </div>
-      </div>
-
-      <p class="context">
-        RelayCode binds its Control Center strictly to <code>127.0.0.1</code> with cross-origin rejection (<code>403</code>) and automatic secret redaction. Your repositories, tokens, and diffs never leave your laptop.
-      </p>
-    </div>
-
-    <!-- SECTION 8 (piece-8): Continue -->
-    <section class="piece-8 reveal">
-      <h2 class="heading">Install RelayCode on your machine.</h2>
-      <p class="context">
-        Open-source under the MIT license. Built with TypeScript and Node.js 22.13+ built-in SQLite.
-      </p>
-      <div class="action">
-        <a class="ts-button" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
-        <a class="ghost-btn" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">View on GitHub</a>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <a class="brand-link" href="#top" style="font-size:0.95rem; min-height:auto;">
-      <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" style="width:18px;height:18px;">
-        <path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
-      </svg>
-      <span>RelayCode · MIT License</span>
-    </a>
-    <div class="footer-links">
-      <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
-      <a href="https://github.com/Dharunroshan10/relaycode/blob/main/README.md" target="_blank" rel="noopener noreferrer">Documentation</a>
-      <a href="https://github.com/Dharunroshan10/relaycode/issues" target="_blank" rel="noopener noreferrer">Issues</a>
-      <a href="/assets/OFL.txt" target="_blank" rel="noopener noreferrer">Font License (OFL)</a>
+  <!-- Footer + Signature Giant Monochrome Wordmark -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <a class="brand" href="#top">
+            <span class="brand-box" aria-hidden="true">
+              <svg viewBox="0 0 100 100" fill="none">
+                <path fill="#EDEDED" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
+              </svg>
+            </span>
+            <span>RelayCode</span>
+          </a>
+          <p class="footer-brand-desc">Guarded checkpointing, zero-SID phone alerts, and isolated git-worktree auto-resume.</p>
+          <span class="status-pill"><span class="status-dot"></span>MIT · Local-first</span>
+        </div>
+
+        <div class="footer-col">
+          <h4>Product</h4>
+          <a href="#features">Features</a>
+          <a href="#connect">How to connect</a>
+          <a href="#integrations">CLI Reference</a>
+          <a href="#faq">FAQ</a>
+        </div>
+        <div class="footer-col">
+          <h4>Agents</h4>
+          <a href="#integrations">Google Antigravity</a>
+          <a href="#integrations">Claude Code</a>
+          <a href="#integrations">OpenAI Codex</a>
+          <a href="#connect">Local MCP Server</a>
+        </div>
+        <div class="footer-col">
+          <h4>Safety</h4>
+          <a href="#features">Manual-Edit Guard</a>
+          <a href="#features">Git Worktree Isolation</a>
+          <a href="#features">Circuit Breakers</a>
+          <a href="#features">Secret Redaction</a>
+        </div>
+        <div class="footer-col">
+          <h4>Repository</h4>
+          <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+          <a href="https://github.com/Dharunroshan10/relaycode/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
+          <a href="https://github.com/Dharunroshan10/relaycode/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        </div>
+      </div>
+
+      <div class="footer-util">
+        <span>RelayCode · MIT License · Node.js ≥ 22.13</span>
+        <div class="footer-util-links">
+          <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
+          <a href="https://github.com/Dharunroshan10/relaycode/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="giant-wordmark" aria-hidden="true">
+      <span class="word-band top">RelayCode</span>
     </div>
   </footer>
 
-  <script src="/assets/transition.js" defer></script>
   <script>
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-    // Critically damped interruptible rAF spring (Apple WWDC physics)
-    function createSpring(init, response = 0.36, damping = 1.0) {
-      let x = init, v = 0, target = init;
-      const k = Math.pow((2 * Math.PI) / response, 2);
-      const c = (4 * Math.PI * damping) / response;
-      return {
-        setTarget(t) { target = t; },
-        snap(t) { x = target = t; v = 0; },
-        step(dt) {
-          v += (-k * (x - target) - c * v) * dt;
-          x += v * dt;
-          return Math.abs(x - target) > 0.05 || Math.abs(v) > 0.05;
-        },
-        value() { return x; },
-      };
-    }
-
-    // 1. Exploded-to-Assembled Hero Spring Physics
-    const plates = Array.from(document.querySelectorAll('.part-plate'));
-    const btnExplode = document.getElementById('btnExplode');
-    const btnAssemble = document.getElementById('btnAssemble');
-    const readout = document.getElementById('assemblyReadout');
-    const assemblyStage = document.getElementById('assemblyStage');
-
-    const partCopy = {
-      agents: '<strong>Agent hooks</strong> capture Stop, PostInvocation, and StopFailure events in under 150ms without blocking editor shutdown.',
-      core: '<strong>RelayCode core</strong> keeps <code>resume_at_utc</code> in built-in <code>node:sqlite</code> and checks overdue jobs every 15 seconds after OS sleep.',
-      alerts: '<strong>Phone push</strong> hashes your mobile number locally into a private <code>ntfy.sh</code> channel with zero Twilio SIDs or API keys.',
-      worktree: '<strong>Git worktree</strong> replays tracked diffs and untracked files onto <code>relaycode/&lt;job-id&gt;</code>, runs verification tests, and never mutates <code>main</code>.',
-    };
-
-    let assembled = false;
-    const progressSpring = createSpring(0, 0.42, 1.0); // 0 = exploded, 1 = assembled
-    const tiltXSpring = createSpring(0, 0.35, 1.0);
-    const tiltYSpring = createSpring(0, 0.35, 1.0);
-    let asmRaf = 0, asmPrev = 0;
-
-    function renderAssembly() {
-      const wide = window.innerWidth > 960;
-      const p = progressSpring.value(); // 0 exploded -> 1 assembled
-      const tx = tiltXSpring.value();
-      const ty = tiltYSpring.value();
-
-      plates.forEach((plate, idx) => {
-        if (!wide || reducedMotion.matches) {
-          plate.style.transform = '';
-          return;
-        }
-        // Close gaps in order along horizontal assembly axis (center = 1.5)
-        const offsetFromCenter = idx - 1.5;
-        const spreadX = offsetFromCenter * 18 * (1 - p);
-        const depthZ = (idx === 1 ? 18 : -Math.abs(offsetFromCenter) * 8) * (1 - p);
-        const rotY = -10 * (1 - p) + tx * 4;
-        const rotX = ty * -3;
-        const liftY = (idx === 1 ? -6 : 0) * (1 - p);
-        plate.style.transform = `translate3d(${spreadX.toFixed(2)}px, ${liftY.toFixed(2)}px, ${depthZ.toFixed(2)}px) rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg)`;
+    // Mobile menu toggle
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    menuToggle.addEventListener('click', () => {
+      const open = mobileDrawer.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(open));
+    });
+    mobileDrawer.querySelectorAll('a').forEach((a) => {
+      a.addEventListener('click', () => {
+        mobileDrawer.classList.remove('open');
+        menuToggle.setAttribute('aria-expanded', 'false');
       });
-    }
-
-    function stepAssembly(ts) {
-      const dt = Math.min(0.032, Math.max(0.004, (ts - asmPrev) / 1000));
-      asmPrev = ts;
-      const moving = progressSpring.step(dt) | tiltXSpring.step(dt) | tiltYSpring.step(dt);
-      renderAssembly();
-      asmRaf = moving ? requestAnimationFrame(stepAssembly) : 0;
-    }
-
-    function wakeAssembly() {
-      if (reducedMotion.matches) { renderAssembly(); return; }
-      if (!asmRaf) {
-        asmPrev = performance.now();
-        asmRaf = requestAnimationFrame(stepAssembly);
-      }
-    }
-
-    function setAssembled(nextState) {
-      assembled = nextState;
-      btnExplode.setAttribute('aria-pressed', String(!assembled));
-      btnAssemble.setAttribute('aria-pressed', String(assembled));
-      if (reducedMotion.matches) {
-        progressSpring.snap(assembled ? 1 : 0);
-        renderAssembly();
-      } else {
-        progressSpring.setTarget(assembled ? 1 : 0);
-        wakeAssembly();
-      }
-    }
-
-    btnExplode.addEventListener('click', () => setAssembled(false));
-    btnAssemble.addEventListener('click', () => setAssembled(true));
-
-    plates.forEach((plate) => {
-      const selectPlate = () => {
-        plates.forEach((p) => p.classList.remove('selected'));
-        plate.classList.add('selected');
-        readout.innerHTML = partCopy[plate.dataset.part] || partCopy.core;
-      };
-      plate.addEventListener('pointerdown', selectPlate);
-      plate.addEventListener('click', selectPlate);
     });
 
-    if (assemblyStage) {
-      assemblyStage.addEventListener('pointermove', (e) => {
-        if (reducedMotion.matches || window.innerWidth <= 960) return;
-        const r = assemblyStage.getBoundingClientRect();
-        const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
-        const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
-        tiltXSpring.setTarget(nx);
-        tiltYSpring.setTarget(ny);
-        wakeAssembly();
-      });
-      assemblyStage.addEventListener('pointerleave', () => {
-        tiltXSpring.setTarget(0);
-        tiltYSpring.setTarget(0);
-        wakeAssembly();
-      });
-    }
-
-    // Subtle scroll-linked convergence of the opening plates when leaving top
-    window.addEventListener('scroll', () => {
-      if (reducedMotion.matches || window.innerWidth <= 960 || assembled) return;
-      const scrollRatio = Math.max(0, Math.min(1, window.scrollY / 360));
-      progressSpring.setTarget(scrollRatio * 0.85);
-      wakeAssembly();
-    }, { passive: true });
-
-    window.addEventListener('resize', renderAssembly, { passive: true });
-    renderAssembly();
-
-    // 2. Scroll-triggered reveals
-    const revealEls = Array.from(document.querySelectorAll('.reveal'));
-    if (reducedMotion.matches || typeof IntersectionObserver === 'undefined') {
-      revealEls.forEach((el) => el.classList.add('in'));
+    // Scroll reveal (IntersectionObserver)
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reveals = Array.from(document.querySelectorAll('.reveal'));
+    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+      reveals.forEach((el) => el.classList.add('in'));
     } else {
       const io = new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
@@ -1636,223 +1771,163 @@
             io.unobserve(entry.target);
           }
         });
-      }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
-      revealEls.forEach((el) => io.observe(el));
+      }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+      reveals.forEach((el) => io.observe(el));
     }
 
-    // 3. Interactive Recovery Simulator (Piece 3 — synced with slide transition)
+    // Hero Interactive 3-Pane Desktop Preview
     const simAgents = {
       antigravity: {
-        name: 'Google Antigravity',
-        hook: 'PostInvocation hook → ~/.relaycode/events.jsonl (42ms)',
-        probe: 'agy usage --json → reset_at_utc parsed',
-        resumeCmd: 'agy -p "<checkpoint>" --output-format stream-json',
-        accountSrc: 'app_storage.json account change detected',
+        title: 'Google Antigravity · Recovery flow',
+        hook: 'PostInvocation hook → events.jsonl (42ms)',
+        probe: 'agy usage --json → reset timestamp parsed',
+        hookPath: '~/.gemini/config/hooks.json',
+        resume: 'agy -p "<checkpoint>" --output-format stream-json',
+        acct: 'app_storage.json account change detected',
       },
       claude: {
-        name: 'Claude Code',
-        hook: 'StopFailure (rate_limit) → ~/.relaycode/events.jsonl (38ms)',
-        probe: 'reset timestamp extracted from error_message',
-        resumeCmd: 'claude -p --continue --permission-mode dontAsk --output-format stream-json',
-        accountSrc: '~/.claude.json account identity change detected',
+        title: 'Claude Code · Recovery flow',
+        hook: 'StopFailure (rate_limit) → events.jsonl (38ms)',
+        probe: 'reset window parsed from error_message',
+        hookPath: '.claude/settings.json',
+        resume: 'claude -p --continue --permission-mode dontAsk --output-format stream-json',
+        acct: '~/.claude.json account identity changed',
       },
       codex: {
-        name: 'OpenAI Codex',
-        hook: 'Stop hook + watch codex → ~/.relaycode/events.jsonl (46ms)',
-        probe: 'rate-limit retry-after parsed from JSONL event',
-        resumeCmd: 'codex exec --sandbox workspace-write --json -C .relaycode/worktrees/job_9f2a',
-        accountSrc: '~/.codex/auth.json account identity change detected',
+        title: 'OpenAI Codex · Recovery flow',
+        hook: 'Stop hook + watch codex → events.jsonl (46ms)',
+        probe: 'retry-after parsed from JSONL event',
+        hookPath: '.codex/hooks.json',
+        resume: 'codex exec --sandbox workspace-write --json -C .relaycode/worktrees/job_9f2a',
+        acct: '~/.codex/auth.json account identity changed',
       },
     };
+    let curAgent = 'antigravity';
+    let curScen = 'reset';
 
-    let activeSimAgent = 'antigravity';
-    let activeSimScenario = 'reset';
+    function renderSim() {
+      const a = simAgents[curAgent];
+      document.getElementById('simTitle').textContent = a.title;
+      document.getElementById('simHookPath').textContent = a.hookPath;
 
-    const beforeLabel = document.getElementById('beforeLabel');
-    const beforeHeadline = document.getElementById('beforeHeadline');
-    const beforeTerm = document.getElementById('beforeTerm');
-    const afterLabel = document.getElementById('afterLabel');
-    const afterHeadline = document.getElementById('afterHeadline');
-    const afterCopy = document.getElementById('afterCopy');
-    const afterTerm = document.getElementById('afterTerm');
-    const sceneAfterPanel = document.getElementById('sceneAfterPanel');
-    const simCmdSummary = document.getElementById('simCmdSummary');
+      const logsEl = document.getElementById('simLogs');
+      const badgeEl = document.getElementById('simBadge');
+      const cmdEl = document.getElementById('simCmd');
+      const pushTitle = document.getElementById('simPushTitle');
+      const pushBody = document.getElementById('simPushBody');
 
-    function updateSimulator() {
-      const a = simAgents[activeSimAgent];
-      beforeLabel.textContent = `Before · ${a.name} paused`;
-      beforeHeadline.textContent = activeSimScenario === 'manual'
-        ? 'Paused on rate limit, then edited locally'
-        : 'Rate limit hit mid-refactor';
-      beforeTerm.innerHTML =
-        `<div class="dim"># 1. Checkpoint &amp; hook capture</div>` +
-        `<div>${a.hook}</div>` +
-        `<div>${a.probe}</div>` +
-        `<div>snapshot: HEAD + git diff + untracked hashed</div>` +
-        `<div class="warn">state: waiting (SQLite persisted across sleep)</div>`;
-
-      sceneAfterPanel.classList.remove('after', 'aborted');
-      if (activeSimScenario === 'manual') {
-        sceneAfterPanel.classList.add('aborted');
-        afterLabel.textContent = 'After · Manual-Edit Guard triggered';
-        afterHeadline.textContent = 'Auto-resume aborted safely';
-        afterCopy.textContent = 'RelayCode detected manual file edits during the wait window, left your working directory untouched, and sent a phone alert.';
-        afterTerm.innerHTML =
-          `<div class="dim"># Manual-Edit Guard check</div>` +
-          `<div class="warn">mismatch: tracked diff hash changed</div>` +
-          `<div class="warn">job status → aborted_manual_edit</div>` +
-          `<div>ntfy push → "Manual edits detected; run resume-now --force"</div>`;
-        simCmdSummary.textContent = 'relaycode resume-now job_9f2a --force';
-      } else if (activeSimScenario === 'switch') {
-        sceneAfterPanel.classList.add('after');
-        afterLabel.textContent = 'After · Early wake on account switch';
-        afterHeadline.textContent = 'Woke early and resumed in worktree';
-        afterCopy.textContent = 'Switching accounts in your IDE or CLI wakes the waiting job immediately without waiting out the old five-hour timer.';
-        afterTerm.innerHTML =
-          `<div class="dim"># Account switch detected</div>` +
-          `<div class="ok">✓ ${a.accountSrc}</div>` +
-          `<div class="ok">✓ git worktree add .relaycode/worktrees/job_9f2a</div>` +
-          `<div class="ok">✓ verification_command exited 0 · phone alerted</div>`;
-        simCmdSummary.textContent = a.resumeCmd;
+      if (curScen === 'manual') {
+        badgeEl.className = 'badge-warn';
+        badgeEl.textContent = 'aborted_manual_edit';
+        logsEl.innerHTML =
+          `<div class="log-item"><div class="log-head"><span>1. checkpoint</span><span>saved</span></div>${a.hook}</div>` +
+          `<div class="log-item"><div class="log-head"><span>2. wait</span><span>sqlite</span></div>${a.probe}</div>` +
+          `<div class="log-item warn"><div class="log-head"><span>3. manual-edit guard</span><span>mismatch</span></div>Tracked diff hash changed during wait window. Auto-resume halted; main untouched.</div>`;
+        cmdEl.textContent = '$ relaycode resume-now job_9f2a --force';
+        pushTitle.textContent = 'RelayCode · Manual edits detected';
+        pushBody.textContent = 'Auto-resume paused safely. Run resume-now --force after review.';
+      } else if (curScen === 'switch') {
+        badgeEl.className = 'badge-ok';
+        badgeEl.textContent = 'woke early';
+        logsEl.innerHTML =
+          `<div class="log-item"><div class="log-head"><span>1. checkpoint</span><span>saved</span></div>${a.hook}</div>` +
+          `<div class="log-item ok"><div class="log-head"><span>2. account switch</span><span>detected</span></div>${a.acct}</div>` +
+          `<div class="log-item ok"><div class="log-head"><span>3. worktree resume</span><span>verified</span></div>Replayed diff in relaycode/job_9f2a · npm test passed.</div>`;
+        cmdEl.textContent = '$ ' + a.resume;
+        pushTitle.textContent = 'RelayCode · Account switched';
+        pushBody.textContent = 'Job woke early and finished cleanly in branch relaycode/job_9f2a.';
       } else {
-        sceneAfterPanel.classList.add('after');
-        afterLabel.textContent = 'After · Quota refilled';
-        afterHeadline.textContent = 'Resumed headlessly and passed tests';
-        afterCopy.textContent = 'Once the reset timestamp passed, the daemon verified the git fingerprint, restored diffs into a fresh worktree, ran tests, and committed off main.';
-        afterTerm.innerHTML =
-          `<div class="dim"># Guarded worktree resume</div>` +
-          `<div class="ok">✓ Manual-Edit Guard hashes matched</div>` +
-          `<div class="ok">✓ git worktree add .relaycode/worktrees/job_9f2a</div>` +
-          `<div class="ok">✓ npm test passed · committed to relaycode/job_9f2a</div>`;
-        simCmdSummary.textContent = a.resumeCmd;
+        badgeEl.className = 'badge-ok';
+        badgeEl.textContent = 'ready';
+        logsEl.innerHTML =
+          `<div class="log-item"><div class="log-head"><span>1. checkpoint</span><span>saved</span></div>${a.hook}</div>` +
+          `<div class="log-item"><div class="log-head"><span>2. sleep/wake</span><span>15s tick</span></div>${a.probe}</div>` +
+          `<div class="log-item ok"><div class="log-head"><span>3. worktree resume</span><span>verified</span></div>Manual-Edit Guard passed · tests green · committed off main.</div>`;
+        cmdEl.textContent = '$ ' + a.resume;
+        pushTitle.textContent = 'RelayCode · Quota refilled';
+        pushBody.textContent = 'Resuming task in isolated worktree branch relaycode/job_9f2a.';
       }
     }
 
-    document.querySelectorAll('[data-sim-agent]').forEach((btn) => {
+    document.querySelectorAll('[data-agent]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-sim-agent]').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('[data-agent]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        activeSimAgent = btn.dataset.simAgent;
-        updateSimulator();
+        curAgent = btn.dataset.agent;
+        renderSim();
       });
     });
-    document.querySelectorAll('[data-sim-scenario]').forEach((btn) => {
+    document.querySelectorAll('[data-scen]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-sim-scenario]').forEach((b) => b.classList.remove('active'));
+        document.querySelectorAll('[data-scen]').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
-        activeSimScenario = btn.dataset.simScenario;
-        updateSimulator();
+        curScen = btn.dataset.scen;
+        renderSim();
       });
     });
-    updateSimulator();
+    renderSim();
 
-    // 4. Manual-Edit Guard Toggle (Piece 5)
-    const btnGuardClean = document.getElementById('btnGuardClean');
-    const btnGuardEdited = document.getElementById('btnGuardEdited');
-    const hashStatus = document.getElementById('hashStatus');
-    const hashDiff = document.getElementById('hashDiff');
-    const stStatus = document.getElementById('stStatus');
-    const stDiff = document.getElementById('stDiff');
-    const valStatus = document.getElementById('valStatus');
-    const valDiff = document.getElementById('valDiff');
-    const guardOutcome = document.getElementById('guardOutcome');
+    // Live Web Crypto SHA-256 Phone Channel Calculator
+    const phoneInput = document.getElementById('phoneCalcInput');
+    const phoneOut = document.getElementById('phoneCalcOut');
+    const btnCopyChannel = document.getElementById('btnCopyChannel');
+    let derivedTopic = '';
 
-    function setGuardState(edited) {
-      btnGuardClean.classList.toggle('active', !edited);
-      btnGuardEdited.classList.toggle('active', edited);
-      hashStatus.classList.toggle('changed', edited);
-      hashDiff.classList.toggle('changed', edited);
-      stStatus.textContent = edited ? 'modified' : 'match';
-      stStatus.className = 'hash-status ' + (edited ? 'warn' : 'ok');
-      stDiff.textContent = edited ? 'mismatch' : 'match';
-      stDiff.className = 'hash-status ' + (edited ? 'warn' : 'ok');
-      valStatus.textContent = edited ? 'M src/auth.ts (changed while away)' : 'sha256:9c41f02a8d7e';
-      valDiff.textContent = edited ? 'sha256:e812c409ab71 != 31b7e89f4402' : 'sha256:31b7e89f4402';
-      guardOutcome.innerHTML = edited
-        ? '<span>Manual edit detected — auto-resume halted safely and phone alerted.</span><code>status: aborted_manual_edit</code>'
-        : '<span>All 4 hashes match pause snapshot — safe to restore into <code>relaycode/job_9f2a</code>.</span><code>status: ready_to_resume</code>';
-    }
-    btnGuardClean.addEventListener('click', () => setGuardState(false));
-    btnGuardEdited.addEventListener('click', () => setGuardState(true));
-
-    // 5. Real Web Crypto SHA-256 Phone Push Calculator (Piece 6)
-    const livePhoneInput = document.getElementById('livePhoneInput');
-    const liveChannelOut = document.getElementById('liveChannelOut');
-    const btnCopyLiveChannel = document.getElementById('btnCopyLiveChannel');
-    let currentChannelTopic = '';
-
-    async function computeChannel(phone) {
-      const digits = (phone || '').replace(/\D/g, '');
+    async function updatePhoneHash(val) {
+      const digits = (val || '').replace(/\D/g, '');
       if (!digits) {
-        currentChannelTopic = '';
-        liveChannelOut.textContent = 'Enter a mobile number to derive a channel';
+        derivedTopic = '';
+        phoneOut.textContent = 'Enter a mobile number to derive a channel';
         return;
       }
       if (window.crypto?.subtle) {
         const bytes = new TextEncoder().encode('relaycode-mobile:' + digits);
-        const digest = await window.crypto.subtle.digest('SHA-256', bytes);
-        const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
-        currentChannelTopic = 'relaycode-' + hex;
-        liveChannelOut.textContent = 'https://ntfy.sh/' + currentChannelTopic;
+        const buf = await window.crypto.subtle.digest('SHA-256', bytes);
+        const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+        derivedTopic = 'relaycode-' + hex;
+        phoneOut.textContent = 'https://ntfy.sh/' + derivedTopic;
       }
     }
-    livePhoneInput.addEventListener('input', (e) => { void computeChannel(e.target.value); });
-    btnCopyLiveChannel.addEventListener('click', async () => {
-      if (!currentChannelTopic) return;
-      const orig = btnCopyLiveChannel.textContent;
+    phoneInput.addEventListener('input', (e) => { void updatePhoneHash(e.target.value); });
+    btnCopyChannel.addEventListener('click', async () => {
+      if (!derivedTopic) return;
+      const orig = btnCopyChannel.textContent;
       try {
-        await navigator.clipboard.writeText(currentChannelTopic);
-        btnCopyLiveChannel.textContent = 'Copied';
+        await navigator.clipboard.writeText(derivedTopic);
+        btnCopyChannel.textContent = 'Copied';
       } catch {
-        btnCopyLiveChannel.textContent = currentChannelTopic;
+        btnCopyChannel.textContent = derivedTopic;
       }
-      setTimeout(() => { btnCopyLiveChannel.textContent = orig; }, 1600);
+      setTimeout(() => { btnCopyChannel.textContent = orig; }, 1600);
     });
-    void computeChannel(livePhoneInput.value);
+    void updatePhoneHash(phoneInput.value);
 
-    // 6. Workbench Apple rAF Spring Tabs (Piece 7)
-    const springTabsEl = document.getElementById('springTabs');
-    const springPillEl = document.getElementById('springPill');
-    const springBtns = Array.from(springTabsEl.querySelectorAll('.spring-tab'));
-    const sx = createSpring(0, 0.3, 1.0), sy = createSpring(0, 0.3, 1.0), sw = createSpring(72, 0.3, 1.0), sh = createSpring(40, 0.3, 1.0);
-    let tabRaf = 0, tabPrev = 0;
+    // Interactive Manual-Edit Guard Bento Card
+    const guardCleanBtn = document.getElementById('guardCleanBtn');
+    const guardEditBtn = document.getElementById('guardEditBtn');
+    const guardDiffState = document.getElementById('guardDiffState');
+    const guardResultText = document.getElementById('guardResultText');
 
-    function paintPill() {
-      springPillEl.style.transform = `translate3d(${sx.value().toFixed(2)}px, ${sy.value().toFixed(2)}px, 0)`;
-      springPillEl.style.width = `${sw.value().toFixed(2)}px`;
-      springPillEl.style.height = `${sh.value().toFixed(2)}px`;
+    function setGuard(edited) {
+      guardCleanBtn.classList.toggle('active', !edited);
+      guardEditBtn.classList.toggle('active', edited);
+      guardDiffState.textContent = edited ? 'mismatch (manual edit)' : 'sha256 match';
+      guardDiffState.style.color = edited ? '#ffd166' : '#5ce690';
+      guardResultText.textContent = edited ? 'aborted_manual_edit → notified' : 'ready_to_resume';
+      guardResultText.style.color = edited ? '#ffd166' : '#ededed';
     }
-    function stepTabPill(ts) {
-      const dt = Math.min(0.032, Math.max(0.004, (ts - tabPrev) / 1000));
-      tabPrev = ts;
-      const moving = sx.step(dt) | sy.step(dt) | sw.step(dt) | sh.step(dt);
-      paintPill();
-      tabRaf = moving ? requestAnimationFrame(stepTabPill) : 0;
-    }
-    function moveTabPill(btn, immediate) {
-      const p = springTabsEl.getBoundingClientRect();
-      const r = btn.getBoundingClientRect();
-      const x = r.left - p.left, y = r.top - p.top;
-      if (immediate || reducedMotion.matches) {
-        sx.snap(x); sy.snap(y); sw.snap(r.width); sh.snap(r.height);
-        paintPill();
-        return;
-      }
-      sx.setTarget(x); sy.setTarget(y); sw.setTarget(r.width); sh.setTarget(r.height);
-      if (!tabRaf) {
-        tabPrev = performance.now();
-        tabRaf = requestAnimationFrame(stepTabPill);
-      }
-    }
+    guardCleanBtn.addEventListener('click', () => setGuard(false));
+    guardEditBtn.addEventListener('click', () => setGuard(true));
 
-    const wbData = {
+    // How to Connect Tabs
+    const cTabs = {
       install: {
         title: 'Clone or download and build',
-        desc: 'Requires Node.js 22.13+ (built-in SQLite, zero native addons) and Git.',
+        desc: 'Zero native addons — built directly on Node.js 22.13+ built-in node:sqlite.',
         steps: [
           'Clone the GitHub repository or unzip the downloaded archive.',
-          'Install dependencies and compile TypeScript with npm run build.',
-          'Link relaycode globally so you can run it from any project directory.',
+          'Install dependencies and run npm run build to compile to dist/.',
+          'Optionally run npm link so relaycode works in any local repository.',
         ],
         label: 'terminal',
         code: `git clone https://github.com/Dharunroshan10/relaycode.git
@@ -1861,28 +1936,29 @@ npm install
 npm run build
 npm link`,
       },
-      dashboard: {
-        title: 'Connect everything from the local Control Center',
-        desc: 'Runs strictly on 127.0.0.1:4321. Detects installed IDEs, active accounts, and projects automatically.',
+      ui: {
+        title: 'Launch the local Control Center',
+        desc: 'Detects installed IDEs, live accounts, and active projects on http://127.0.0.1:4321.',
         steps: [
-          'Run relaycode ui and open http://127.0.0.1:4321.',
-          'Open Apps and connect Antigravity, Claude Code, or OpenAI Codex.',
-          'Open Alerts to enter your mobile number and send a test phone push.',
+          'Run relaycode ui in your terminal and open http://127.0.0.1:4321.',
+          'Connect Antigravity, Claude Code, or Codex in the Apps tab.',
+          'Enter your mobile number in Alerts and send a test ntfy push.',
         ],
         label: 'terminal',
         code: `relaycode ui
 
-# Or verify daemon status from terminal
+# Optional terminal health checks
 relaycode daemon start
-relaycode doctor`,
+relaycode doctor
+relaycode status`,
       },
       antigravity: {
         title: 'Connect Google Antigravity',
-        desc: 'Backs up existing configs and merges hooks and MCP entries into ~/.gemini/config/.',
+        desc: 'Merges hooks and MCP entries into ~/.gemini/config/ without removing existing settings.',
         steps: [
-          'Preview changes safely using --dry-run.',
-          'Run relaycode init --global --agents antigravity to install hooks and SKILL.md.',
-          'Probes agy usage --json and tracks live account switches automatically.',
+          'Preview exact config edits safely using --dry-run.',
+          'Install hooks and SKILL.md with relaycode init --global --agents antigravity.',
+          'Probes agy usage --json and wakes waiting jobs on account switches.',
         ],
         label: 'terminal · antigravity',
         code: `relaycode init --global --agents antigravity --dry-run
@@ -1890,11 +1966,11 @@ relaycode init --global --agents antigravity`,
       },
       claude: {
         title: 'Connect Claude Code',
-        desc: 'Registers a StopFailure hook for rate_limit and overloaded events with scoped --allowedTools.',
+        desc: 'Adds a StopFailure hook for rate_limit and overloaded exits with scoped --allowedTools.',
         steps: [
-          'Merges hooks into .claude/settings.json and MCP config into .mcp.json.',
-          'Resumes in an isolated worktree without modifying your active branch.',
-          'Remove RelayCode entries cleanly anytime with relaycode disconnect.',
+          'Registers StopFailure in .claude/settings.json and MCP in .mcp.json.',
+          'Resumes cleanly inside an isolated git worktree branch.',
+          'Undo cleanly anytime using relaycode disconnect.',
         ],
         label: 'terminal · claude code',
         code: `relaycode init --global --agents claude-code
@@ -1902,76 +1978,52 @@ relaycode disconnect --global --agents claude-code`,
       },
       codex: {
         title: 'Connect OpenAI Codex',
-        desc: 'Merges .codex/hooks.json and ~/.codex/config.toml safely and resumes inside workspace-write sandboxes.',
+        desc: 'Merges .codex/hooks.json and ~/.codex/config.toml safely inside workspace-write sandboxes.',
         steps: [
-          'Install hooks, MCP server, and SKILL.md for Codex.',
-          'Optionally wrap interactive terminal runs with relaycode watch codex.',
+          'Run relaycode init --global --agents codex to register hooks and MCP.',
+          'Wrap interactive terminal runs with relaycode watch codex.',
           'Headless resume runs via codex exec --sandbox workspace-write --json.',
         ],
         label: 'terminal · codex',
         code: `relaycode init --global --agents codex
 relaycode watch codex`,
       },
-      alerts: {
-        title: 'Set up phone push alerts without Twilio',
-        desc: 'Enter your mobile number in the local Control Center to derive a private ntfy.sh channel.',
-        steps: [
-          'Open Alerts in http://127.0.0.1:4321 and enter your mobile number.',
-          'Save settings and copy the auto-generated relaycode-<12-hex> channel.',
-          'Install the free ntfy app (iOS or Android), subscribe to that channel, and click Test.',
-        ],
-        label: '~/.relaycode/config.json',
-        code: `{
-  "notifications": {
-    "desktop": true,
-    "mobilePush": {
-      "enabled": true,
-      "phoneNumber": "+91 98765 43210",
-      "topic": "relaycode-<auto-generated>",
-      "serverUrl": "https://ntfy.sh"
-    }
-  }
-}`,
-      },
     };
 
-    const wbTitle = document.getElementById('wbTitle');
-    const wbDesc = document.getElementById('wbDesc');
-    const wbSteps = document.getElementById('wbSteps');
-    const wbLabel = document.getElementById('wbLabel');
-    const wbCode = document.getElementById('wbCode');
-    const btnCopyWb = document.getElementById('btnCopyWb');
+    const cBtns = Array.from(document.querySelectorAll('[data-ctab]'));
+    const cTitle = document.getElementById('cTitle');
+    const cDesc = document.getElementById('cDesc');
+    const cSteps = document.getElementById('cSteps');
+    const cLabel = document.getElementById('cLabel');
+    const cCode = document.getElementById('cCode');
+    const btnCopyCode = document.getElementById('btnCopyCode');
 
-    function showWbTab(key, btn, immediate) {
-      const d = wbData[key] || wbData.install;
-      springBtns.forEach((b) => {
-        const on = b === btn;
+    function setCTab(key) {
+      const d = cTabs[key] || cTabs.install;
+      cBtns.forEach((b) => {
+        const on = b.dataset.ctab === key;
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', String(on));
       });
-      moveTabPill(btn, immediate);
-      wbTitle.textContent = d.title;
-      wbDesc.textContent = d.desc;
-      wbLabel.textContent = d.label;
-      wbCode.textContent = d.code;
-      wbSteps.innerHTML = d.steps.map((s) => `<li>${s}</li>`).join('');
+      cTitle.textContent = d.title;
+      cDesc.textContent = d.desc;
+      cLabel.textContent = d.label;
+      cCode.textContent = d.code;
+      cSteps.innerHTML = d.steps.map((s) => `<li>${s}</li>`).join('');
     }
-    springBtns.forEach((btn) => btn.addEventListener('click', () => showWbTab(btn.dataset.tab, btn, false)));
-    btnCopyWb.addEventListener('click', async () => {
-      const orig = btnCopyWb.textContent;
+    cBtns.forEach((b) => b.addEventListener('click', () => setCTab(b.dataset.ctab)));
+    setCTab('install');
+
+    btnCopyCode.addEventListener('click', async () => {
+      const orig = btnCopyCode.textContent;
       try {
-        await navigator.clipboard.writeText(wbCode.textContent.trim());
-        btnCopyWb.textContent = 'Copied';
+        await navigator.clipboard.writeText(cCode.textContent.trim());
+        btnCopyCode.textContent = 'Copied';
       } catch {
-        btnCopyWb.textContent = 'Select text';
+        btnCopyCode.textContent = 'Select text';
       }
-      setTimeout(() => { btnCopyWb.textContent = orig; }, 1600);
+      setTimeout(() => { btnCopyCode.textContent = orig; }, 1600);
     });
-    showWbTab('install', springBtns[0], true);
-    window.addEventListener('resize', () => {
-      const cur = springBtns.find((b) => b.classList.contains('active')) || springBtns[0];
-      moveTabPill(cur, true);
-    }, { passive: true });
   </script>
 </body>
 </html>
