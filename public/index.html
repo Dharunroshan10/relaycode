@@ -955,6 +955,163 @@
     }
 
     /* =========================================================================
+       FEEDBACK & CONTACT SECTION
+       ========================================================================= */
+    .support-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 48px;
+      align-items: start;
+    }
+    .support-email-box {
+      margin-top: 28px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--bento-border);
+      background: var(--bento);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .support-email-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .support-email-label {
+      font-size: 12px;
+      color: var(--fg-subtle);
+    }
+    .support-email-addr {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--fg);
+      text-decoration: none;
+    }
+    .support-email-addr:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .support-links {
+      margin-top: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .form-card {
+      border-radius: 14px;
+      border: 1px solid var(--bento-border);
+      background: var(--bento);
+      padding: 28px;
+    }
+    .form-mode-bar {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--bento-border);
+      background: #0d0d0f;
+      gap: 2px;
+      margin-bottom: 22px;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .field label {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--fg-muted);
+    }
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      border-radius: 8px;
+      border: 1px solid #303036;
+      background: #0b0b0d;
+      color: var(--fg);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      padding: 10px 12px;
+      transition: border-color 160ms ease;
+    }
+    .field textarea { min-height: 112px; resize: vertical; line-height: 1.5; }
+    .field input:focus, .field select:focus, .field textarea:focus {
+      outline: none;
+      border-color: rgba(237, 237, 237, 0.45);
+    }
+    .rating-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .star-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid #2e2e34;
+      background: #0b0b0d;
+      color: var(--fg-subtle);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+    }
+    .star-btn:hover { border-color: #52525b; color: var(--fg); }
+    .star-btn.active {
+      border-color: rgba(255, 178, 0, 0.5);
+      background: rgba(255, 178, 0, 0.12);
+      color: #ffd166;
+    }
+    .hp-field {
+      position: absolute;
+      left: -9999px;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    .form-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .form-note { font-size: 12.5px; color: var(--fg-subtle); }
+    .form-status {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      display: none;
+    }
+    .form-status.ok {
+      display: block;
+      background: var(--green-bg);
+      border: 1px solid var(--green-border);
+      color: #5ce690;
+    }
+    .form-status.err {
+      display: block;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-border);
+      color: #ffd166;
+    }
+    @media (max-width: 860px) {
+      .support-grid { grid-template-columns: 1fr; gap: 28px; }
+    }
+    @media (max-width: 560px) {
+      .form-grid-2 { grid-template-columns: 1fr; gap: 0; }
+    }
+
+    /* =========================================================================
        CLOSING SPOTLIGHT & LIGHT-RAY CTA CARD (Layerwise signature)
        ========================================================================= */
     .cta-section {
@@ -1182,6 +1339,7 @@
           <a href="#connect">How to connect</a>
           <a href="#integrations">Integrations</a>
           <a href="#faq">FAQ</a>
+          <a href="#support">Contact</a>
         </nav>
       </div>
       <div class="header-right">
@@ -1202,6 +1360,7 @@
     <a href="#connect">How to connect</a>
     <a href="#integrations">Integrations</a>
     <a href="#faq">FAQ</a>
+    <a href="#support">Contact</a>
     <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
     <a class="btn primary" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download style="margin-top:12px;">Download ZIP</a>
   </nav>
@@ -1652,6 +1811,108 @@
       </div>
     </section>
 
+    <!-- Feedback & Contact Section -->
+    <section class="band" id="support" style="border-top:1px solid var(--border-soft);">
+      <div class="container support-grid">
+        <div class="reveal">
+          <div class="eyebrow">Feedback &amp; contact</div>
+          <h2 class="band-title">
+            Help shape RelayCode.
+            <span class="dim">Share feedback or reach out.</span>
+          </h2>
+          <p class="band-desc">
+            Found a hook edge case, want another agent adapter, or have a question about local setup? Send a note directly to the maintainer inbox.
+          </p>
+
+          <div class="support-email-box">
+            <div class="support-email-meta">
+              <span class="support-email-label">Direct support inbox</span>
+              <a class="support-email-addr" href="mailto:support@relaycode.dev">support@relaycode.dev</a>
+            </div>
+            <button type="button" class="win-pill-btn" id="btnCopySupportEmail">Copy email</button>
+          </div>
+
+          <div class="support-links">
+            <a class="btn sm" href="https://github.com/Dharunroshan10/relaycode/issues/new" target="_blank" rel="noopener noreferrer">Report a bug</a>
+            <a class="btn sm" href="https://github.com/Dharunroshan10/relaycode#readme" target="_blank" rel="noopener noreferrer">Read docs</a>
+          </div>
+        </div>
+
+        <div class="form-card reveal">
+          <div class="form-mode-bar" role="tablist" aria-label="Message type">
+            <button type="button" class="seg-tab active" role="tab" aria-selected="true" data-fmode="feedback">Feedback</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-fmode="contact">Contact</button>
+          </div>
+
+          <form id="supportForm" novalidate>
+            <div class="hp-field" aria-hidden="true">
+              <label for="fWebsite">Website</label>
+              <input id="fWebsite" name="website" type="text" tabindex="-1" autocomplete="off" />
+            </div>
+
+            <!-- Feedback-only controls -->
+            <div id="feedbackFields">
+              <div class="field">
+                <label>Rating</label>
+                <div class="rating-row" role="group" aria-label="Rate RelayCode from 1 to 5 stars">
+                  <button type="button" class="star-btn" data-star="1" aria-label="1 star">★</button>
+                  <button type="button" class="star-btn" data-star="2" aria-label="2 stars">★</button>
+                  <button type="button" class="star-btn" data-star="3" aria-label="3 stars">★</button>
+                  <button type="button" class="star-btn active" data-star="4" aria-label="4 stars">★</button>
+                  <button type="button" class="star-btn active" data-star="5" aria-label="5 stars">★</button>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="fTopic">Topic</label>
+                  <select id="fTopic" name="topic">
+                    <option value="General feedback">General feedback</option>
+                    <option value="Feature request">Feature request</option>
+                    <option value="Bug report">Bug report</option>
+                    <option value="IDE / CLI hook issue">IDE / CLI hook issue</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="fFeedbackEmail">Your email (optional)</label>
+                  <input id="fFeedbackEmail" type="email" placeholder="you@company.com" autocomplete="email" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Contact-only controls -->
+            <div id="contactFields" style="display:none;">
+              <div class="form-grid-2">
+                <div class="field">
+                  <label for="fName">Name</label>
+                  <input id="fName" type="text" placeholder="Your name" autocomplete="name" />
+                </div>
+                <div class="field">
+                  <label for="fContactEmail">Email</label>
+                  <input id="fContactEmail" type="email" placeholder="you@company.com" autocomplete="email" />
+                </div>
+              </div>
+              <div class="field">
+                <label for="fSubject">Subject</label>
+                <input id="fSubject" type="text" placeholder="How can we help?" />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="fMessage">Message</label>
+              <textarea id="fMessage" placeholder="Tell us what worked well, what broke, or what you'd like RelayCode to support next..." required></textarea>
+            </div>
+
+            <div class="form-footer">
+              <span class="form-note">Delivered privately via <code>support@relaycode.dev</code></span>
+              <button type="submit" class="btn primary sm" id="btnSubmitSupport">Send feedback</button>
+            </div>
+
+            <div class="form-status" id="supportStatus" role="status" aria-live="polite"></div>
+          </form>
+        </div>
+      </div>
+    </section>
+
     <!-- Closing Spotlight & Light-Ray CTA Card -->
     <section class="cta-section">
       <div class="container">
@@ -1695,6 +1956,7 @@
           <a href="#connect">How to connect</a>
           <a href="#integrations">CLI Reference</a>
           <a href="#faq">FAQ</a>
+          <a href="#support">Feedback &amp; Contact</a>
         </div>
         <div class="footer-col">
           <h4>Agents</h4>
@@ -2013,6 +2275,114 @@ relaycode watch codex`,
         btnCopyCode.textContent = 'Select text';
       }
       setTimeout(() => { btnCopyCode.textContent = orig; }, 1600);
+    });
+
+    // Feedback & Contact form
+    const btnCopySupportEmail = document.getElementById('btnCopySupportEmail');
+    btnCopySupportEmail.addEventListener('click', async () => {
+      const orig = btnCopySupportEmail.textContent;
+      try {
+        await navigator.clipboard.writeText('support@relaycode.dev');
+        btnCopySupportEmail.textContent = 'Copied';
+      } catch {
+        btnCopySupportEmail.textContent = 'support@relaycode.dev';
+      }
+      setTimeout(() => { btnCopySupportEmail.textContent = orig; }, 1600);
+    });
+
+    let formMode = 'feedback';
+    let selectedRating = 5;
+    const fModeBtns = Array.from(document.querySelectorAll('[data-fmode]'));
+    const feedbackFields = document.getElementById('feedbackFields');
+    const contactFields = document.getElementById('contactFields');
+    const btnSubmitSupport = document.getElementById('btnSubmitSupport');
+    const supportStatus = document.getElementById('supportStatus');
+    const starBtns = Array.from(document.querySelectorAll('.star-btn'));
+
+    function paintStars(n) {
+      selectedRating = n;
+      starBtns.forEach((b) => b.classList.toggle('active', Number(b.dataset.star) <= n));
+    }
+    starBtns.forEach((b) => b.addEventListener('click', () => paintStars(Number(b.dataset.star))));
+    paintStars(5);
+
+    fModeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        formMode = btn.dataset.fmode;
+        fModeBtns.forEach((b) => {
+          const on = b === btn;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-selected', String(on));
+        });
+        feedbackFields.style.display = formMode === 'feedback' ? 'block' : 'none';
+        contactFields.style.display = formMode === 'contact' ? 'block' : 'none';
+        btnSubmitSupport.textContent = formMode === 'feedback' ? 'Send feedback' : 'Send message';
+        supportStatus.className = 'form-status';
+        supportStatus.textContent = '';
+      });
+    });
+
+    document.getElementById('supportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      supportStatus.className = 'form-status';
+      supportStatus.textContent = '';
+
+      const message = document.getElementById('fMessage').value.trim();
+      const email = formMode === 'feedback'
+        ? document.getElementById('fFeedbackEmail').value.trim()
+        : document.getElementById('fContactEmail').value.trim();
+
+      if (message.length < 4) {
+        supportStatus.className = 'form-status err';
+        supportStatus.textContent = 'Please enter a brief message before sending.';
+        return;
+      }
+      if (formMode === 'contact' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        supportStatus.className = 'form-status err';
+        supportStatus.textContent = 'Please enter a valid email address so we can reply.';
+        return;
+      }
+
+      btnSubmitSupport.disabled = true;
+      const origLabel = btnSubmitSupport.textContent;
+      btnSubmitSupport.textContent = 'Sending...';
+
+      try {
+        const payload = {
+          mode: formMode,
+          website: document.getElementById('fWebsite').value,
+          name: document.getElementById('fName').value.trim(),
+          email,
+          topic: document.getElementById('fTopic').value,
+          subject: document.getElementById('fSubject').value.trim(),
+          rating: formMode === 'feedback' ? selectedRating : null,
+          message,
+        };
+        const res = await fetch('/api/contact', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || 'Could not deliver message right now.');
+        }
+        supportStatus.className = 'form-status ok';
+        supportStatus.textContent =
+          formMode === 'feedback'
+            ? 'Thanks! Your feedback was sent to the RelayCode team.'
+            : 'Message sent! We will reply to ' + email + ' soon.';
+        document.getElementById('fMessage').value = '';
+        document.getElementById('fSubject').value = '';
+      } catch (err) {
+        supportStatus.className = 'form-status err';
+        supportStatus.textContent =
+          (err instanceof Error ? err.message : 'Unable to send.') +
+          ' You can also email support@relaycode.dev or open a GitHub issue.';
+      } finally {
+        btnSubmitSupport.disabled = false;
+        btnSubmitSupport.textContent = origLabel;
+      }
     });
   </script>
 </body>
