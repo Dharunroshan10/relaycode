@@ -9,3 +9,4 @@ dist/
 *.relaycode.bak.*
 .DS_Store
 Thumbs.db
+.taste-skill/

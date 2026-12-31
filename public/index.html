@@ -4,38 +4,39 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>RelayCode — Resume AI coding agents after rate limits</title>
-  <meta name="description" content="RelayCode checkpoints Google Antigravity, Claude Code, and OpenAI Codex locally, alerts your phone when quota resets, and continues the task in an isolated git worktree." />
+  <meta name="description" content="RelayCode checkpoints Google Antigravity, Claude Code, and OpenAI Codex locally, alerts your phone when quota resets, and continues in an isolated git worktree." />
   <meta property="og:title" content="RelayCode" />
-  <meta property="og:description" content="Local checkpointing, phone push alerts, and isolated git-worktree resume for Google Antigravity, Claude Code, and OpenAI Codex." />
+  <meta property="og:description" content="Local checkpointing, zero-SID phone push alerts, and isolated git-worktree auto-resume for Google Antigravity, Claude Code, and OpenAI Codex." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#000000" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate icon" type="image/x-icon" href="/favicon.ico" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/assets/font.css" />
+  <link rel="stylesheet" href="/assets/transition.css" />
   <style>
     :root {
-      --bg: #000000;
-      --surface: #09090b;
-      --surface-raised: #111114;
-      --border: rgba(255, 255, 255, 0.1);
-      --border-strong: rgba(255, 255, 255, 0.22);
-      --text: #ffffff;
+      --paper: #000000;
+      --surface: #0a0a0c;
+      --surface-2: #121216;
+      --surface-3: #19191f;
+      --ink: #f5f5f7;
       --secondary: #a1a1aa;
       --muted: #71717a;
-      --radius: 16px;
-      --radius-sm: 10px;
-      --font: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-      --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --max-w: 1120px;
+      --line: rgba(255, 255, 255, 0.11);
+      --line-strong: rgba(255, 255, 255, 0.24);
+      --button-color: #ffffff;
+      --button-text: #000000;
+      --ok: #30d158;
+      --warn: #f59e0b;
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --font: "Instrument Sans", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
     }
 
     *, *::before, *::after { box-sizing: border-box; }
     html {
       scroll-behavior: smooth;
-      background: var(--bg);
-      color: var(--text);
+      background: var(--paper);
+      color: var(--ink);
       font-family: var(--font);
       font-size: 16px;
       -webkit-font-smoothing: antialiased;
@@ -43,1323 +44,1243 @@
     }
     body {
       margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      overflow-x: hidden;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.5;
+      overflow-x: clip;
     }
     a { color: inherit; }
-    button { font-family: inherit; }
-    a:focus-visible, button:focus-visible {
+    button, input { font-family: inherit; }
+    a:focus-visible, button:focus-visible, input:focus-visible {
       outline: 2px solid #ffffff;
-      outline-offset: 2px;
+      outline-offset: 3px;
+    }
+    code {
+      font-family: var(--mono);
+      font-size: 0.86em;
+      color: #f4f4f5;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 0.1em 0.36em;
+      border-radius: 5px;
     }
 
-    /* Header */
-    .site-header {
-      position: sticky;
-      top: 0;
-      z-index: 50;
-      background: rgba(0, 0, 0, 0.72);
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
-      border-bottom: 1px solid transparent;
-      transition: border-color 180ms ease, background 180ms ease;
+    /* =========================================================================
+       1. OPENING — taste-skill "exploded" direction (Parts assembled in order)
+       ========================================================================= */
+    .ts-exploded {
+      position: relative;
+      box-sizing: border-box;
+      display: grid;
+      isolation: isolate;
+      --space: clamp(min(1.25rem, 6vw), 3.6vw, 5rem);
+      min-block-size: min(98svh, 82vw);
+      padding: clamp(1.25rem, 2.6vw, 2.5rem) var(--space) var(--space);
+      gap: clamp(1rem, 2vw, 2.25rem);
+      align-items: center;
+      grid-template-columns: 2fr 3fr 3fr;
+      grid-template-rows: auto 1fr auto auto;
+      grid-template-areas:
+        "menu menu menu"
+        "work work work"
+        "title title context"
+        ". . action";
+      font-family: var(--font);
+      background:
+        radial-gradient(62% 50% at 50% 42%, rgba(255, 255, 255, 0.065) 0%, rgba(0, 0, 0, 0) 74%);
     }
-    .site-header.scrolled {
-      background: rgba(0, 0, 0, 0.88);
-      border-bottom-color: var(--border);
+    .ts-exploded > * { margin: 0; min-inline-size: 0; }
+
+    /* Name and key link at opposite ends */
+    .ts-exploded > .menu {
+      grid-area: menu;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem 1.5rem;
+      font-weight: 470;
+      letter-spacing: normal;
+      line-height: 1.25;
     }
-    .header-inner {
-      max-width: var(--max-w);
-      margin: 0 auto;
-      padding: 0.9rem 1.5rem;
+    .brand-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      text-decoration: none;
+      font-size: clamp(1.15rem, 0.95rem + 0.65vw, 1.5rem);
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      min-height: 44px;
+    }
+    .brand-link svg { width: 22px; height: 22px; display: block; }
+    .menu-right {
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      font-size: 0.95rem;
+    }
+    .menu-right a {
+      text-decoration: none;
+      color: var(--secondary);
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      transition: color 150ms ease;
+    }
+    .menu-right a:hover { color: #ffffff; }
+    .menu-right a[data-ts-keep] {
+      color: #ffffff;
+      font-weight: 560;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.35);
+      padding-bottom: 0.1rem;
+      min-height: auto;
+    }
+    .menu-right a[data-ts-keep]:hover { border-bottom-color: #ffffff; }
+
+    /* Exploded Assembly Stage (.work) */
+    .ts-exploded > .work {
+      grid-area: work;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.35rem;
+      padding: clamp(1.25rem, 3vw, 2.75rem) 0;
+    }
+    .assembly-stage {
+      position: relative;
+      width: 100%;
+      max-width: 1120px;
+      min-height: 290px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+    }
+    /* Ground plane & axis rail — exposes the join even with motion off */
+    .assembly-floor {
+      position: absolute;
+      inset: auto 8% 12px 8%;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.025) 48%, transparent 75%);
+      pointer-events: none;
+    }
+    .assembly-axis {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      top: 50%;
+      height: 1px;
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.28) 18%, rgba(255, 255, 255, 0.45) 50%, rgba(255, 255, 255, 0.28) 82%, transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .axis-pulse {
+      position: absolute;
+      top: -1px;
+      left: 0;
+      width: 110px;
+      height: 3px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, transparent, #ffffff, transparent);
+      animation: axisGlide 3.4s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    }
+    @keyframes axisGlide {
+      0% { transform: translateX(0); opacity: 0; }
+      15% { opacity: 0.95; }
+      85% { opacity: 0.95; }
+      100% { transform: translateX(calc(min(1120px, 88vw) - 110px)); opacity: 0; }
+    }
+
+    .assembly-parts {
+      position: relative;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: clamp(0.85rem, 2.2vw, 2rem);
+      width: 100%;
+      align-items: center;
+      transform-style: preserve-3d;
+    }
+    .part-plate {
+      position: relative;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 1.25rem;
+      min-height: 214px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: left;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow:
+        0 26px 56px rgba(0, 0, 0, 0.85),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+      will-change: transform;
+    }
+    /* Shade each layer along the assembly axis (depth shading per taste-skill) */
+    .part-plate[data-layer="0"] { background: linear-gradient(155deg, #1b1b21 0%, #0c0c10 100%); }
+    .part-plate[data-layer="1"] {
+      background: linear-gradient(155deg, #25252d 0%, #0f0f14 100%);
+      border-color: rgba(255, 255, 255, 0.32);
+      box-shadow:
+        0 32px 72px rgba(0, 0, 0, 0.92),
+        0 0 48px rgba(255, 255, 255, 0.08),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45);
+    }
+    .part-plate[data-layer="2"] { background: linear-gradient(155deg, #17171c 0%, #0a0a0d 100%); }
+    .part-plate[data-layer="3"] { background: linear-gradient(155deg, #121216 0%, #070709 100%); }
+
+    .part-plate:hover, .part-plate.selected {
+      border-color: rgba(255, 255, 255, 0.56);
+    }
+    /* Join pins on the sides of plates */
+    .part-plate::before, .part-plate::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #000000;
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .part-plate::before { left: -4px; }
+    .part-plate::after { right: -4px; }
+    .part-plate[data-layer="0"]::before { display: none; }
+    .part-plate[data-layer="3"]::after { display: none; }
+
+    .plate-top {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 1rem;
+      gap: 0.5rem;
     }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.65rem;
-      text-decoration: none;
+    .plate-title {
       font-size: 1rem;
       font-weight: 600;
-      letter-spacing: -0.02em;
-      min-height: 40px;
+      letter-spacing: -0.015em;
     }
-    .brand-svg {
-      width: 20px;
-      height: 20px;
-      display: block;
-    }
-    .nav-menu {
-      display: flex;
-      align-items: center;
-      gap: 1.75rem;
-    }
-    .nav-menu a {
-      text-decoration: none;
-      font-size: 0.9375rem;
+    .plate-desc {
+      font-size: 0.84rem;
       color: var(--secondary);
-      transition: color 150ms ease;
-      padding: 0.35rem 0;
+      line-height: 1.45;
+      margin-top: 0.3rem;
     }
-    .nav-menu a:hover { color: var(--text); }
-    .header-actions {
+    .plate-art {
+      margin-top: 0.9rem;
+      padding-top: 0.85rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       align-items: center;
       gap: 0.65rem;
+      flex-wrap: wrap;
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--secondary);
     }
+    .core-mark-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      background: #000000;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      display: grid;
+      place-items: center;
+    }
+    .core-mark-box svg { width: 26px; height: 26px; display: block; }
 
-    /* Buttons */
-    .btn {
-      display: inline-flex;
+    /* Interactive Assembly Control Row */
+    .assembly-controls {
+      display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.5rem;
-      min-height: 44px;
-      padding: 0 1.25rem;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .ctrl-chip {
+      min-height: 40px;
+      padding: 0 1rem;
       border-radius: 999px;
-      border: 1px solid var(--border-strong);
-      background: rgba(255, 255, 255, 0.04);
-      color: var(--text);
-      text-decoration: none;
-      font-size: 0.9375rem;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--secondary);
+      font-size: 0.875rem;
       font-weight: 500;
       cursor: pointer;
-      white-space: nowrap;
-      transition: background 150ms ease, border-color 150ms ease, transform 100ms ease-out;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease, transform 90ms ease-out;
     }
-    .btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.38);
-    }
-    .btn:active { transform: scale(0.97); }
-    .btn.primary {
+    .ctrl-chip:hover { color: #ffffff; border-color: rgba(255, 255, 255, 0.48); }
+    .ctrl-chip:active { transform: scale(0.97); }
+    .ctrl-chip[aria-pressed="true"] {
       background: #ffffff;
       color: #000000;
       border-color: #ffffff;
       font-weight: 600;
     }
-    .btn.primary:hover { background: #e4e4e7; border-color: #e4e4e7; }
-    .btn.compact {
-      min-height: 38px;
-      padding: 0 1rem;
+    .assembly-readout {
       font-size: 0.875rem;
-    }
-
-    /* Hero with sculptural monochrome light stage */
-    .hero-wrap {
-      position: relative;
-      overflow: hidden;
-      padding-top: 3.5rem;
-    }
-    .hero-copy {
-      position: relative;
-      z-index: 3;
-      max-width: 780px;
-      margin: 0 auto;
-      padding: 0 1.5rem;
+      color: var(--secondary);
       text-align: center;
+      max-width: 62ch;
     }
-    .hero-copy h1 {
-      margin: 0;
-      font-size: clamp(2.5rem, 6vw, 4.4rem);
-      font-weight: 600;
-      line-height: 1.06;
-      letter-spacing: -0.038em;
-      color: #ffffff;
+    .assembly-readout strong { color: #ffffff; font-weight: 600; }
+
+    /* Opening Title, Context, Action (.ts-exploded areas) */
+    .ts-exploded > .title {
+      grid-area: title;
+      overflow-wrap: anywhere;
       text-wrap: balance;
+      font-family: var(--font);
+      font-size: clamp(2.15rem, 5.4vw, 6.25rem);
+      font-weight: 520;
+      letter-spacing: -0.025em;
+      line-height: 0.99;
+      justify-self: end;
+      text-align: end;
     }
-    .hero-copy p {
-      margin: 1.35rem auto 2rem;
-      max-width: 600px;
-      font-size: clamp(1rem, 1.8vw, 1.125rem);
-      line-height: 1.6;
+    .ts-exploded > .context {
+      grid-area: context;
+      font-size: clamp(1rem, 1.35vw, 1.35rem);
+      max-inline-size: 40ch;
+      line-height: 1.48;
       color: var(--secondary);
+      align-self: end;
     }
-    .hero-actions {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-    }
-
-    /* Sculptural ribbon stage + illuminated center brand monolith */
-    .hero-stage {
-      position: relative;
-      width: 100%;
-      max-width: 1440px;
-      height: 300px;
-      margin: 0.75rem auto 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .ribbon-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-    }
-    .vertical-beam {
-      position: absolute;
-      top: 0;
-      bottom: 24px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 180px;
-      background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.22) 48%, rgba(255, 255, 255, 0.08) 78%, rgba(255, 255, 255, 0) 100%);
-      filter: blur(26px);
-      pointer-events: none;
-    }
-    .monolith-tile {
-      position: relative;
-      z-index: 2;
-      width: 96px;
-      height: 96px;
-      border-radius: 24px;
-      background: linear-gradient(160deg, #1b1b1f 0%, #09090b 58%, #16161a 100%);
-      border: 1px solid rgba(255, 255, 255, 0.34);
-      box-shadow:
-        0 28px 70px rgba(0, 0, 0, 0.92),
-        0 0 60px rgba(255, 255, 255, 0.14),
-        inset 0 1px 1px rgba(255, 255, 255, 0.55);
-      display: grid;
-      place-items: center;
-    }
-    .monolith-tile svg {
-      width: 44px;
-      height: 44px;
-      display: block;
-    }
-
-    /* Monochrome Ecosystem Bar */
-    .logo-bar {
-      position: relative;
-      z-index: 3;
-      max-width: var(--max-w);
-      margin: 0 auto;
-      padding: 1.5rem 1.5rem 4.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 2.5rem;
-      flex-wrap: wrap;
-    }
-    .logo-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.6rem;
-      color: var(--secondary);
-      font-size: 0.9375rem;
-      font-weight: 500;
-      letter-spacing: -0.01em;
-    }
-    .logo-item svg { flex-shrink: 0; }
-
-    /* Main Container & Sections */
-    .container {
-      max-width: var(--max-w);
-      margin: 0 auto;
-      padding: 0 1.5rem;
-    }
-    section.section {
-      padding: 5.5rem 0;
-      border-top: 1px solid var(--border);
-    }
-    .section-head {
-      max-width: 640px;
-      margin: 0 auto 3rem;
-      text-align: center;
-    }
-    .section-head.left {
-      margin: 0 0 2.75rem;
-      text-align: left;
-    }
-    .section-head h2 {
-      margin: 0 0 0.75rem;
-      font-size: clamp(1.85rem, 3.8vw, 2.75rem);
-      font-weight: 600;
-      line-height: 1.12;
-      letter-spacing: -0.032em;
-    }
-    .section-head p {
-      margin: 0;
-      color: var(--secondary);
-      font-size: 1rem;
-      line-height: 1.6;
-    }
-
-    /* Section 2: Interactive Connection Hub */
-    .hub-frame {
-      border-radius: 20px;
-      border: 1px solid var(--border);
-      background: #060608;
-      overflow: hidden;
-    }
-    .hub-canvas {
-      position: relative;
-      padding: 2.75rem 2.25rem;
-      min-height: 360px;
-      display: grid;
-      grid-template-columns: 236px 1fr 236px;
-      align-items: center;
-      gap: 1rem;
-    }
-    .hub-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 1;
-    }
-    .trace-line {
-      fill: none;
-      stroke: rgba(255, 255, 255, 0.14);
-      stroke-width: 1.4;
-      transition: stroke 180ms ease, stroke-width 180ms ease;
-    }
-    .trace-line.active {
-      stroke: rgba(255, 255, 255, 0.58);
-      stroke-width: 1.9;
-    }
-    .trace-pulse {
-      fill: none;
-      stroke: url(#monoPulse);
-      stroke-width: 2.2;
-      stroke-linecap: round;
-      stroke-dasharray: 48 340;
-      animation: pulseTravel 3.4s linear infinite;
-      opacity: 0.65;
-    }
-    .trace-pulse.out { animation-delay: -1.4s; }
-    .trace-pulse.active { opacity: 1; animation-duration: 1.9s; }
-    .trace-pulse.dim { opacity: 0.15; }
-    @keyframes pulseTravel {
-      from { stroke-dashoffset: 388; }
-      to { stroke-dashoffset: 0; }
-    }
-
-    .hub-col {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-    }
-    .hub-node {
+    .ts-exploded > .action {
+      grid-area: action;
+      justify-self: start;
       display: flex;
       align-items: center;
       gap: 0.85rem;
-      min-height: 62px;
-      padding: 0.75rem 0.95rem;
-      border-radius: 14px;
-      border: 1px solid var(--border);
-      background: #0d0d10;
-      color: var(--text);
-      text-align: left;
-      cursor: pointer;
-      transition: border-color 160ms ease, background 160ms ease, transform 100ms ease-out;
-    }
-    .hub-node:hover { border-color: var(--border-strong); background: #141418; }
-    .hub-node:active { transform: scale(0.98); }
-    .hub-node.active {
-      border-color: rgba(255, 255, 255, 0.52);
-      background: #17171c;
-    }
-    .hub-icon {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      background: #060608;
-      display: grid;
-      place-items: center;
-      flex-shrink: 0;
-    }
-    .hub-node-name {
-      font-size: 0.9rem;
-      font-weight: 600;
-      line-height: 1.25;
-      letter-spacing: -0.01em;
-    }
-    .hub-node-sub {
-      font-size: 0.78rem;
-      color: var(--secondary);
-      margin-top: 0.1rem;
-    }
-
-    .hub-center {
-      position: relative;
-      z-index: 3;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 0.75rem;
-    }
-    .hub-center-btn {
-      width: 96px;
-      height: 96px;
-      border-radius: 22px;
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      background: linear-gradient(160deg, #1b1b20 0%, #09090b 65%);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 1px 1px rgba(255, 255, 255, 0.45);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      transition: border-color 160ms ease, transform 100ms ease-out;
-    }
-    .hub-center-btn:hover, .hub-center-btn.active { border-color: rgba(255, 255, 255, 0.6); }
-    .hub-center-btn:active { transform: scale(0.96); }
-    .hub-center-caption {
-      font-size: 0.8125rem;
-      font-weight: 500;
-      color: var(--secondary);
-    }
-
-    .hub-detail {
-      border-top: 1px solid var(--border);
-      background: #0a0a0c;
-      padding: 1rem 1.5rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
       flex-wrap: wrap;
     }
-    .hub-detail-text {
-      font-size: 0.9rem;
+
+    /* taste-skill .ts-button (tactile expanding outer halo + crisp press) */
+    .ts-button {
+      --ts-fill: #ffffff;
+      --ts-label: #000000;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      position: relative;
+      isolation: isolate;
+      box-sizing: border-box;
+      min-inline-size: 2.75rem;
+      min-block-size: 3em;
+      padding: 0.72em 1.45em;
+      border: 0;
+      border-radius: 1.6em;
+      color: var(--ts-label);
+      background: transparent;
+      text-decoration: none;
+      font-family: var(--font);
+      font-size: clamp(0.95rem, 1.05vw, 1.125rem);
+      font-weight: 580;
+      line-height: 1.2;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .ts-button::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: var(--ts-fill);
+    }
+    .ts-button::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      border: 1.5px solid var(--ts-fill);
+      transform: scale(0.95);
+      opacity: 0;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .ts-button::before, .ts-button::after {
+        transition: transform 230ms cubic-bezier(0.23, 1, 0.32, 1), opacity 180ms ease-out;
+      }
+    }
+    @media (hover: hover) and (pointer: fine) {
+      .ts-button:hover::before { transform: scale(0.98); }
+      .ts-button:hover::after { transform: scale(1.04, 1.15); opacity: 1; }
+    }
+    .ts-button:active::before { transition-duration: 90ms; transform: scale(0.96); }
+    .ts-button:active::after { transition-duration: 90ms; opacity: 0; }
+
+    .ghost-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 0 1.25rem;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: transparent;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, transform 90ms ease-out;
+    }
+    .ghost-btn:hover { background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.45); }
+    .ghost-btn:active { transform: scale(0.97); }
+
+    /* =========================================================================
+       2. STORY FLOW — taste-skill .ts-flow (Pieces 2 through 8, 8 sections total)
+       ========================================================================= */
+    .ts-flow {
+      --side: clamp(1.25rem, 4vw, 5.5rem);
+      --gap: clamp(1rem, 2vw, 2.5rem);
+      padding-bottom: clamp(4rem, 9vw, 9rem);
+    }
+    .ts-flow > * {
+      box-sizing: border-box;
+      display: grid;
+      padding-inline: var(--side);
+      gap: var(--gap);
+      align-items: center;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .ts-flow > * > * { min-inline-size: 0; margin: 0; }
+    .ts-flow > * > .heading {
+      grid-area: heading;
+      font-family: var(--font);
+      font-size: clamp(1.75rem, 3.4vw, 3.5rem);
+      font-weight: 520;
+      line-height: 1.06;
+      letter-spacing: -0.024em;
+      text-wrap: balance;
+    }
+    .ts-flow > * > .context {
+      grid-area: context;
+      max-inline-size: 46ch;
+      font-size: 1.02rem;
+      line-height: 1.55;
       color: var(--secondary);
     }
-    .hub-detail-text strong { color: var(--text); font-weight: 600; }
-    .hub-detail-cmd {
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      color: #e4e4e7;
-      background: #141418;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 0.35rem 0.7rem;
-      max-width: 100%;
-      overflow-x: auto;
-      white-space: nowrap;
+    .ts-flow > * > .work { grid-area: work; }
+    .ts-flow > * > .other { grid-area: other; }
+    .ts-flow > * > .records { grid-area: records; }
+    .ts-flow > * > .action { grid-area: action; }
+
+    /* Staggered scroll reveal */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 520ms cubic-bezier(0.22, 1, 0.36, 1), transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.in {
+      opacity: 1;
+      transform: translateY(0);
     }
 
-    /* Section 3: 4 Visual Product Cards (How it works) */
-    .visual-grid-4 {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 1rem;
+    /* Piece 2: Scope — Offset the answer under a long heading */
+    .ts-flow > .piece-2 {
+      margin-block-start: clamp(4rem, 9vw, 10rem);
+      padding-top: clamp(3rem, 6vw, 5rem);
+      border-top: 1px solid var(--line);
+      grid-template-areas:
+        ". heading heading heading heading heading"
+        "context context context . . .";
     }
-    .visual-card {
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: linear-gradient(180deg, #0e0e11 0%, #070709 100%);
-      padding: 1.4rem;
+
+    /* Piece 3: Try it — Registered scroll slide transition + interactive simulator */
+    .ts-flow > .piece-3 {
+      margin-block-start: clamp(4rem, 8vw, 8.5rem);
+      grid-template-areas:
+        ". work work work work work"
+        "action action . heading heading heading";
+      align-items: start;
+    }
+    .sim-toolbar {
       display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      gap: 1.5rem;
-      min-height: 360px;
-      overflow: hidden;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
     }
-    .visual-card h3 {
-      margin: 0 0 0.45rem;
-      font-size: 1.0625rem;
-      font-weight: 600;
-      letter-spacing: -0.015em;
-    }
-    .visual-card p {
-      margin: 0;
-      font-size: 0.875rem;
-      color: var(--secondary);
-      line-height: 1.55;
-    }
-    .art-well {
-      position: relative;
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      background: #040406;
-      padding: 0.9rem;
-      font-family: var(--mono);
-      font-size: 0.73rem;
-      line-height: 1.65;
-      color: var(--secondary);
-      min-height: 170px;
+    .sim-group {
       display: flex;
-      flex-direction: column;
-      justify-content: center;
-    }
-    .art-list {
-      display: flex;
-      flex-direction: column;
+      flex-wrap: wrap;
       gap: 0.45rem;
     }
-    .art-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.5rem;
-      padding: 0.45rem 0.65rem;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      color: var(--muted);
-      font-family: var(--font);
-      font-size: 0.78rem;
-      white-space: nowrap;
-    }
-    .art-row.hi {
-      background: rgba(255, 255, 255, 0.09);
-      border-color: rgba(255, 255, 255, 0.16);
-      color: #ffffff;
-      font-weight: 500;
-    }
-    .art-row-left {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      min-width: 0;
-    }
-    .art-code-key { color: #e4e4e7; }
-    .art-code-val { color: var(--secondary); }
-    .art-input-mock {
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 9px;
-      background: #0d0d11;
-      padding: 0.55rem 0.7rem;
-      color: #ffffff;
-      font-size: 0.78rem;
-      margin-bottom: 0.6rem;
-    }
-    .art-push-toast {
-      border: 1px solid rgba(255, 255, 255, 0.18);
+    .sim-btn {
+      min-height: 40px;
+      padding: 0 0.95rem;
       border-radius: 10px;
-      background: #131318;
-      padding: 0.65rem 0.75rem;
-      font-family: var(--font);
-    }
-    .art-push-title {
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: #ffffff;
-    }
-    .art-push-body {
-      font-size: 0.72rem;
-      color: var(--secondary);
-      margin-top: 0.15rem;
-    }
-
-    /* Section 4: Safety Showcase (3 visual cards) */
-    .visual-grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 1rem;
-    }
-    .safety-card {
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-      background: #0a0a0d;
-      padding: 1.5rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-    }
-    .safety-art {
-      border-radius: 12px;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      background: radial-gradient(70% 80% at 50% 0%, rgba(255, 255, 255, 0.06), #040406 72%);
-      padding: 1rem;
-      min-height: 156px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 0.5rem;
-      font-family: var(--mono);
-      font-size: 0.74rem;
-      color: var(--secondary);
-    }
-    .safety-card h3 {
-      margin: 0 0 0.4rem;
-      font-size: 1.1rem;
-      font-weight: 600;
-      letter-spacing: -0.015em;
-    }
-    .safety-card p {
-      margin: 0;
-      font-size: 0.9rem;
-      color: var(--secondary);
-      line-height: 1.55;
-    }
-    .safety-card code {
-      font-family: var(--mono);
-      font-size: 0.8rem;
-      color: #e4e4e7;
-    }
-    .meter-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.75rem;
-      padding: 0.42rem 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
-      white-space: nowrap;
-    }
-    .meter-row:last-child { border-bottom: none; }
-    .meter-val { color: #ffffff; font-weight: 500; }
-
-    /* Section 5: Interactive Connect Tabs (Apple rAF Spring) */
-    .tab-bar {
-      position: relative;
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 0.2rem;
-      padding: 0.3rem;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #0b0b0e;
-      margin-bottom: 1.5rem;
-      max-width: 100%;
-    }
-    .tab-pill {
-      position: absolute;
-      top: 0;
-      left: 0;
-      border-radius: 9px;
-      background: rgba(255, 255, 255, 0.14);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      pointer-events: none;
-      z-index: 0;
-    }
-    .tab-btn {
-      position: relative;
-      z-index: 1;
-      border: none;
-      background: transparent;
+      border: 1px solid var(--line);
+      background: var(--surface);
       color: var(--secondary);
       font-size: 0.875rem;
       font-weight: 500;
-      min-height: 40px;
-      padding: 0 0.95rem;
-      border-radius: 9px;
       cursor: pointer;
-      transition: color 140ms ease, transform 90ms ease-out;
-    }
-    .tab-btn:hover { color: var(--text); }
-    .tab-btn:active { transform: scale(0.97); }
-    .tab-btn.active { color: #ffffff; font-weight: 600; }
-
-    .connect-grid {
-      display: grid;
-      grid-template-columns: 1fr 1.15fr;
-      gap: 1.25rem;
-      align-items: stretch;
-    }
-    .connect-card {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: var(--surface);
-      padding: 1.65rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 1.25rem;
-    }
-    .connect-card h3 {
-      margin: 0 0 0.5rem;
-      font-size: 1.25rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
-    .connect-card p {
-      margin: 0;
-      font-size: 0.9375rem;
-      color: var(--secondary);
-    }
-    .step-list {
-      margin: 1.1rem 0 0;
-      padding-left: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-      color: var(--secondary);
-      font-size: 0.9rem;
-    }
-    .step-list li::marker { color: #ffffff; font-weight: 600; }
-
-    .terminal-card {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      background: #050507;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-    }
-    .terminal-head {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      padding: 0.7rem 1.1rem;
-      border-bottom: 1px solid var(--border);
+      gap: 0.45rem;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease, transform 90ms ease-out;
+    }
+    .sim-btn:hover { color: #ffffff; border-color: var(--line-strong); }
+    .sim-btn:active { transform: scale(0.97); }
+    .sim-btn.active {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* taste-skill slide transition stage customization */
+    .shift-frame[data-taste-shift="slide"] {
+      --shift-ratio: 2.35;
+      --shift-origin: 63% 22%;
+    }
+    .shift-frame .ts-scene {
+      border-radius: 20px;
+      border: 1px solid var(--line-strong);
+      background: #060608;
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.85);
+    }
+    .scene-panel {
+      width: 100%;
+      height: 100%;
+      padding: clamp(1.25rem, 3vw, 2.5rem);
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+    .scene-panel.before {
+      background: linear-gradient(145deg, #16161b 0%, #09090b 100%);
+    }
+    .scene-panel.after {
+      background: linear-gradient(145deg, #0d1410 0%, #060708 100%);
+    }
+    .scene-panel.aborted {
+      background: linear-gradient(145deg, #1a140c 0%, #080706 100%);
+    }
+    .scene-label {
       font-family: var(--mono);
       font-size: 0.78rem;
       color: var(--secondary);
+      margin-bottom: 0.5rem;
     }
-    .copy-btn {
-      min-height: 32px;
-      padding: 0 0.75rem;
-      border-radius: 7px;
-      border: 1px solid var(--border-strong);
-      background: rgba(255, 255, 255, 0.06);
-      color: #ffffff;
-      font-size: 0.8rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background 120ms ease, transform 90ms ease-out;
+    .scene-headline {
+      font-size: clamp(1.25rem, 2.2vw, 2rem);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -0.025em;
+      margin: 0 0 0.65rem;
     }
-    .copy-btn:hover { background: rgba(255, 255, 255, 0.14); }
-    .copy-btn:active { transform: scale(0.96); }
-    .terminal-card pre {
+    .scene-copy {
+      font-size: 0.92rem;
+      color: var(--secondary);
       margin: 0;
-      padding: 1.25rem;
-      overflow-x: auto;
-      font-family: var(--mono);
-      font-size: 0.84rem;
-      line-height: 1.7;
-      color: #f4f4f5;
-      flex: 1;
+      line-height: 1.55;
     }
+    .scene-terminal {
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(0, 0, 0, 0.72);
+      padding: 1rem 1.15rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      line-height: 1.75;
+      color: #e4e4e7;
+      overflow-x: auto;
+    }
+    .scene-terminal .dim { color: var(--muted); }
+    .scene-terminal .ok { color: var(--ok); }
+    .scene-terminal .warn { color: var(--warn); }
 
-    /* Reference Tables */
-    .table-wrap {
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
+    /* Accessible text summary below slide transition */
+    .sim-summary {
+      margin-top: 1rem;
+      padding: 0.9rem 1.15rem;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--secondary);
+    }
+    .sim-summary strong { color: #ffffff; }
+
+    /* Piece 4: Evidence — Compare across the page under a short heading */
+    .ts-flow > .piece-4 {
+      margin-block-start: clamp(4rem, 8vw, 8rem);
+      grid-template-areas:
+        ". . heading heading heading ."
+        "records records records records records records";
+      align-items: start;
+    }
+    .table-card {
+      border-radius: 18px;
+      border: 1px solid var(--line);
       background: var(--surface);
       overflow-x: auto;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.875rem;
-      min-width: 680px;
+      font-size: 0.9rem;
+      min-width: 700px;
     }
     th, td {
       text-align: left;
-      padding: 0.9rem 1.15rem;
-      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.2rem;
+      border-bottom: 1px solid var(--line);
       vertical-align: top;
     }
     th {
-      font-size: 0.8rem;
       font-weight: 600;
       color: #ffffff;
       background: rgba(255, 255, 255, 0.03);
     }
+    th .th-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
     td { color: var(--secondary); }
-    td strong { color: #ffffff; font-weight: 500; }
+    td strong { color: #ffffff; font-weight: 560; }
     tr:last-child td { border-bottom: none; }
-    td code {
-      font-family: var(--mono);
-      font-size: 0.78rem;
-      color: #f4f4f5;
-      background: rgba(255, 255, 255, 0.06);
-      padding: 0.12rem 0.4rem;
-      border-radius: 5px;
-    }
 
-    /* Closing CTA & Architectural Footer */
-    .closing {
-      padding: 5.5rem 0;
-      border-top: 1px solid var(--border);
-      text-align: center;
+    /* Piece 5: Exception — Bring the Manual-Edit Guard record to reading size */
+    .ts-flow > .piece-5 {
+      margin-block-start: clamp(4rem, 8vw, 8rem);
+      grid-template-areas:
+        ". work work work work ."
+        "context context context context . .";
     }
-    .closing h2 {
-      margin: 0 auto 0.85rem;
-      max-width: 620px;
-      font-size: clamp(1.9rem, 4vw, 3rem);
-      font-weight: 600;
-      line-height: 1.1;
-      letter-spacing: -0.035em;
-    }
-    .closing p {
-      margin: 0 auto 2rem;
-      max-width: 520px;
-      color: var(--secondary);
-      font-size: 1rem;
-    }
-
-    footer.site-footer {
-      border-top: 1px solid var(--border);
-      background: #040406;
-    }
-    .footer-grid {
-      max-width: var(--max-w);
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: 1.4fr 1fr 1fr 1fr;
-    }
-    .footer-col {
-      padding: 2.25rem 1.5rem;
-      border-right: 1px solid var(--border);
+    .guard-inspector {
+      border-radius: 20px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      padding: clamp(1.25rem, 2.5vw, 2rem);
       display: flex;
       flex-direction: column;
-      gap: 0.65rem;
+      gap: 1.25rem;
     }
-    .footer-col:last-child { border-right: none; }
-    .footer-title {
-      font-size: 0.875rem;
+    .guard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .guard-head h3 {
+      margin: 0;
+      font-size: 1.25rem;
       font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    .guard-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.85rem;
+    }
+    .hash-row {
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #050507;
+      padding: 0.9rem 1.05rem;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      transition: border-color 200ms ease, background 200ms ease;
+    }
+    .hash-row.changed {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.06);
+    }
+    .hash-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
       color: #ffffff;
-      margin-bottom: 0.25rem;
     }
-    .footer-col a, .footer-col span {
-      font-size: 0.875rem;
-      color: var(--secondary);
-      text-decoration: none;
-    }
-    .footer-col a:hover { color: #ffffff; }
-    .footer-note {
-      border-top: 1px solid var(--border);
-      max-width: var(--max-w);
-      margin: 0 auto;
-      padding: 1.25rem 1.5rem;
+    .hash-status.ok { color: var(--ok); }
+    .hash-status.warn { color: var(--warn); }
+    .hash-val { color: var(--muted); font-size: 0.76rem; }
+    .guard-outcome {
+      padding: 0.9rem 1.1rem;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #060608;
+      font-size: 0.92rem;
+      color: #ffffff;
       display: flex;
       justify-content: space-between;
       flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    /* Piece 6: Alternative — Two valid controls held on one axis */
+    .ts-flow > .piece-6 {
+      margin-block-start: clamp(4rem, 8vw, 8.5rem);
+      grid-template-areas:
+        "heading heading heading work work work"
+        "context context context work work work"
+        "context context context other other other";
+    }
+    .axis-card {
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .axis-card h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+    }
+    .axis-card p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: var(--secondary);
+    }
+    .phone-demo {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.65rem;
+      align-items: center;
+    }
+    .phone-input {
+      min-height: 44px;
+      padding: 0 0.95rem;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: #040406;
+      color: #ffffff;
+      font-family: var(--mono);
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    .channel-out {
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: #050507;
+      padding: 0.75rem 0.95rem;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      color: #e4e4e7;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
       gap: 0.75rem;
-      font-size: 0.8125rem;
-      color: var(--muted);
+      flex-wrap: wrap;
+    }
+    .limit-list {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .limit-item {
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #050507;
+      padding: 0.85rem 1rem;
+    }
+    .limit-num {
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: #ffffff;
+      letter-spacing: -0.02em;
+    }
+    .limit-label {
+      font-size: 0.82rem;
+      color: var(--secondary);
+      margin-top: 0.15rem;
     }
 
-    /* Responsive */
-    @media (max-width: 1024px) {
-      .visual-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .visual-grid-3 { grid-template-columns: 1fr; }
+    /* Piece 7: Consequence — Edge-to-edge interactive connection & CLI workbench */
+    .ts-flow > .piece-7 {
+      margin-block-start: clamp(4rem, 8vw, 8.5rem);
+      grid-template-areas:
+        "work work work work work work"
+        ". . context context context .";
+      padding-inline: 0;
     }
-    @media (max-width: 880px) {
-      .hub-canvas { grid-template-columns: 1fr; gap: 1.5rem; padding: 1.75rem 1.25rem; min-height: auto; }
-      .hub-svg { display: none; }
-      .hub-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; }
-      .hub-node { flex-direction: column; align-items: flex-start; }
-      .connect-grid { grid-template-columns: 1fr; }
-      .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .footer-col:nth-child(2n) { border-right: none; }
-      .footer-col { border-bottom: 1px solid var(--border); }
+    .workbench {
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: #060608;
+      padding: clamp(2.5rem, 5vw, 4.5rem) var(--side);
     }
-    @media (max-width: 680px) {
-      .nav-menu { display: none; }
-      .hero-wrap { padding-top: 3rem; }
-      .hero-stage { height: 250px; }
-      .visual-grid-4 { grid-template-columns: 1fr; }
-      .hub-col { grid-template-columns: 1fr; }
-      .hub-node { flex-direction: row; align-items: center; }
-      section.section { padding: 3.75rem 0; }
-      .footer-grid { grid-template-columns: 1fr; }
-      .footer-col { border-right: none; }
+    .workbench-inner {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+    .workbench-title {
+      margin: 0 0 1.25rem;
+      font-size: clamp(1.6rem, 3vw, 2.6rem);
+      font-weight: 520;
+      letter-spacing: -0.025em;
+    }
+    .spring-tabs {
+      position: relative;
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 0.2rem;
+      padding: 0.3rem;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #0c0c10;
+      margin-bottom: 1.5rem;
+      max-width: 100%;
+    }
+    .spring-pill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .spring-tab {
+      position: relative;
+      z-index: 1;
+      min-height: 40px;
+      padding: 0 0.95rem;
+      border: none;
+      background: transparent;
+      color: var(--secondary);
+      font-size: 0.88rem;
+      font-weight: 500;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: color 140ms ease, transform 90ms ease-out;
+    }
+    .spring-tab:hover { color: #ffffff; }
+    .spring-tab:active { transform: scale(0.97); }
+    .spring-tab.active { color: #ffffff; font-weight: 600; }
+
+    .wb-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr;
+      gap: 1.25rem;
+      align-items: stretch;
+    }
+    .wb-panel {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .wb-panel h3 { margin: 0 0 0.45rem; font-size: 1.2rem; font-weight: 600; }
+    .wb-panel p { margin: 0; color: var(--secondary); font-size: 0.94rem; }
+    .wb-steps {
+      margin: 1rem 0 0;
+      padding-left: 1.25rem;
+      color: var(--secondary);
+      font-size: 0.92rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+    .wb-steps li::marker { color: #ffffff; font-weight: 600; }
+    .wb-term {
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      background: #020203;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .wb-term-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.75rem 1.1rem;
+      border-bottom: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--secondary);
+    }
+    .wb-term pre {
+      margin: 0;
+      padding: 1.25rem;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 0.85rem;
+      line-height: 1.72;
+      color: #f4f4f5;
+      flex: 1;
+    }
+    .cli-compact {
+      margin-top: 1.5rem;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+    }
+    .cli-cell {
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      padding: 0.85rem 1rem;
+      font-size: 0.84rem;
+      color: var(--secondary);
+    }
+    .cli-cell code { display: inline-block; margin-bottom: 0.35rem; }
+
+    /* Piece 8: Continue — Give the last heading room, keep the action close */
+    .ts-flow > .piece-8 {
+      margin-block-start: clamp(4.5rem, 10vw, 10rem);
+      grid-template-areas:
+        "heading heading heading heading heading ."
+        ". . context context context ."
+        ". . action action action .";
+    }
+    .piece-8 .action {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      flex-wrap: wrap;
     }
 
-    /* Accessibility */
+    /* Footer */
+    footer.site-footer {
+      border-top: 1px solid var(--line);
+      padding: 2rem clamp(1.25rem, 4vw, 5.5rem);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 1rem 2rem;
+      font-size: 0.875rem;
+      color: var(--secondary);
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+    }
+    .footer-links a { text-decoration: none; color: var(--secondary); }
+    .footer-links a:hover { color: #ffffff; }
+
+    /* =========================================================================
+       RESPONSIVE RULES (Preserves taste-skill exploded + flow phone recomposition)
+       ========================================================================= */
+    @media (width > 760px) {
+      .ts-flow > .piece-6 > .heading { align-self: end; }
+      .ts-flow > .piece-6 > .context { align-self: start; }
+    }
+    @media (max-width: 960px) {
+      .assembly-parts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .assembly-axis { display: none; }
+      .part-plate::before, .part-plate::after { display: none; }
+      .scene-panel { grid-template-columns: 1fr; }
+      .shift-frame[data-taste-shift="slide"] { --shift-ratio: 1.05; }
+      .wb-grid { grid-template-columns: 1fr; }
+      .cli-compact { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 760px) {
+      .ts-exploded {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto auto auto auto auto;
+        grid-template-areas:
+          "menu"
+          "title"
+          "context"
+          "action"
+          "work";
+        min-block-size: auto;
+      }
+      .ts-exploded > .title {
+        justify-self: start;
+        text-align: start;
+        font-size: clamp(2.15rem, 10vw, 3.6rem);
+      }
+      .ts-exploded > .context { max-inline-size: 100%; }
+      .assembly-parts { grid-template-columns: 1fr; }
+      .part-plate { min-height: auto; }
+
+      .ts-flow > .piece-2 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: "heading heading heading heading" "context context context context"; }
+      .ts-flow > .piece-3 { grid-template-columns: 1fr; grid-template-areas: "work" "heading" "action"; }
+      .ts-flow > .piece-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-areas: "heading heading heading heading" "records records records records"; }
+      .ts-flow > .piece-5 { grid-template-columns: 1fr; grid-template-areas: "work" "context"; }
+      .ts-flow > .piece-6 { grid-template-columns: 1fr; grid-template-areas: "heading" "work" "other" "context"; }
+      .ts-flow > .piece-7 { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-areas: "work work work work work work" "context context context context context context"; }
+      .ts-flow > .piece-7 > .context { padding-inline: var(--side); }
+      .ts-flow > .piece-8 { grid-template-columns: 1fr; grid-template-areas: "heading" "context" "action"; }
+
+      .guard-grid, .limit-list, .cli-compact { grid-template-columns: 1fr; }
+      .shift-frame[data-taste-shift="slide"] { --shift-ratio: 0.78; }
+      .menu-right { gap: 0.9rem; font-size: 0.875rem; }
+      .menu-right a:first-child { display: none; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .trace-pulse { animation: none; stroke-dasharray: none; opacity: 0.35; }
-      .btn, .hub-node, .tab-btn, .copy-btn, .hub-center-btn { transition: none; }
-    }
-    @media (prefers-reduced-transparency: reduce) {
-      .site-header { backdrop-filter: none; -webkit-backdrop-filter: none; background: #000000; }
-    }
-    @media (prefers-contrast: more) {
-      :root {
-        --border: rgba(255, 255, 255, 0.3);
-        --border-strong: rgba(255, 255, 255, 0.6);
-        --secondary: #d4d4d8;
-      }
+      .axis-pulse { animation: none; display: none; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+      .ts-button::before, .ts-button::after, .ctrl-chip, .sim-btn, .spring-tab { transition: none !important; }
     }
   </style>
 </head>
 <body>
-  <header class="site-header" id="siteHeader">
-    <div class="header-inner">
-      <a class="brand" href="#top">
-        <svg class="brand-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+  <!-- =========================================================================
+       SECTION 1 — OPENING (Exploded Assembly: Parts assembled in order)
+       ========================================================================= -->
+  <section class="ts-exploded" id="top">
+    <nav class="menu" aria-label="Primary">
+      <a class="brand-link" href="#top" rel="home">
+        <svg viewBox="0 0 100 100" fill="none" aria-hidden="true">
           <path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
         </svg>
         <span>RelayCode</span>
       </a>
-      <nav class="nav-menu" aria-label="Primary">
-        <a href="#connections">Connections</a>
-        <a href="#workflow">How it works</a>
-        <a href="#safety">Safety</a>
-        <a href="#connect">Connect</a>
-        <a href="#cli">CLI</a>
-      </nav>
-      <div class="header-actions">
-        <a class="btn compact" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a class="btn primary compact" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+      <div class="menu-right">
+        <a href="#try">Try simulator</a>
+        <a href="#install">Connect</a>
+        <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download data-ts-keep>Download ZIP</a>
       </div>
-    </div>
-  </header>
+    </nav>
 
-  <main id="top">
-    <!-- Hero Section -->
-    <div class="hero-wrap">
-      <div class="hero-copy">
-        <h1>Resume AI coding agents after rate limits.</h1>
-        <p>
-          RelayCode checkpoints Google Antigravity, Claude Code, and OpenAI Codex on your machine, sends a push alert to your phone when quota resets, and continues the task in an isolated git worktree.
-        </p>
-        <div class="hero-actions">
-          <a class="btn primary" href="#connect">Install locally</a>
-          <a class="btn" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+    <div class="work">
+      <div class="assembly-stage" id="assemblyStage">
+        <div class="assembly-floor" aria-hidden="true"></div>
+        <div class="assembly-axis" aria-hidden="true"><div class="axis-pulse"></div></div>
+
+        <div class="assembly-parts" id="assemblyParts">
+          <!-- Layer 0: Coding Agents -->
+          <button type="button" class="part-plate" data-layer="0" data-part="agents">
+            <div>
+              <div class="plate-top">
+                <span class="plate-title">Agent hooks</span>
+              </div>
+              <p class="plate-desc">Native lifecycle hooks finish in under 150ms without blocking editor exit.</p>
+            </div>
+            <div class="plate-art">
+              <!-- Antigravity -->
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-label="Google Antigravity">
+                <defs><linearGradient id="ag1" x1="4" y1="20" x2="20" y2="4" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#4285F4"/><stop offset="40%" stop-color="#EA4335"/><stop offset="70%" stop-color="#FBBC04"/><stop offset="100%" stop-color="#34A853"/></linearGradient></defs>
+                <path d="M5 19C7 13.5 9.3 5 12 5C14.7 5 17 13.5 19 19" stroke="url(#ag1)" stroke-width="2.4" stroke-linecap="round"/>
+                <path d="M7.6 14.8C9.8 13.2 14.2 13.2 16.4 14.8" stroke="url(#ag1)" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+              <!-- Claude -->
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-label="Claude Code">
+                <g stroke="#D97757" stroke-width="2" stroke-linecap="round">
+                  <line x1="12" y1="3" x2="12" y2="7.5"/><line x1="12" y1="16.5" x2="12" y2="21"/>
+                  <line x1="3" y1="12" x2="7.5" y2="12"/><line x1="16.5" y1="12" x2="21" y2="12"/>
+                  <line x1="5.7" y1="5.7" x2="8.8" y2="8.8"/><line x1="15.2" y1="15.2" x2="18.3" y2="18.3"/>
+                  <line x1="18.3" y1="5.7" x2="15.2" y2="8.8"/><line x1="8.8" y1="15.2" x2="5.7" y2="18.3"/>
+                </g>
+              </svg>
+              <!-- OpenAI -->
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="#ffffff" aria-label="OpenAI Codex">
+                <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>
+              </svg>
+              <span>MCP + hooks</span>
+            </div>
+          </button>
+
+          <!-- Layer 1: RelayCode Core (User's Exact Brand Logo) -->
+          <button type="button" class="part-plate selected" data-layer="1" data-part="core">
+            <div>
+              <div class="plate-top">
+                <span class="plate-title">RelayCode core</span>
+                <span class="core-mark-box" aria-hidden="true">
+                  <svg viewBox="0 0 100 100" fill="none">
+                    <path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
+                  </svg>
+                </span>
+              </div>
+              <p class="plate-desc">SQLite job queue, 15s sleep/wake heartbeat, and account-switch watcher.</p>
+            </div>
+            <div class="plate-art">
+              <span>node:sqlite</span>
+              <span>·</span>
+              <span>127.0.0.1:4321</span>
+            </div>
+          </button>
+
+          <!-- Layer 2: Zero-SID Phone Push -->
+          <button type="button" class="part-plate" data-layer="2" data-part="alerts">
+            <div>
+              <div class="plate-top">
+                <span class="plate-title">Phone push</span>
+              </div>
+              <p class="plate-desc">Mobile number hashed locally to a private ntfy channel. Zero Twilio SIDs.</p>
+            </div>
+            <div class="plate-art">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              <span>ntfy.sh/relaycode-…</span>
+            </div>
+          </button>
+
+          <!-- Layer 3: Isolated Git Worktree -->
+          <button type="button" class="part-plate" data-layer="3" data-part="worktree">
+            <div>
+              <div class="plate-top">
+                <span class="plate-title">Git worktree</span>
+              </div>
+              <p class="plate-desc">Verifies SHA-256 diff hashes, resumes headlessly, tests, and commits off main.</p>
+            </div>
+            <div class="plate-art">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>
+              </svg>
+              <span>relaycode/&lt;job-id&gt;</span>
+            </div>
+          </button>
         </div>
       </div>
 
-      <!-- Sculptural Monochrome Light Stage + User's Chamfered Arrow Logo -->
-      <div class="hero-stage" aria-hidden="true">
-        <svg class="ribbon-svg" viewBox="0 0 1440 360" preserveAspectRatio="none">
-          <defs>
-            <linearGradient id="ribFade" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
-              <stop offset="22%" stop-color="#ffffff" stop-opacity="0.14"/>
-              <stop offset="50%" stop-color="#ffffff" stop-opacity="0.06"/>
-              <stop offset="78%" stop-color="#ffffff" stop-opacity="0.14"/>
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.28"/>
-            </linearGradient>
-            <linearGradient id="ribDim" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/>
-              <stop offset="50%" stop-color="#ffffff" stop-opacity="0.03"/>
-              <stop offset="100%" stop-color="#ffffff" stop-opacity="0.12"/>
-            </linearGradient>
-            <radialGradient id="stageFloor" cx="50%" cy="62%" r="48%">
-              <stop offset="0%" stop-color="#ffffff" stop-opacity="0.14"/>
-              <stop offset="55%" stop-color="#ffffff" stop-opacity="0.03"/>
-              <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
-            </radialGradient>
-          </defs>
-          <ellipse cx="720" cy="245" rx="540" ry="110" fill="url(#stageFloor)"/>
-          <!-- Sweeping architectural ribbon contours -->
-          <path d="M -40 16 C 180 18, 250 225, 720 225 C 1190 225, 1260 18, 1480 16" fill="none" stroke="url(#ribFade)" stroke-width="1.4"/>
-          <path d="M -40 34 C 190 38, 265 236, 720 236 C 1175 236, 1250 38, 1480 34" fill="none" stroke="url(#ribFade)" stroke-width="1.15"/>
-          <path d="M -40 54 C 200 60, 280 247, 720 247 C 1160 247, 1240 60, 1480 54" fill="none" stroke="url(#ribFade)" stroke-width="1.0"/>
-          <path d="M -40 76 C 215 84, 295 258, 720 258 C 1145 258, 1225 84, 1480 76" fill="none" stroke="url(#ribDim)" stroke-width="1.0"/>
-          <path d="M -40 100 C 230 110, 315 269, 720 269 C 1125 269, 1210 110, 1480 100" fill="none" stroke="url(#ribDim)" stroke-width="0.9"/>
-          <path d="M -40 128 C 250 138, 340 280, 720 280 C 1100 280, 1190 138, 1480 128" fill="none" stroke="url(#ribDim)" stroke-width="0.9"/>
-          <path d="M -40 160 C 275 170, 370 292, 720 292 C 1070 292, 1165 170, 1480 160" fill="none" stroke="url(#ribDim)" stroke-width="0.85"/>
-          <path d="M -40 198 C 305 206, 405 304, 720 304 C 1035 304, 1135 206, 1480 198" fill="none" stroke="url(#ribDim)" stroke-width="0.8"/>
-          <path d="M -40 242 C 345 248, 455 316, 720 316 C 985 316, 1095 248, 1480 242" fill="none" stroke="url(#ribDim)" stroke-width="0.75"/>
-          <path d="M -40 290 C 390 295, 515 330, 720 330 C 925 330, 1050 295, 1480 290" fill="none" stroke="url(#ribDim)" stroke-width="0.7"/>
-        </svg>
-        <div class="vertical-beam"></div>
-        <div class="monolith-tile">
-          <svg viewBox="0 0 100 100" fill="none">
-            <path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
-          </svg>
-        </div>
+      <div class="assembly-controls">
+        <button type="button" class="ctrl-chip" id="btnExplode" aria-pressed="true">Exploded view</button>
+        <button type="button" class="ctrl-chip" id="btnAssemble" aria-pressed="false">Assemble layers</button>
       </div>
-
-      <!-- Quiet Brand Compatibility Bar -->
-      <div class="logo-bar" aria-label="Supported tools and protocols">
-        <span class="logo-item">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M5 19C7 13.5 9.3 5 12 5C14.7 5 17 13.5 19 19" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/>
-            <path d="M7.6 14.8C9.8 13.2 14.2 13.2 16.4 14.8" stroke="#a1a1aa" stroke-width="1.9" stroke-linecap="round"/>
-          </svg>
-          <span>Google Antigravity</span>
-        </span>
-        <span class="logo-item">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <g stroke="#ffffff" stroke-width="1.9" stroke-linecap="round">
-              <line x1="12" y1="3" x2="12" y2="7.4"/>
-              <line x1="12" y1="16.6" x2="12" y2="21"/>
-              <line x1="3" y1="12" x2="7.4" y2="12"/>
-              <line x1="16.6" y1="12" x2="21" y2="12"/>
-              <line x1="5.6" y1="5.6" x2="8.7" y2="8.7"/>
-              <line x1="15.3" y1="15.3" x2="18.4" y2="18.4"/>
-              <line x1="18.4" y1="5.6" x2="15.3" y2="8.7"/>
-              <line x1="8.7" y1="15.3" x2="5.6" y2="18.4"/>
-            </g>
-          </svg>
-          <span>Claude Code</span>
-        </span>
-        <span class="logo-item">
-          <svg width="19" height="19" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true">
-            <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>
-          </svg>
-          <span>OpenAI Codex</span>
-        </span>
-        <span class="logo-item">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 0 1-9 9"/>
-          </svg>
-          <span>Git Worktrees</span>
-        </span>
-        <span class="logo-item">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14c0 1.66 4.03 3 9 3s9-1.34 9-3V5"/><path d="M3 12c0 1.66 4.03 3 9 3s9-1.34 9-3"/>
-          </svg>
-          <span>Node.js SQLite</span>
-        </span>
+      <div class="assembly-readout" id="assemblyReadout" aria-live="polite">
+        <strong>RelayCode core</strong> keeps <code>resume_at_utc</code> in built-in <code>node:sqlite</code> and checks overdue jobs every 15 seconds after OS sleep.
       </div>
     </div>
 
-    <div class="container">
-      <!-- Section 1: Interactive Connection Hub -->
-      <section class="section" id="connections">
-        <div class="section-head">
-          <h2>One local daemon for all three coding agents</h2>
-          <p>
-            Select any node below to inspect how RelayCode reads checkpoints, watches for rate-limit resets, alerts your phone, and resumes without touching <code>main</code>.
-          </p>
-        </div>
+    <h1 class="title">Resume AI coding agents.</h1>
+    <p class="context">
+      RelayCode checkpoints Google Antigravity, Claude Code, and OpenAI Codex on your machine, alerts your phone when quota resets, and continues the task in an isolated git worktree.
+    </p>
+    <div class="action">
+      <a class="ts-button" href="#install">Install locally</a>
+      <a class="ghost-btn" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+    </div>
+  </section>
 
-        <div class="hub-frame">
-          <div class="hub-canvas" id="hubCanvas">
-            <svg class="hub-svg" id="hubSvg" viewBox="0 0 1000 360" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id="monoPulse" x1="0%" y1="0%" x2="100%" y2="0%">
-                  <stop offset="0%" stop-color="rgba(255,255,255,0)"/>
-                  <stop offset="55%" stop-color="rgba(255,255,255,0.95)"/>
-                  <stop offset="100%" stop-color="rgba(255,255,255,0.12)"/>
-                </linearGradient>
-              </defs>
-              <path class="trace-line" data-trace="antigravity" d="M 260 86 C 340 86, 360 162, 445 166"/>
-              <path class="trace-pulse" data-trace="antigravity" d="M 260 86 C 340 86, 360 162, 445 166"/>
+  <!-- =========================================================================
+       SECTIONS 2 THROUGH 8 — taste-skill .ts-flow narrative sequence
+       ========================================================================= -->
+  <main class="ts-flow">
+    <!-- SECTION 2 (piece-2): Scope -->
+    <section class="piece-2 reveal" id="scope">
+      <h2 class="heading">Built for five-hour rate limits across IDEs and terminals</h2>
+      <p class="context">
+        One local TypeScript package replaces manual timer watching and fragile GUI macros. Interactive IDE sessions write checkpoints through a local stdio MCP server, and a persistent daemon resumes work through the official <code>agy</code>, <code>claude</code>, and <code>codex</code> CLIs.
+      </p>
+    </section>
 
-              <path class="trace-line" data-trace="claude" d="M 260 180 L 445 180"/>
-              <path class="trace-pulse" data-trace="claude" d="M 260 180 L 445 180"/>
-
-              <path class="trace-line" data-trace="codex" d="M 260 274 C 340 274, 360 198, 445 194"/>
-              <path class="trace-pulse" data-trace="codex" d="M 260 274 C 340 274, 360 198, 445 194"/>
-
-              <path class="trace-line" data-trace="phone" d="M 555 166 C 640 162, 660 86, 740 86"/>
-              <path class="trace-pulse out" data-trace="phone" d="M 555 166 C 640 162, 660 86, 740 86"/>
-
-              <path class="trace-line" data-trace="worktree" d="M 555 180 L 740 180"/>
-              <path class="trace-pulse out" data-trace="worktree" d="M 555 180 L 740 180"/>
-
-              <path class="trace-line" data-trace="resume" d="M 555 194 C 640 198, 660 274, 740 274"/>
-              <path class="trace-pulse out" data-trace="resume" d="M 555 194 C 640 198, 660 274, 740 274"/>
-            </svg>
-
-            <div class="hub-col">
-              <button type="button" class="hub-node" data-node="antigravity">
-                <span class="hub-icon" aria-hidden="true">
-                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
-                    <defs>
-                      <linearGradient id="agBrand" x1="4" y1="20" x2="20" y2="4" gradientUnits="userSpaceOnUse">
-                        <stop offset="0%" stop-color="#4285F4"/>
-                        <stop offset="40%" stop-color="#EA4335"/>
-                        <stop offset="70%" stop-color="#FBBC04"/>
-                        <stop offset="100%" stop-color="#34A853"/>
-                      </linearGradient>
-                    </defs>
-                    <path d="M5.2 18.8C7.1 13.6 9.4 5.2 12 5.2C14.6 5.2 16.9 13.6 18.8 18.8" stroke="url(#agBrand)" stroke-width="2.4" stroke-linecap="round"/>
-                    <path d="M7.6 14.8C9.8 13.1 14.2 13.1 16.4 14.8" stroke="url(#agBrand)" stroke-width="2" stroke-linecap="round"/>
-                  </svg>
-                </span>
-                <span>
-                  <div class="hub-node-name">Google Antigravity</div>
-                  <div class="hub-node-sub">IDE, App &amp; agy CLI</div>
-                </span>
-              </button>
-
-              <button type="button" class="hub-node" data-node="claude">
-                <span class="hub-icon" aria-hidden="true">
-                  <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
-                    <g stroke="#D97757" stroke-width="2" stroke-linecap="round">
-                      <line x1="12" y1="3.2" x2="12" y2="7.5"/>
-                      <line x1="12" y1="16.5" x2="12" y2="20.8"/>
-                      <line x1="3.2" y1="12" x2="7.5" y2="12"/>
-                      <line x1="16.5" y1="12" x2="20.8" y2="12"/>
-                      <line x1="5.8" y1="5.8" x2="8.8" y2="8.8"/>
-                      <line x1="15.2" y1="15.2" x2="18.2" y2="18.2"/>
-                      <line x1="18.2" y1="5.8" x2="15.2" y2="8.8"/>
-                      <line x1="8.8" y1="15.2" x2="5.8" y2="18.2"/>
-                    </g>
-                  </svg>
-                </span>
-                <span>
-                  <div class="hub-node-name">Claude Code</div>
-                  <div class="hub-node-sub">IDE &amp; claude CLI</div>
-                </span>
-              </button>
-
-              <button type="button" class="hub-node" data-node="codex">
-                <span class="hub-icon" aria-hidden="true">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#ffffff">
-                    <path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/>
-                  </svg>
-                </span>
-                <span>
-                  <div class="hub-node-name">OpenAI Codex</div>
-                  <div class="hub-node-sub">IDE &amp; codex CLI</div>
-                </span>
-              </button>
-            </div>
-
-            <div class="hub-center">
-              <button type="button" class="hub-center-btn active" id="hubCoreBtn" data-node="core" aria-label="RelayCode daemon">
-                <svg width="42" height="42" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-                  <path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
-                </svg>
-              </button>
-              <span class="hub-center-caption">RelayCode daemon</span>
-            </div>
-
-            <div class="hub-col">
-              <button type="button" class="hub-node" data-node="phone">
-                <span class="hub-icon" aria-hidden="true">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
-                    <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
-                  </svg>
-                </span>
-                <span>
-                  <div class="hub-node-name">Phone push</div>
-                  <div class="hub-node-sub">Mobile number via ntfy</div>
-                </span>
-              </button>
-
-              <button type="button" class="hub-node" data-node="worktree">
-                <span class="hub-icon" aria-hidden="true">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <line x1="6" y1="3" x2="6" y2="15"/>
-                    <circle cx="18" cy="6" r="3"/>
-                    <circle cx="6" cy="18" r="3"/>
-                    <path d="M18 9a9 9 0 0 1-9 9"/>
-                  </svg>
-                </span>
-                <span>
-                  <div class="hub-node-name">Git worktree</div>
-                  <div class="hub-node-sub">Isolated branch only</div>
-                </span>
-              </button>
-
-              <button type="button" class="hub-node" data-node="resume">
-                <span class="hub-icon" aria-hidden="true">
-                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="4 17 10 11 4 5"/>
-                    <line x1="12" y1="19" x2="20" y2="19"/>
-                  </svg>
-                </span>
-                <span>
-                  <div class="hub-node-name">Verify &amp; commit</div>
-                  <div class="hub-node-sub">Runs tests headlessly</div>
-                </span>
-              </button>
-            </div>
+    <!-- SECTION 3 (piece-3): Try it (Registered scroll slide transition + live recomputed pipeline) -->
+    <section class="piece-3 reveal" id="try">
+      <div class="work">
+        <div class="sim-toolbar" role="group" aria-label="Choose agent and interruption scenario">
+          <div class="sim-group" id="simAgents">
+            <button type="button" class="sim-btn active" data-sim-agent="antigravity">Google Antigravity</button>
+            <button type="button" class="sim-btn" data-sim-agent="claude">Claude Code</button>
+            <button type="button" class="sim-btn" data-sim-agent="codex">OpenAI Codex</button>
           </div>
-
-          <div class="hub-detail" aria-live="polite">
-            <div class="hub-detail-text" id="hubDetailText">
-              <strong>RelayCode daemon</strong> stores queued jobs in built-in SQLite, checks overdue resets every 15 seconds, and serves the local Control Center.
-            </div>
-            <code class="hub-detail-cmd" id="hubDetailCmd">~/.relaycode/relaycode.db · http://127.0.0.1:4321</code>
+          <div class="sim-group" id="simScenarios">
+            <button type="button" class="sim-btn active" data-sim-scenario="reset">Quota reset</button>
+            <button type="button" class="sim-btn" data-sim-scenario="switch">Account switch</button>
+            <button type="button" class="sim-btn" data-sim-scenario="manual">Manual edit</button>
           </div>
         </div>
-      </section>
 
-      <!-- Section 2: How it works (4 visual cards) -->
-      <section class="section" id="workflow">
-        <div class="section-head">
-          <h2>How it works</h2>
-          <p>
-            Interactive IDE and CLI sessions write structured checkpoints through a shared MCP server, and the daemon resumes work through each agent's official CLI.
-          </p>
-        </div>
-
-        <div class="visual-grid-4">
-          <article class="visual-card">
-            <div>
-              <h3>Save a checkpoint</h3>
-              <p>Agents record goal, remaining steps, files, and verification command before hitting a cap.</p>
-            </div>
-            <div class="art-well" aria-label="Sample checkpoint JSON">
-              <div><span class="art-code-key">"goal"</span>: <span class="art-code-val">"Add auth tests"</span>,</div>
-              <div><span class="art-code-key">"remaining_steps"</span>: [</div>
-              <div style="padding-left:0.9rem;"><span class="art-code-val">"Fix token mock"</span>,</div>
-              <div style="padding-left:0.9rem;"><span class="art-code-val">"Run full suite"</span></div>
-              <div>],</div>
-              <div><span class="art-code-key">"verification_command"</span>: <span class="art-code-val">"npm test"</span></div>
-            </div>
-          </article>
-
-          <article class="visual-card">
-            <div>
-              <h3>Wait across sleep</h3>
-              <p>A SQLite heartbeat survives laptop sleep and wakes early if you switch IDE or CLI accounts.</p>
-            </div>
-            <div class="art-well" aria-label="Sample watched agents list">
-              <div class="art-list">
-                <div class="art-row">
-                  <span class="art-row-left">Antigravity</span>
-                  <span>agy usage</span>
+        <!-- Scroll-driven slide transition (taste-skill transition.js) -->
+        <div class="shift-frame" data-taste-shift="slide" aria-hidden="true">
+          <div class="ts-scene">
+            <!-- Base layer: Outcome after RelayCode runs -->
+            <div class="ts-base">
+              <div class="scene-panel after" id="sceneAfterPanel">
+                <div>
+                  <div class="scene-label" id="afterLabel">After · Isolated git worktree</div>
+                  <h3 class="scene-headline" id="afterHeadline">Resumed headlessly and passed tests</h3>
+                  <p class="scene-copy" id="afterCopy">RelayCode verified the pause fingerprint, replayed uncommitted edits into a dedicated worktree branch, ran npm test, and sent a summary to your phone.</p>
                 </div>
-                <div class="art-row hi">
-                  <span class="art-row-left">Claude Code</span>
-                  <span>StopFailure</span>
-                </div>
-                <div class="art-row">
-                  <span class="art-row-left">OpenAI Codex</span>
-                  <span>Stop hook</span>
-                </div>
-                <div class="art-row">
-                  <span class="art-row-left">Account watch</span>
-                  <span>15s tick</span>
-                </div>
+                <div class="scene-terminal" id="afterTerm"></div>
               </div>
             </div>
-          </article>
 
-          <article class="visual-card">
-            <div>
-              <h3>Alert your phone</h3>
-              <p>Enter your mobile number for instant ntfy push alerts without Twilio SIDs or API keys.</p>
-            </div>
-            <div class="art-well" aria-label="Sample phone alert preview">
-              <div class="art-input-mock">+91 98765 43210</div>
-              <div class="art-push-toast">
-                <div class="art-push-title">RelayCode · Quota refilled</div>
-                <div class="art-push-body">Resuming work in branch relaycode/job_9f2a.</div>
+            <!-- Top layer: Paused moment that slides away on scroll -->
+            <div class="ts-top">
+              <div class="scene-panel before">
+                <div>
+                  <div class="scene-label" id="beforeLabel">Before · Interruption captured</div>
+                  <h3 class="scene-headline" id="beforeHeadline">Rate limit hit mid-refactor</h3>
+                  <p class="scene-copy" id="beforeCopy">The hook logs the pause in under 150ms, snapshots tracked diffs plus untracked files, and hands off to the background daemon.</p>
+                </div>
+                <div class="scene-terminal" id="beforeTerm"></div>
               </div>
             </div>
-          </article>
-
-          <article class="visual-card">
-            <div>
-              <h3>Resume in a worktree</h3>
-              <p>Uncommitted edits replay into a fresh branch, tests run automatically, and main stays untouched.</p>
-            </div>
-            <div class="art-well" aria-label="Sample git worktree output">
-              <div><span class="art-code-key">$</span> git worktree add \</div>
-              <div style="padding-left:0.7rem;">.relaycode/worktrees/job_9f2a</div>
-              <div style="margin-top:0.35rem;"><span class="art-code-key">$</span> npm test</div>
-              <div style="color:#ffffff;">PASS · committed to relaycode/job_9f2a</div>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <!-- Section 3: Safety & Architecture (3 visual cards) -->
-      <section class="section" id="safety">
-        <div class="section-head">
-          <h2>Built so unattended runs stay safe</h2>
-          <p>
-            Every automated resume checks your working directory, isolates file edits on a dedicated branch, and stops if an agent gets stuck.
-          </p>
-        </div>
-
-        <div class="visual-grid-3">
-          <article class="safety-card">
-            <div class="safety-art" aria-label="Manual edit fingerprint checks">
-              <div class="meter-row"><span>HEAD commit</span><span class="meter-val">matched</span></div>
-              <div class="meter-row"><span>Tracked diff</span><span class="meter-val">SHA-256 verified</span></div>
-              <div class="meter-row"><span>Untracked files</span><span class="meter-val">unchanged</span></div>
-            </div>
-            <div>
-              <h3>Manual-Edit Guard</h3>
-              <p>
-                RelayCode fingerprints <code>HEAD</code>, tracked diffs, and non-ignored untracked files when a job pauses. If you edit code during the wait, auto-resume aborts and notifies you instead of overwriting your work.
-              </p>
-            </div>
-          </article>
-
-          <article class="safety-card">
-            <div class="safety-art" aria-label="Merged configuration paths">
-              <div class="meter-row"><span>.agents/hooks.json</span><span class="meter-val">backed up</span></div>
-              <div class="meter-row"><span>.claude/settings.json</span><span class="meter-val">merged</span></div>
-              <div class="meter-row"><span>.codex/hooks.json</span><span class="meter-val">reversible</span></div>
-            </div>
-            <div>
-              <h3>Non-destructive setup</h3>
-              <p>
-                <code>relaycode init</code> backs up your existing config files and merges only RelayCode entries. Existing hooks and MCP servers stay intact, and <code>relaycode disconnect</code> removes them cleanly.
-              </p>
-            </div>
-          </article>
-
-          <article class="safety-card">
-            <div class="safety-art" aria-label="Default circuit breaker thresholds">
-              <div class="meter-row"><span>Wall-clock limit</span><span class="meter-val">20 min</span></div>
-              <div class="meter-row"><span>Turn ceiling</span><span class="meter-val">25 turns</span></div>
-              <div class="meter-row"><span>Identical errors</span><span class="meter-val">3 retries → [WIP]</span></div>
-            </div>
-            <div>
-              <h3>Loop &amp; budget circuit breakers</h3>
-              <p>
-                If a resumed run exceeds runtime, turns, or hits the same normalized error three times in a row, RelayCode halts the process, saves a <code>[WIP]</code> commit, and sends an alert.
-              </p>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <!-- Section 4: How to Connect (Apple rAF Spring Segmented Control) -->
-      <section class="section" id="connect">
-        <div class="section-head left">
-          <h2>Install and connect locally</h2>
-          <p>
-            RelayCode runs on your own machine using Node.js <code>&gt;= 22.13.0</code> and Git. Your source code and credentials never leave localhost.
-          </p>
-        </div>
-
-        <div class="tab-bar" id="connectTabs" role="tablist" aria-label="Connection instructions">
-          <div class="tab-pill" id="tabPill" aria-hidden="true"></div>
-          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="install">Install</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="dashboard">Control Center</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="antigravity">Antigravity</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="claude">Claude Code</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="codex">OpenAI Codex</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="alerts">Phone alerts</button>
-        </div>
-
-        <div class="connect-grid">
-          <div class="connect-card">
-            <div>
-              <h3 id="connTitle">Clone or download and build</h3>
-              <p id="connDesc">Requires Node.js 22.13+ (built-in SQLite, no native addons) and Git.</p>
-              <ol class="step-list" id="connSteps"></ol>
-            </div>
-            <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
-              <a class="btn compact" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
-              <a class="btn compact" href="https://github.com/Dharunroshan10/relaycode#readme" target="_blank" rel="noopener noreferrer">Read README</a>
-            </div>
-          </div>
-
-          <div class="terminal-card">
-            <div class="terminal-head">
-              <span id="connLabel">terminal</span>
-              <button type="button" class="copy-btn" id="btnCopyConn">Copy</button>
-            </div>
-            <pre id="connCode"></pre>
           </div>
         </div>
-      </section>
 
-      <!-- Section 5: Platform Integration Reference -->
-      <section class="section" id="platforms">
-        <div class="section-head left">
-          <h2>Platform paths and resume commands</h2>
-          <p>Exact files merged by <code>relaycode init</code> and headless commands invoked by the daemon.</p>
+        <!-- Accessible live text summary paired with the visual slide -->
+        <div class="sim-summary" id="simSummary" aria-live="polite">
+          <span><strong>Scroll to slide</strong> from interruption to recovery, or switch agent and scenario above.</span>
+          <code id="simCmdSummary">agy -p "&lt;checkpoint&gt;" --output-format stream-json</code>
         </div>
+      </div>
 
-        <div class="table-wrap">
+      <h2 class="heading">See what happens when a limit hits</h2>
+      <div class="action">
+        <p class="context" style="margin-bottom:1.1rem;">Pick an agent and event above. Every path and flag matches the real adapter code in <code>src/adapters/</code>.</p>
+        <a class="ghost-btn" href="#install">Jump to setup</a>
+      </div>
+    </section>
+
+    <!-- SECTION 4 (piece-4): Evidence (Full-width integration matrix) -->
+    <section class="piece-4 reveal" id="evidence">
+      <h2 class="heading">Exact files and resume commands</h2>
+      <div class="records">
+        <div class="table-card">
           <table>
             <thead>
               <tr>
                 <th>Integration</th>
-                <th>Google Antigravity</th>
-                <th>Claude Code</th>
-                <th>OpenAI Codex</th>
+                <th>
+                  <span class="th-brand">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 19C7 13.5 9.3 5 12 5C14.7 5 17 13.5 19 19" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round"/><path d="M7.6 14.8C9.8 13.2 14.2 13.2 16.4 14.8" stroke="#a1a1aa" stroke-width="1.8" stroke-linecap="round"/></svg>
+                    <span>Google Antigravity</span>
+                  </span>
+                </th>
+                <th>
+                  <span class="th-brand">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true"><g stroke="#D97757" stroke-width="2" stroke-linecap="round"><line x1="12" y1="3" x2="12" y2="7.5"/><line x1="12" y1="16.5" x2="12" y2="21"/><line x1="3" y1="12" x2="7.5" y2="12"/><line x1="16.5" y1="12" x2="21" y2="12"/><line x1="5.7" y1="5.7" x2="8.8" y2="8.8"/><line x1="15.2" y1="15.2" x2="18.3" y2="18.3"/><line x1="18.3" y1="5.7" x2="15.2" y2="8.8"/><line x1="8.8" y1="15.2" x2="5.7" y2="18.3"/></g></svg>
+                    <span>Claude Code</span>
+                  </span>
+                </th>
+                <th>
+                  <span class="th-brand">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="#ffffff" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>
+                    <span>OpenAI Codex</span>
+                  </span>
+                </th>
               </tr>
             </thead>
             <tbody>
               <tr>
-                <td><strong>Skill file</strong></td>
+                <td><strong>Skill path</strong></td>
                 <td><code>.agents/skills/relaycode/SKILL.md</code></td>
                 <td><code>.claude/skills/relaycode/SKILL.md</code></td>
                 <td><code>.agents/skills/relaycode/SKILL.md</code></td>
@@ -1371,234 +1292,211 @@
                 <td><code>.codex/hooks.json</code></td>
               </tr>
               <tr>
-                <td><strong>Limit detection</strong></td>
-                <td><code>agy usage --json</code> + <code>Stop</code> hook</td>
+                <td><strong>Limit probe</strong></td>
+                <td><code>agy usage --json</code> + <code>Stop</code></td>
                 <td><code>StopFailure</code> (<code>rate_limit|overloaded</code>)</td>
-                <td><code>Stop</code> hook + <code>relaycode watch codex</code></td>
+                <td><code>Stop</code> + <code>relaycode watch codex</code></td>
               </tr>
               <tr>
-                <td><strong>MCP server</strong></td>
+                <td><strong>MCP entry</strong></td>
                 <td><code>.agents/mcp_config.json</code></td>
                 <td><code>.mcp.json</code></td>
                 <td><code>[mcp_servers.relaycode]</code></td>
               </tr>
               <tr>
                 <td><strong>Headless resume</strong></td>
-                <td><code>agy -p ... --output-format stream-json</code></td>
+                <td><code>agy -p … --output-format stream-json</code></td>
                 <td><code>claude -p --continue --permission-mode dontAsk</code></td>
                 <td><code>codex exec --sandbox workspace-write --json</code></td>
               </tr>
             </tbody>
           </table>
         </div>
-      </section>
+      </div>
+    </section>
 
-      <!-- Section 6: CLI Reference -->
-      <section class="section" id="cli">
-        <div class="section-head left">
-          <h2>CLI commands</h2>
-          <p>Manage hooks, inspect detected accounts, control the daemon, or open the local web dashboard.</p>
-        </div>
+    <!-- SECTION 5 (piece-5): Exception (Manual-Edit Guard brought to reading size) -->
+    <div class="piece-5 reveal" id="guard">
+      <div class="work">
+        <div class="guard-inspector">
+          <div class="guard-head">
+            <h3>Manual-Edit Guard fingerprint check</h3>
+            <div class="sim-group">
+              <button type="button" class="sim-btn active" id="btnGuardClean">Clean working tree</button>
+              <button type="button" class="sim-btn" id="btnGuardEdited">Simulate manual edit</button>
+            </div>
+          </div>
 
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Command</th>
-                <th>Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td><code>relaycode ui [--port 4321]</code></td><td>Open the local Control Center at <code>http://127.0.0.1:4321</code>.</td></tr>
-              <tr><td><code>relaycode init [--global] [--dry-run]</code></td><td>Install the shared skill, MCP server entry, and hooks non-destructively.</td></tr>
-              <tr><td><code>relaycode disconnect [--global]</code></td><td>Remove RelayCode entries without changing unrelated settings.</td></tr>
-              <tr><td><code>relaycode daemon start|stop|status|install-service</code></td><td>Start, stop, check, or register OS autostart for the background daemon.</td></tr>
-              <tr><td><code>relaycode watch &lt;agent&gt; [-- &lt;args...&gt;]</code></td><td>Wrap an interactive or scripted agent command to catch rate-limit messages.</td></tr>
-              <tr><td><code>relaycode status [--json]</code></td><td>Display daemon health, active checkpoint, and queued or recent jobs.</td></tr>
-              <tr><td><code>relaycode doctor [--json]</code></td><td>Check Node.js, Git, detected agent CLIs, config validity, and notifications.</td></tr>
-              <tr><td><code>relaycode resume-now [jobId] [--force]</code></td><td>Resume a queued or manual-edit-aborted job immediately.</td></tr>
-              <tr><td><code>relaycode pause [jobId]</code></td><td>Pause a waiting job so the daemon skips auto-resume.</td></tr>
-              <tr><td><code>relaycode logs [jobId] [--tail &lt;n&gt;]</code></td><td>Read redacted audit logs, daemon logs, and run logs.</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </section>
+          <div class="guard-grid">
+            <div class="hash-row" id="hashHead">
+              <div class="hash-top"><span>git rev-parse HEAD</span><span class="hash-status ok">match</span></div>
+              <div class="hash-val">2baafd68c1a49e01</div>
+            </div>
+            <div class="hash-row" id="hashStatus">
+              <div class="hash-top"><span>git status --porcelain</span><span class="hash-status ok" id="stStatus">match</span></div>
+              <div class="hash-val" id="valStatus">sha256:9c41f02a8d7e</div>
+            </div>
+            <div class="hash-row" id="hashDiff">
+              <div class="hash-top"><span>git diff + diff --cached</span><span class="hash-status ok" id="stDiff">match</span></div>
+              <div class="hash-val" id="valDiff">sha256:31b7e89f4402</div>
+            </div>
+            <div class="hash-row" id="hashUntracked">
+              <div class="hash-top"><span>Non-ignored untracked files</span><span class="hash-status ok">match</span></div>
+              <div class="hash-val">sha256:7f20a5d319be</div>
+            </div>
+          </div>
 
-      <!-- Closing Strip -->
-      <div class="closing">
-        <h2>Run RelayCode on your machine</h2>
-        <p>Open-source under the MIT license. Built with TypeScript and Node.js 22.13+ built-in SQLite.</p>
-        <div class="hero-actions">
-          <a class="btn primary" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
-          <a class="btn" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+          <div class="guard-outcome" id="guardOutcome" aria-live="polite">
+            <span>All 4 hashes match pause snapshot — safe to restore into <code>relaycode/job_9f2a</code>.</span>
+            <code>status: ready_to_resume</code>
+          </div>
         </div>
       </div>
+
+      <p class="context">
+        If you edit a single file during the five-hour gap, RelayCode refuses to auto-resume, marks the job <code>aborted_manual_edit</code>, and sends you an alert so you decide whether to run <code>relaycode resume-now --force</code>.
+      </p>
     </div>
+
+    <!-- SECTION 6 (piece-6): Alternative (Two controls held on one axis) -->
+    <section class="piece-6 reveal" id="alerts">
+      <h2 class="heading">Phone alerts without Twilio, backed by hard limits</h2>
+      <p class="context">
+        Type any mobile number on the right to see the exact deterministic <code>ntfy.sh</code> push channel RelayCode computes locally with SHA-256 — no Account SID, no Auth Token, and no third-party account. Below it are the default circuit-breaker limits that stop runaway runs.
+      </p>
+
+      <div class="work">
+        <div class="axis-card">
+          <h3>Zero-SID phone push calculator</h3>
+          <p>Runs locally in your browser using the same SHA-256 derivation as <code>src/daemon/notifier.ts</code>.</p>
+          <div class="phone-demo">
+            <label for="livePhoneInput" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Mobile number</label>
+            <input type="text" id="livePhoneInput" class="phone-input" value="+91 98765 43210" autocomplete="off" />
+            <button type="button" class="ctrl-chip" id="btnCopyLiveChannel">Copy channel</button>
+          </div>
+          <div class="channel-out">
+            <span id="liveChannelOut">https://ntfy.sh/relaycode-…</span>
+            <span style="color:var(--muted);">Desktop · Telegram · Discord · SMS · WhatsApp also included</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="other">
+        <div class="axis-card">
+          <h3>Circuit breakers on every unattended run</h3>
+          <div class="limit-list">
+            <div class="limit-item">
+              <div class="limit-num">20 min</div>
+              <div class="limit-label">Max wall-clock runtime per resume</div>
+            </div>
+            <div class="limit-item">
+              <div class="limit-num">25 turns</div>
+              <div class="limit-label">Hard turn ceiling before [WIP] stop</div>
+            </div>
+            <div class="limit-item">
+              <div class="limit-num">3 errors</div>
+              <div class="limit-label">Identical normalized error cutoff</div>
+            </div>
+            <div class="limit-item">
+              <div class="limit-num">2 requeues</div>
+              <div class="limit-label">Max rate-limit retries per job</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 7 (piece-7): Consequence (Edge-to-edge interactive install & CLI workbench) -->
+    <div class="piece-7 reveal" id="install">
+      <div class="work">
+        <div class="workbench">
+          <div class="workbench-inner">
+            <h2 class="workbench-title">Connect locally in one minute</h2>
+
+            <div class="spring-tabs" id="springTabs" role="tablist" aria-label="Setup commands">
+              <div class="spring-pill" id="springPill" aria-hidden="true"></div>
+              <button type="button" class="spring-tab active" role="tab" aria-selected="true" data-tab="install">Install</button>
+              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="dashboard">Control Center</button>
+              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="antigravity">Antigravity</button>
+              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="claude">Claude Code</button>
+              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="codex">OpenAI Codex</button>
+              <button type="button" class="spring-tab" role="tab" aria-selected="false" data-tab="alerts">Phone alerts</button>
+            </div>
+
+            <div class="wb-grid">
+              <div class="wb-panel">
+                <div>
+                  <h3 id="wbTitle">Clone or download and build</h3>
+                  <p id="wbDesc">Requires Node.js 22.13+ (built-in SQLite, zero native addons) and Git.</p>
+                  <ol class="wb-steps" id="wbSteps"></ol>
+                </div>
+                <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+                  <a class="ghost-btn" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download style="min-height:40px; font-size:0.875rem;">Download ZIP</a>
+                  <a class="ghost-btn" href="https://github.com/Dharunroshan10/relaycode#readme" target="_blank" rel="noopener noreferrer" style="min-height:40px; font-size:0.875rem;">Read README</a>
+                </div>
+              </div>
+
+              <div class="wb-term">
+                <div class="wb-term-head">
+                  <span id="wbLabel">terminal</span>
+                  <button type="button" class="ctrl-chip" id="btnCopyWb" style="min-height:32px; padding:0 0.75rem; font-size:0.8rem;">Copy</button>
+                </div>
+                <pre id="wbCode"></pre>
+              </div>
+            </div>
+
+            <div class="cli-compact" aria-label="Common CLI commands">
+              <div class="cli-cell"><code>relaycode ui</code><div>Open local Control Center on 127.0.0.1:4321</div></div>
+              <div class="cli-cell"><code>relaycode init --global</code><div>Back up and merge hooks, MCP, and SKILL.md</div></div>
+              <div class="cli-cell"><code>relaycode disconnect --global</code><div>Remove RelayCode entries cleanly</div></div>
+              <div class="cli-cell"><code>relaycode daemon start</code><div>Run persistent SQLite recovery daemon</div></div>
+              <div class="cli-cell"><code>relaycode doctor</code><div>Inspect Node, Git, CLIs, and alert channels</div></div>
+              <div class="cli-cell"><code>relaycode resume-now --force</code><div>Override Manual-Edit Guard after review</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="context">
+        RelayCode binds its Control Center strictly to <code>127.0.0.1</code> with cross-origin rejection (<code>403</code>) and automatic secret redaction. Your repositories, tokens, and diffs never leave your laptop.
+      </p>
+    </div>
+
+    <!-- SECTION 8 (piece-8): Continue -->
+    <section class="piece-8 reveal">
+      <h2 class="heading">Install RelayCode on your machine.</h2>
+      <p class="context">
+        Open-source under the MIT license. Built with TypeScript and Node.js 22.13+ built-in SQLite.
+      </p>
+      <div class="action">
+        <a class="ts-button" href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+        <a class="ghost-btn" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">View on GitHub</a>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
-    <div class="footer-grid">
-      <div class="footer-col">
-        <a class="brand" href="#top" style="min-height:auto; margin-bottom:0.25rem;">
-          <svg class="brand-svg" viewBox="0 0 100 100" fill="none" aria-hidden="true">
-            <path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
-          </svg>
-          <span>RelayCode</span>
-        </a>
-        <span>Local checkpointing, phone push alerts, and guarded worktree resume for AI coding agents.</span>
-      </div>
-      <div class="footer-col">
-        <div class="footer-title">Product</div>
-        <a href="#connections">Connections</a>
-        <a href="#workflow">How it works</a>
-        <a href="#safety">Safety guardrails</a>
-        <a href="#connect">Install guide</a>
-      </div>
-      <div class="footer-col">
-        <div class="footer-title">Agents</div>
-        <a href="#platforms">Google Antigravity</a>
-        <a href="#platforms">Claude Code</a>
-        <a href="#platforms">OpenAI Codex</a>
-        <a href="#cli">CLI reference</a>
-      </div>
-      <div class="footer-col">
-        <div class="footer-title">Repository</div>
-        <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
-        <a href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
-        <a href="https://github.com/Dharunroshan10/relaycode/blob/main/README.md" target="_blank" rel="noopener noreferrer">README</a>
-        <a href="https://github.com/Dharunroshan10/relaycode/issues" target="_blank" rel="noopener noreferrer">Issues</a>
-      </div>
-    </div>
-    <div class="footer-note">
+    <a class="brand-link" href="#top" style="font-size:0.95rem; min-height:auto;">
+      <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" style="width:18px;height:18px;">
+        <path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/>
+      </svg>
       <span>RelayCode · MIT License</span>
-      <span>Runs locally on 127.0.0.1 · Node.js ≥ 22.13</span>
+    </a>
+    <div class="footer-links">
+      <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <a href="https://github.com/Dharunroshan10/relaycode/archive/refs/heads/main.zip" download>Download ZIP</a>
+      <a href="https://github.com/Dharunroshan10/relaycode/blob/main/README.md" target="_blank" rel="noopener noreferrer">Documentation</a>
+      <a href="https://github.com/Dharunroshan10/relaycode/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+      <a href="/assets/OFL.txt" target="_blank" rel="noopener noreferrer">Font License (OFL)</a>
     </div>
   </footer>
 
+  <script src="/assets/transition.js" defer></script>
   <script>
-    // Scroll-aware header border
-    const siteHeader = document.getElementById('siteHeader');
-    function syncHeader() {
-      siteHeader.classList.toggle('scrolled', window.scrollY > 12);
-    }
-    window.addEventListener('scroll', syncHeader, { passive: true });
-    syncHeader();
-
-    // Interactive Hub-and-Spoke Inspector
-    const hubSpecs = {
-      core: {
-        html: '<strong>RelayCode daemon</strong> stores queued jobs in built-in SQLite, checks overdue resets every 15 seconds, and serves the local Control Center.',
-        cmd: '~/.relaycode/relaycode.db · http://127.0.0.1:4321',
-        traces: ['antigravity', 'claude', 'codex', 'phone', 'worktree', 'resume'],
-      },
-      antigravity: {
-        html: '<strong>Google Antigravity</strong> probes remaining quota via <code>agy usage --json</code>, listens on <code>Stop</code>/<code>PostInvocation</code> hooks, and resumes headlessly.',
-        cmd: '~/.gemini/config/hooks.json → agy -p --output-format stream-json',
-        traces: ['antigravity', 'phone', 'worktree', 'resume'],
-      },
-      claude: {
-        html: '<strong>Claude Code</strong> catches rate-limit exits via the native <code>StopFailure</code> hook and resumes with scoped <code>--allowedTools</code>.',
-        cmd: '.claude/settings.json → claude -p --continue --permission-mode dontAsk',
-        traces: ['claude', 'phone', 'worktree', 'resume'],
-      },
-      codex: {
-        html: '<strong>OpenAI Codex</strong> pairs <code>.codex/hooks.json</code> and <code>relaycode watch codex</code> with sandboxed <code>codex exec</code>.',
-        cmd: '.codex/hooks.json → codex exec --sandbox workspace-write --json',
-        traces: ['codex', 'phone', 'worktree', 'resume'],
-      },
-      phone: {
-        html: '<strong>Phone push</strong> hashes your mobile number locally into a private <code>ntfy.sh</code> channel with no Twilio SID or API key.',
-        cmd: 'SHA-256(mobile) → POST https://ntfy.sh/relaycode-<12-hex>',
-        traces: ['antigravity', 'claude', 'codex', 'phone'],
-      },
-      worktree: {
-        html: '<strong>Git worktree</strong> restores tracked diffs and untracked files onto a dedicated branch after verifying the Manual-Edit Guard.',
-        cmd: 'git worktree add .relaycode/worktrees/<id> -b relaycode/<id>',
-        traces: ['worktree', 'resume'],
-      },
-      resume: {
-        html: '<strong>Verify &amp; commit</strong> executes remaining checkpoint steps, runs your verification command, and commits clean output or a <code>[WIP]</code> snapshot.',
-        cmd: '.relaycode/checkpoint.json → verification_command → git commit',
-        traces: ['worktree', 'resume', 'phone'],
-      },
-    };
-
-    const hubNodes = Array.from(document.querySelectorAll('[data-node]'));
-    const hubTraces = Array.from(document.querySelectorAll('[data-trace]'));
-    const hubDetailText = document.getElementById('hubDetailText');
-    const hubDetailCmd = document.getElementById('hubDetailCmd');
-
-    function selectHubNode(key) {
-      const spec = hubSpecs[key] || hubSpecs.core;
-      hubNodes.forEach((n) => n.classList.toggle('active', n.dataset.node === key));
-      hubTraces.forEach((t) => {
-        const hit = spec.traces.includes(t.dataset.trace);
-        t.classList.toggle('active', hit && key !== 'core');
-        t.classList.toggle('dim', !hit && key !== 'core');
-      });
-      hubDetailText.innerHTML = spec.html;
-      hubDetailCmd.textContent = spec.cmd;
-    }
-
-    hubNodes.forEach((btn) => {
-      btn.addEventListener('click', () => selectHubNode(btn.dataset.node));
-      btn.addEventListener('pointerenter', () => selectHubNode(btn.dataset.node));
-    });
-
-    // Align SVG bezier tracks to measured node ports
-    const hubCanvas = document.getElementById('hubCanvas');
-    const hubSvg = document.getElementById('hubSvg');
-    const hubCoreBtn = document.getElementById('hubCoreBtn');
-
-    function layoutHubLines() {
-      if (!hubCanvas || !hubSvg || !hubCoreBtn) return;
-      const base = hubCanvas.getBoundingClientRect();
-      if (base.width < 10 || base.height < 10) return;
-      hubSvg.setAttribute('viewBox', `0 0 ${Math.round(base.width)} ${Math.round(base.height)}`);
-      const core = hubCoreBtn.getBoundingClientRect();
-      const coreL = core.left - base.left;
-      const coreR = core.right - base.left;
-      const coreY = core.top - base.top + core.height / 2;
-
-      [
-        { key: 'antigravity', yOff: -16 },
-        { key: 'claude', yOff: 0 },
-        { key: 'codex', yOff: 16 },
-      ].forEach(({ key, yOff }) => {
-        const el = hubCanvas.querySelector(`[data-node="${key}"]`);
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const x1 = r.right - base.left;
-        const y1 = r.top - base.top + r.height / 2;
-        const x2 = coreL;
-        const y2 = coreY + yOff;
-        const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + (x2 - x1) * 0.52).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - (x2 - x1) * 0.36).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-        hubSvg.querySelectorAll(`[data-trace="${key}"]`).forEach((p) => p.setAttribute('d', d));
-      });
-
-      [
-        { key: 'phone', yOff: -16 },
-        { key: 'worktree', yOff: 0 },
-        { key: 'resume', yOff: 16 },
-      ].forEach(({ key, yOff }) => {
-        const el = hubCanvas.querySelector(`[data-node="${key}"]`);
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const x1 = coreR;
-        const y1 = coreY + yOff;
-        const x2 = r.left - base.left;
-        const y2 = r.top - base.top + r.height / 2;
-        const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + (x2 - x1) * 0.36).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - (x2 - x1) * 0.52).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-        hubSvg.querySelectorAll(`[data-trace="${key}"]`).forEach((p) => p.setAttribute('d', d));
-      });
-    }
-
-    layoutHubLines();
-    window.addEventListener('resize', layoutHubLines, { passive: true });
-
-    // Critically damped rAF spring for segmented setup tabs
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    function createSpring(init, response = 0.3, damping = 1.0) {
+
+    // Critically damped interruptible rAF spring (Apple WWDC physics)
+    function createSpring(init, response = 0.36, damping = 1.0) {
       let x = init, v = 0, target = init;
       const k = Math.pow((2 * Math.PI) / response, 2);
       const c = (4 * Math.PI * damping) / response;
@@ -1608,54 +1506,353 @@
         step(dt) {
           v += (-k * (x - target) - c * v) * dt;
           x += v * dt;
-          return Math.abs(x - target) > 0.08 || Math.abs(v) > 0.08;
+          return Math.abs(x - target) > 0.05 || Math.abs(v) > 0.05;
         },
         value() { return x; },
       };
     }
 
-    const tabBar = document.getElementById('connectTabs');
-    const tabPill = document.getElementById('tabPill');
-    const tabBtns = Array.from(tabBar.querySelectorAll('.tab-btn'));
-    const sx = createSpring(0), sy = createSpring(0), sw = createSpring(72), sh = createSpring(40);
-    let rafId = 0, prevTs = 0;
+    // 1. Exploded-to-Assembled Hero Spring Physics
+    const plates = Array.from(document.querySelectorAll('.part-plate'));
+    const btnExplode = document.getElementById('btnExplode');
+    const btnAssemble = document.getElementById('btnAssemble');
+    const readout = document.getElementById('assemblyReadout');
+    const assemblyStage = document.getElementById('assemblyStage');
 
-    function placePill() {
-      tabPill.style.transform = `translate3d(${sx.value().toFixed(2)}px, ${sy.value().toFixed(2)}px, 0)`;
-      tabPill.style.width = `${sw.value().toFixed(2)}px`;
-      tabPill.style.height = `${sh.value().toFixed(2)}px`;
+    const partCopy = {
+      agents: '<strong>Agent hooks</strong> capture Stop, PostInvocation, and StopFailure events in under 150ms without blocking editor shutdown.',
+      core: '<strong>RelayCode core</strong> keeps <code>resume_at_utc</code> in built-in <code>node:sqlite</code> and checks overdue jobs every 15 seconds after OS sleep.',
+      alerts: '<strong>Phone push</strong> hashes your mobile number locally into a private <code>ntfy.sh</code> channel with zero Twilio SIDs or API keys.',
+      worktree: '<strong>Git worktree</strong> replays tracked diffs and untracked files onto <code>relaycode/&lt;job-id&gt;</code>, runs verification tests, and never mutates <code>main</code>.',
+    };
+
+    let assembled = false;
+    const progressSpring = createSpring(0, 0.42, 1.0); // 0 = exploded, 1 = assembled
+    const tiltXSpring = createSpring(0, 0.35, 1.0);
+    const tiltYSpring = createSpring(0, 0.35, 1.0);
+    let asmRaf = 0, asmPrev = 0;
+
+    function renderAssembly() {
+      const wide = window.innerWidth > 960;
+      const p = progressSpring.value(); // 0 exploded -> 1 assembled
+      const tx = tiltXSpring.value();
+      const ty = tiltYSpring.value();
+
+      plates.forEach((plate, idx) => {
+        if (!wide || reducedMotion.matches) {
+          plate.style.transform = '';
+          return;
+        }
+        // Close gaps in order along horizontal assembly axis (center = 1.5)
+        const offsetFromCenter = idx - 1.5;
+        const spreadX = offsetFromCenter * 18 * (1 - p);
+        const depthZ = (idx === 1 ? 18 : -Math.abs(offsetFromCenter) * 8) * (1 - p);
+        const rotY = -10 * (1 - p) + tx * 4;
+        const rotX = ty * -3;
+        const liftY = (idx === 1 ? -6 : 0) * (1 - p);
+        plate.style.transform = `translate3d(${spreadX.toFixed(2)}px, ${liftY.toFixed(2)}px, ${depthZ.toFixed(2)}px) rotateY(${rotY.toFixed(2)}deg) rotateX(${rotX.toFixed(2)}deg)`;
+      });
     }
-    function stepPill(ts) {
-      const dt = Math.min(0.032, Math.max(0.004, (ts - prevTs) / 1000));
-      prevTs = ts;
-      const active = sx.step(dt) | sy.step(dt) | sw.step(dt) | sh.step(dt);
-      placePill();
-      rafId = active ? requestAnimationFrame(stepPill) : 0;
+
+    function stepAssembly(ts) {
+      const dt = Math.min(0.032, Math.max(0.004, (ts - asmPrev) / 1000));
+      asmPrev = ts;
+      const moving = progressSpring.step(dt) | tiltXSpring.step(dt) | tiltYSpring.step(dt);
+      renderAssembly();
+      asmRaf = moving ? requestAnimationFrame(stepAssembly) : 0;
     }
-    function targetPill(btn, immediate) {
-      const p = tabBar.getBoundingClientRect();
+
+    function wakeAssembly() {
+      if (reducedMotion.matches) { renderAssembly(); return; }
+      if (!asmRaf) {
+        asmPrev = performance.now();
+        asmRaf = requestAnimationFrame(stepAssembly);
+      }
+    }
+
+    function setAssembled(nextState) {
+      assembled = nextState;
+      btnExplode.setAttribute('aria-pressed', String(!assembled));
+      btnAssemble.setAttribute('aria-pressed', String(assembled));
+      if (reducedMotion.matches) {
+        progressSpring.snap(assembled ? 1 : 0);
+        renderAssembly();
+      } else {
+        progressSpring.setTarget(assembled ? 1 : 0);
+        wakeAssembly();
+      }
+    }
+
+    btnExplode.addEventListener('click', () => setAssembled(false));
+    btnAssemble.addEventListener('click', () => setAssembled(true));
+
+    plates.forEach((plate) => {
+      const selectPlate = () => {
+        plates.forEach((p) => p.classList.remove('selected'));
+        plate.classList.add('selected');
+        readout.innerHTML = partCopy[plate.dataset.part] || partCopy.core;
+      };
+      plate.addEventListener('pointerdown', selectPlate);
+      plate.addEventListener('click', selectPlate);
+    });
+
+    if (assemblyStage) {
+      assemblyStage.addEventListener('pointermove', (e) => {
+        if (reducedMotion.matches || window.innerWidth <= 960) return;
+        const r = assemblyStage.getBoundingClientRect();
+        const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+        const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+        tiltXSpring.setTarget(nx);
+        tiltYSpring.setTarget(ny);
+        wakeAssembly();
+      });
+      assemblyStage.addEventListener('pointerleave', () => {
+        tiltXSpring.setTarget(0);
+        tiltYSpring.setTarget(0);
+        wakeAssembly();
+      });
+    }
+
+    // Subtle scroll-linked convergence of the opening plates when leaving top
+    window.addEventListener('scroll', () => {
+      if (reducedMotion.matches || window.innerWidth <= 960 || assembled) return;
+      const scrollRatio = Math.max(0, Math.min(1, window.scrollY / 360));
+      progressSpring.setTarget(scrollRatio * 0.85);
+      wakeAssembly();
+    }, { passive: true });
+
+    window.addEventListener('resize', renderAssembly, { passive: true });
+    renderAssembly();
+
+    // 2. Scroll-triggered reveals
+    const revealEls = Array.from(document.querySelectorAll('.reveal'));
+    if (reducedMotion.matches || typeof IntersectionObserver === 'undefined') {
+      revealEls.forEach((el) => el.classList.add('in'));
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: '0px 0px -40px 0px' });
+      revealEls.forEach((el) => io.observe(el));
+    }
+
+    // 3. Interactive Recovery Simulator (Piece 3 — synced with slide transition)
+    const simAgents = {
+      antigravity: {
+        name: 'Google Antigravity',
+        hook: 'PostInvocation hook → ~/.relaycode/events.jsonl (42ms)',
+        probe: 'agy usage --json → reset_at_utc parsed',
+        resumeCmd: 'agy -p "<checkpoint>" --output-format stream-json',
+        accountSrc: 'app_storage.json account change detected',
+      },
+      claude: {
+        name: 'Claude Code',
+        hook: 'StopFailure (rate_limit) → ~/.relaycode/events.jsonl (38ms)',
+        probe: 'reset timestamp extracted from error_message',
+        resumeCmd: 'claude -p --continue --permission-mode dontAsk --output-format stream-json',
+        accountSrc: '~/.claude.json account identity change detected',
+      },
+      codex: {
+        name: 'OpenAI Codex',
+        hook: 'Stop hook + watch codex → ~/.relaycode/events.jsonl (46ms)',
+        probe: 'rate-limit retry-after parsed from JSONL event',
+        resumeCmd: 'codex exec --sandbox workspace-write --json -C .relaycode/worktrees/job_9f2a',
+        accountSrc: '~/.codex/auth.json account identity change detected',
+      },
+    };
+
+    let activeSimAgent = 'antigravity';
+    let activeSimScenario = 'reset';
+
+    const beforeLabel = document.getElementById('beforeLabel');
+    const beforeHeadline = document.getElementById('beforeHeadline');
+    const beforeTerm = document.getElementById('beforeTerm');
+    const afterLabel = document.getElementById('afterLabel');
+    const afterHeadline = document.getElementById('afterHeadline');
+    const afterCopy = document.getElementById('afterCopy');
+    const afterTerm = document.getElementById('afterTerm');
+    const sceneAfterPanel = document.getElementById('sceneAfterPanel');
+    const simCmdSummary = document.getElementById('simCmdSummary');
+
+    function updateSimulator() {
+      const a = simAgents[activeSimAgent];
+      beforeLabel.textContent = `Before · ${a.name} paused`;
+      beforeHeadline.textContent = activeSimScenario === 'manual'
+        ? 'Paused on rate limit, then edited locally'
+        : 'Rate limit hit mid-refactor';
+      beforeTerm.innerHTML =
+        `<div class="dim"># 1. Checkpoint &amp; hook capture</div>` +
+        `<div>${a.hook}</div>` +
+        `<div>${a.probe}</div>` +
+        `<div>snapshot: HEAD + git diff + untracked hashed</div>` +
+        `<div class="warn">state: waiting (SQLite persisted across sleep)</div>`;
+
+      sceneAfterPanel.classList.remove('after', 'aborted');
+      if (activeSimScenario === 'manual') {
+        sceneAfterPanel.classList.add('aborted');
+        afterLabel.textContent = 'After · Manual-Edit Guard triggered';
+        afterHeadline.textContent = 'Auto-resume aborted safely';
+        afterCopy.textContent = 'RelayCode detected manual file edits during the wait window, left your working directory untouched, and sent a phone alert.';
+        afterTerm.innerHTML =
+          `<div class="dim"># Manual-Edit Guard check</div>` +
+          `<div class="warn">mismatch: tracked diff hash changed</div>` +
+          `<div class="warn">job status → aborted_manual_edit</div>` +
+          `<div>ntfy push → "Manual edits detected; run resume-now --force"</div>`;
+        simCmdSummary.textContent = 'relaycode resume-now job_9f2a --force';
+      } else if (activeSimScenario === 'switch') {
+        sceneAfterPanel.classList.add('after');
+        afterLabel.textContent = 'After · Early wake on account switch';
+        afterHeadline.textContent = 'Woke early and resumed in worktree';
+        afterCopy.textContent = 'Switching accounts in your IDE or CLI wakes the waiting job immediately without waiting out the old five-hour timer.';
+        afterTerm.innerHTML =
+          `<div class="dim"># Account switch detected</div>` +
+          `<div class="ok">✓ ${a.accountSrc}</div>` +
+          `<div class="ok">✓ git worktree add .relaycode/worktrees/job_9f2a</div>` +
+          `<div class="ok">✓ verification_command exited 0 · phone alerted</div>`;
+        simCmdSummary.textContent = a.resumeCmd;
+      } else {
+        sceneAfterPanel.classList.add('after');
+        afterLabel.textContent = 'After · Quota refilled';
+        afterHeadline.textContent = 'Resumed headlessly and passed tests';
+        afterCopy.textContent = 'Once the reset timestamp passed, the daemon verified the git fingerprint, restored diffs into a fresh worktree, ran tests, and committed off main.';
+        afterTerm.innerHTML =
+          `<div class="dim"># Guarded worktree resume</div>` +
+          `<div class="ok">✓ Manual-Edit Guard hashes matched</div>` +
+          `<div class="ok">✓ git worktree add .relaycode/worktrees/job_9f2a</div>` +
+          `<div class="ok">✓ npm test passed · committed to relaycode/job_9f2a</div>`;
+        simCmdSummary.textContent = a.resumeCmd;
+      }
+    }
+
+    document.querySelectorAll('[data-sim-agent]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-sim-agent]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeSimAgent = btn.dataset.simAgent;
+        updateSimulator();
+      });
+    });
+    document.querySelectorAll('[data-sim-scenario]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-sim-scenario]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeSimScenario = btn.dataset.simScenario;
+        updateSimulator();
+      });
+    });
+    updateSimulator();
+
+    // 4. Manual-Edit Guard Toggle (Piece 5)
+    const btnGuardClean = document.getElementById('btnGuardClean');
+    const btnGuardEdited = document.getElementById('btnGuardEdited');
+    const hashStatus = document.getElementById('hashStatus');
+    const hashDiff = document.getElementById('hashDiff');
+    const stStatus = document.getElementById('stStatus');
+    const stDiff = document.getElementById('stDiff');
+    const valStatus = document.getElementById('valStatus');
+    const valDiff = document.getElementById('valDiff');
+    const guardOutcome = document.getElementById('guardOutcome');
+
+    function setGuardState(edited) {
+      btnGuardClean.classList.toggle('active', !edited);
+      btnGuardEdited.classList.toggle('active', edited);
+      hashStatus.classList.toggle('changed', edited);
+      hashDiff.classList.toggle('changed', edited);
+      stStatus.textContent = edited ? 'modified' : 'match';
+      stStatus.className = 'hash-status ' + (edited ? 'warn' : 'ok');
+      stDiff.textContent = edited ? 'mismatch' : 'match';
+      stDiff.className = 'hash-status ' + (edited ? 'warn' : 'ok');
+      valStatus.textContent = edited ? 'M src/auth.ts (changed while away)' : 'sha256:9c41f02a8d7e';
+      valDiff.textContent = edited ? 'sha256:e812c409ab71 != 31b7e89f4402' : 'sha256:31b7e89f4402';
+      guardOutcome.innerHTML = edited
+        ? '<span>Manual edit detected — auto-resume halted safely and phone alerted.</span><code>status: aborted_manual_edit</code>'
+        : '<span>All 4 hashes match pause snapshot — safe to restore into <code>relaycode/job_9f2a</code>.</span><code>status: ready_to_resume</code>';
+    }
+    btnGuardClean.addEventListener('click', () => setGuardState(false));
+    btnGuardEdited.addEventListener('click', () => setGuardState(true));
+
+    // 5. Real Web Crypto SHA-256 Phone Push Calculator (Piece 6)
+    const livePhoneInput = document.getElementById('livePhoneInput');
+    const liveChannelOut = document.getElementById('liveChannelOut');
+    const btnCopyLiveChannel = document.getElementById('btnCopyLiveChannel');
+    let currentChannelTopic = '';
+
+    async function computeChannel(phone) {
+      const digits = (phone || '').replace(/\D/g, '');
+      if (!digits) {
+        currentChannelTopic = '';
+        liveChannelOut.textContent = 'Enter a mobile number to derive a channel';
+        return;
+      }
+      if (window.crypto?.subtle) {
+        const bytes = new TextEncoder().encode('relaycode-mobile:' + digits);
+        const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+        const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+        currentChannelTopic = 'relaycode-' + hex;
+        liveChannelOut.textContent = 'https://ntfy.sh/' + currentChannelTopic;
+      }
+    }
+    livePhoneInput.addEventListener('input', (e) => { void computeChannel(e.target.value); });
+    btnCopyLiveChannel.addEventListener('click', async () => {
+      if (!currentChannelTopic) return;
+      const orig = btnCopyLiveChannel.textContent;
+      try {
+        await navigator.clipboard.writeText(currentChannelTopic);
+        btnCopyLiveChannel.textContent = 'Copied';
+      } catch {
+        btnCopyLiveChannel.textContent = currentChannelTopic;
+      }
+      setTimeout(() => { btnCopyLiveChannel.textContent = orig; }, 1600);
+    });
+    void computeChannel(livePhoneInput.value);
+
+    // 6. Workbench Apple rAF Spring Tabs (Piece 7)
+    const springTabsEl = document.getElementById('springTabs');
+    const springPillEl = document.getElementById('springPill');
+    const springBtns = Array.from(springTabsEl.querySelectorAll('.spring-tab'));
+    const sx = createSpring(0, 0.3, 1.0), sy = createSpring(0, 0.3, 1.0), sw = createSpring(72, 0.3, 1.0), sh = createSpring(40, 0.3, 1.0);
+    let tabRaf = 0, tabPrev = 0;
+
+    function paintPill() {
+      springPillEl.style.transform = `translate3d(${sx.value().toFixed(2)}px, ${sy.value().toFixed(2)}px, 0)`;
+      springPillEl.style.width = `${sw.value().toFixed(2)}px`;
+      springPillEl.style.height = `${sh.value().toFixed(2)}px`;
+    }
+    function stepTabPill(ts) {
+      const dt = Math.min(0.032, Math.max(0.004, (ts - tabPrev) / 1000));
+      tabPrev = ts;
+      const moving = sx.step(dt) | sy.step(dt) | sw.step(dt) | sh.step(dt);
+      paintPill();
+      tabRaf = moving ? requestAnimationFrame(stepTabPill) : 0;
+    }
+    function moveTabPill(btn, immediate) {
+      const p = springTabsEl.getBoundingClientRect();
       const r = btn.getBoundingClientRect();
       const x = r.left - p.left, y = r.top - p.top;
       if (immediate || reducedMotion.matches) {
         sx.snap(x); sy.snap(y); sw.snap(r.width); sh.snap(r.height);
-        placePill();
+        paintPill();
         return;
       }
       sx.setTarget(x); sy.setTarget(y); sw.setTarget(r.width); sh.setTarget(r.height);
-      if (!rafId) {
-        prevTs = performance.now();
-        rafId = requestAnimationFrame(stepPill);
+      if (!tabRaf) {
+        tabPrev = performance.now();
+        tabRaf = requestAnimationFrame(stepTabPill);
       }
     }
 
-    const tabData = {
+    const wbData = {
       install: {
         title: 'Clone or download and build',
-        desc: 'Requires Node.js 22.13+ (built-in SQLite, no native addons) and Git.',
+        desc: 'Requires Node.js 22.13+ (built-in SQLite, zero native addons) and Git.',
         steps: [
           'Clone the GitHub repository or unzip the downloaded archive.',
           'Install dependencies and compile TypeScript with npm run build.',
-          'Link relaycode globally so you can run it inside any git repository.',
+          'Link relaycode globally so you can run it from any project directory.',
         ],
         label: 'terminal',
         code: `git clone https://github.com/Dharunroshan10/relaycode.git
@@ -1665,28 +1862,27 @@ npm run build
 npm link`,
       },
       dashboard: {
-        title: 'Manage connections in the local Control Center',
-        desc: 'The pure-black web interface runs on 127.0.0.1:4321 and detects installed agents, accounts, and active projects.',
+        title: 'Connect everything from the local Control Center',
+        desc: 'Runs strictly on 127.0.0.1:4321. Detects installed IDEs, active accounts, and projects automatically.',
         steps: [
-          'Run relaycode ui to open http://127.0.0.1:4321.',
+          'Run relaycode ui and open http://127.0.0.1:4321.',
           'Open Apps and connect Antigravity, Claude Code, or OpenAI Codex.',
-          'Open Alerts to enter your mobile number and send a test push.',
+          'Open Alerts to enter your mobile number and send a test phone push.',
         ],
         label: 'terminal',
         code: `relaycode ui
 
-# Check daemon health and active jobs from terminal
+# Or verify daemon status from terminal
 relaycode daemon start
-relaycode doctor
-relaycode status`,
+relaycode doctor`,
       },
       antigravity: {
         title: 'Connect Google Antigravity',
-        desc: 'Merges hooks and MCP entries into ~/.gemini/config/ without removing your existing configuration.',
+        desc: 'Backs up existing configs and merges hooks and MCP entries into ~/.gemini/config/.',
         steps: [
-          'Preview exact config edits first with --dry-run.',
-          'Run relaycode init --global --agents antigravity to register hooks and SKILL.md.',
-          'RelayCode probes agy usage --json and tracks account switches automatically.',
+          'Preview changes safely using --dry-run.',
+          'Run relaycode init --global --agents antigravity to install hooks and SKILL.md.',
+          'Probes agy usage --json and tracks live account switches automatically.',
         ],
         label: 'terminal · antigravity',
         code: `relaycode init --global --agents antigravity --dry-run
@@ -1694,11 +1890,11 @@ relaycode init --global --agents antigravity`,
       },
       claude: {
         title: 'Connect Claude Code',
-        desc: 'Registers a StopFailure hook for rate_limit and overloaded events and keeps your allowedTools scoped.',
+        desc: 'Registers a StopFailure hook for rate_limit and overloaded events with scoped --allowedTools.',
         steps: [
-          'Install hooks into .claude/settings.json and MCP config into .mcp.json.',
-          'When rate-limited, Claude Code exits cleanly while the daemon queues recovery.',
-          'Remove RelayCode entries cleanly at any time with relaycode disconnect.',
+          'Merges hooks into .claude/settings.json and MCP config into .mcp.json.',
+          'Resumes in an isolated worktree without modifying your active branch.',
+          'Remove RelayCode entries cleanly anytime with relaycode disconnect.',
         ],
         label: 'terminal · claude code',
         code: `relaycode init --global --agents claude-code
@@ -1708,9 +1904,9 @@ relaycode disconnect --global --agents claude-code`,
         title: 'Connect OpenAI Codex',
         desc: 'Merges .codex/hooks.json and ~/.codex/config.toml safely and resumes inside workspace-write sandboxes.',
         steps: [
-          'Run relaycode init --global --agents codex to install hooks and SKILL.md.',
-          'Wrap interactive CLI sessions with relaycode watch codex to catch rate-limit output.',
-          'Resumed runs execute via codex exec --sandbox workspace-write --json.',
+          'Install hooks, MCP server, and SKILL.md for Codex.',
+          'Optionally wrap interactive terminal runs with relaycode watch codex.',
+          'Headless resume runs via codex exec --sandbox workspace-write --json.',
         ],
         label: 'terminal · codex',
         code: `relaycode init --global --agents codex
@@ -1718,11 +1914,11 @@ relaycode watch codex`,
       },
       alerts: {
         title: 'Set up phone push alerts without Twilio',
-        desc: 'Enter your mobile number in the local Control Center to derive a private ntfy.sh channel locally.',
+        desc: 'Enter your mobile number in the local Control Center to derive a private ntfy.sh channel.',
         steps: [
           'Open Alerts in http://127.0.0.1:4321 and enter your mobile number.',
           'Save settings and copy the auto-generated relaycode-<12-hex> channel.',
-          'Subscribe to that channel in the free ntfy app (iOS or Android) and click Test.',
+          'Install the free ntfy app (iOS or Android), subscribe to that channel, and click Test.',
         ],
         label: '~/.relaycode/config.json',
         code: `{
@@ -1739,44 +1935,42 @@ relaycode watch codex`,
       },
     };
 
-    const connTitle = document.getElementById('connTitle');
-    const connDesc = document.getElementById('connDesc');
-    const connSteps = document.getElementById('connSteps');
-    const connLabel = document.getElementById('connLabel');
-    const connCode = document.getElementById('connCode');
-    const btnCopyConn = document.getElementById('btnCopyConn');
+    const wbTitle = document.getElementById('wbTitle');
+    const wbDesc = document.getElementById('wbDesc');
+    const wbSteps = document.getElementById('wbSteps');
+    const wbLabel = document.getElementById('wbLabel');
+    const wbCode = document.getElementById('wbCode');
+    const btnCopyWb = document.getElementById('btnCopyWb');
 
-    function showTab(key, btn, immediate) {
-      const data = tabData[key] || tabData.install;
-      tabBtns.forEach((b) => {
+    function showWbTab(key, btn, immediate) {
+      const d = wbData[key] || wbData.install;
+      springBtns.forEach((b) => {
         const on = b === btn;
         b.classList.toggle('active', on);
         b.setAttribute('aria-selected', String(on));
       });
-      targetPill(btn, immediate);
-      connTitle.textContent = data.title;
-      connDesc.textContent = data.desc;
-      connLabel.textContent = data.label;
-      connCode.textContent = data.code;
-      connSteps.innerHTML = data.steps.map((s) => `<li>${s}</li>`).join('');
+      moveTabPill(btn, immediate);
+      wbTitle.textContent = d.title;
+      wbDesc.textContent = d.desc;
+      wbLabel.textContent = d.label;
+      wbCode.textContent = d.code;
+      wbSteps.innerHTML = d.steps.map((s) => `<li>${s}</li>`).join('');
     }
-
-    tabBtns.forEach((btn) => btn.addEventListener('click', () => showTab(btn.dataset.tab, btn, false)));
-    btnCopyConn.addEventListener('click', async () => {
-      const orig = btnCopyConn.textContent;
+    springBtns.forEach((btn) => btn.addEventListener('click', () => showWbTab(btn.dataset.tab, btn, false)));
+    btnCopyWb.addEventListener('click', async () => {
+      const orig = btnCopyWb.textContent;
       try {
-        await navigator.clipboard.writeText(connCode.textContent.trim());
-        btnCopyConn.textContent = 'Copied';
+        await navigator.clipboard.writeText(wbCode.textContent.trim());
+        btnCopyWb.textContent = 'Copied';
       } catch {
-        btnCopyConn.textContent = 'Select text';
+        btnCopyWb.textContent = 'Select text';
       }
-      setTimeout(() => { btnCopyConn.textContent = orig; }, 1600);
+      setTimeout(() => { btnCopyWb.textContent = orig; }, 1600);
     });
-
-    showTab('install', tabBtns[0], true);
+    showWbTab('install', springBtns[0], true);
     window.addEventListener('resize', () => {
-      const cur = tabBtns.find((b) => b.classList.contains('active')) || tabBtns[0];
-      targetPill(cur, true);
+      const cur = springBtns.find((b) => b.classList.contains('active')) || springBtns[0];
+      moveTabPill(cur, true);
     }, { passive: true });
   </script>
 </body>
