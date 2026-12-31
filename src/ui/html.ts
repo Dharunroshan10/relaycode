@@ -821,6 +821,36 @@ export function getDashboardHtml(): string {
           <div class="notif-row">
             <div class="notif-head">
               <div class="notif-info">
+                <span class="notif-name">Phone Alerts</span>
+                <span class="notif-desc" id="descMobilePush">Instant mobile push · just enter your mobile number (no SID or API keys)</span>
+              </div>
+              <div class="row-actions">
+                <label class="switch"><input type="checkbox" id="notifMobileEnabled" /> On</label>
+                <button class="small" data-test-channel="mobile_push">Test</button>
+              </div>
+            </div>
+            <div class="notif-fields open" id="cfgMobilePush" style="padding-top:0.875rem;">
+              <div class="grid-2">
+                <div class="field">
+                  <label>Mobile Number</label>
+                  <input type="text" id="notifMobilePhone" placeholder="+91 98765 43210" autocomplete="tel" />
+                </div>
+                <div class="field">
+                  <label>Your Push Channel (auto-generated)</label>
+                  <div style="display:flex; gap:0.5rem; align-items:center;">
+                    <input type="text" id="mobilePushTopicPreview" readonly placeholder="Enter mobile number..." style="font-family:var(--mono); color:var(--secondary);" />
+                    <button type="button" class="small" id="btnCopyMobileTopic">Copy</button>
+                    <a id="mobilePushAppLink" href="https://ntfy.sh" target="_blank" rel="noopener noreferrer" style="font-size:0.75rem; color:var(--text); text-decoration:none; padding:0.375rem 0.625rem; border:1px solid var(--border); border-radius:var(--radius-sm); white-space:nowrap;">Open</a>
+                  </div>
+                </div>
+              </div>
+              <div class="hint" style="margin-top:0.5rem;">1. Enter your mobile number and click <strong>Save</strong>. 2. Install the free <strong>ntfy</strong> app (iOS / Android) and subscribe to your channel above.</div>
+            </div>
+          </div>
+
+          <div class="notif-row">
+            <div class="notif-head">
+              <div class="notif-info">
                 <span class="notif-name">Desktop</span>
                 <span class="notif-desc">Native OS toast notifications</span>
               </div>
@@ -830,6 +860,13 @@ export function getDashboardHtml(): string {
               </div>
             </div>
           </div>
+        </section>
+
+        <details class="section" id="advancedGateways">
+          <summary class="section-head" style="cursor:pointer; user-select:none;">
+            <span class="section-title">Advanced Gateways</span>
+            <span class="hint" style="margin:0;">Telegram, Discord, Twilio SMS, WhatsApp, Webhook</span>
+          </summary>
 
           <div class="notif-row">
             <div class="notif-head">
@@ -936,7 +973,7 @@ export function getDashboardHtml(): string {
               <div class="field"><label>Headers (JSON)</label><textarea id="notifWebhookHeaders" rows="2" placeholder='{"Authorization": "Bearer \${WEBHOOK_SECRET}"}'></textarea></div>
             </div>
           </div>
-        </section>
+        </details>
 
         <section class="section">
           <div class="section-head"><span class="section-title">Delivery Log</span></div>
@@ -1600,11 +1637,49 @@ export function getDashboardHtml(): string {
   }
   document.getElementById('notifWaProvider').addEventListener('change', toggleWaProviderFields);
 
+  async function updateMobilePushPreview(phone, explicitTopic) {
+    const previewEl = document.getElementById('mobilePushTopicPreview');
+    const linkEl = document.getElementById('mobilePushAppLink');
+    let topic = (explicitTopic || '').trim();
+    if (!topic) {
+      const digits = (phone || '').replace(/\D/g, '');
+      if (digits && window.crypto?.subtle) {
+        const bytes = new TextEncoder().encode('relaycode-mobile:' + digits);
+        const digest = await window.crypto.subtle.digest('SHA-256', bytes);
+        const hex = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+        topic = 'relaycode-' + hex;
+      }
+    }
+    previewEl.value = topic || '';
+    linkEl.href = topic ? 'https://ntfy.sh/' + encodeURIComponent(topic) : 'https://ntfy.sh';
+  }
+  document.getElementById('notifMobilePhone').addEventListener('input', (e) => {
+    void updateMobilePushPreview(e.target.value, '');
+  });
+  document.getElementById('btnCopyMobileTopic').addEventListener('click', async () => {
+    const val = document.getElementById('mobilePushTopicPreview').value.trim();
+    if (!val) { showToast('Enter a mobile number first', true); return; }
+    try {
+      await navigator.clipboard.writeText(val);
+      showToast('Copied channel: ' + val);
+    } catch {
+      showToast('Channel: ' + val);
+    }
+  });
+
   async function loadSettingsForm() {
     try {
       const data = await api('/api/settings');
       const cfg = data.config;
       const sec = data.secrets || {};
+
+      const mp = cfg.notifications?.mobilePush || {};
+      document.getElementById('notifMobileEnabled').checked = Boolean(mp.enabled);
+      document.getElementById('notifMobilePhone').value = mp.phoneNumber || '';
+      await updateMobilePushPreview(mp.phoneNumber || '', mp.topic || '');
+      document.getElementById('descMobilePush').textContent = mp.phoneNumber
+        ? 'Phone Alerts → ' + mp.phoneNumber + (mp.topic ? ' (' + mp.topic + ')' : '')
+        : 'Instant mobile push · just enter your mobile number (no SID or API keys)';
 
       document.getElementById('notifDesktop').checked = Boolean(cfg.notifications?.desktop);
       document.getElementById('notifTgEnabled').checked = Boolean(cfg.notifications?.telegram?.enabled);
@@ -1805,6 +1880,11 @@ export function getDashboardHtml(): string {
         body: JSON.stringify({
           notifications: {
             desktop: document.getElementById('notifDesktop').checked,
+            mobilePush: {
+              enabled: document.getElementById('notifMobileEnabled').checked,
+              phoneNumber: document.getElementById('notifMobilePhone').value.trim(),
+              serverUrl: 'https://ntfy.sh',
+            },
             telegram: {
               enabled: document.getElementById('notifTgEnabled').checked,
               botToken: document.getElementById('notifTgToken').value.trim() || '__KEEP__',

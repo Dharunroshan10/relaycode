@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeAgentName } from '../adapters/registry.js';
 import {
+  deriveMobilePushTopic,
   NotificationDispatcher,
   type DesktopSender,
   type DispatchChannelResult,
@@ -634,6 +635,33 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
             next.notifications.desktop = n.desktop;
           }
 
+          if (n.mobilePush && typeof n.mobilePush === 'object') {
+            const mp = n.mobilePush as Record<string, unknown>;
+            const enabled =
+              typeof mp.enabled === 'boolean'
+                ? mp.enabled
+                : Boolean(existing.notifications.mobilePush?.enabled);
+            const phoneNumber =
+              typeof mp.phoneNumber === 'string'
+                ? mp.phoneNumber.trim()
+                : (existing.notifications.mobilePush?.phoneNumber ?? '');
+            const rawTopic = typeof mp.topic === 'string' ? mp.topic.trim() : '';
+            const serverUrl =
+              typeof mp.serverUrl === 'string' && mp.serverUrl.trim()
+                ? mp.serverUrl.trim().replace(/\/+$/, '')
+                : (existing.notifications.mobilePush?.serverUrl ?? 'https://ntfy.sh');
+
+            const topic = deriveMobilePushTopic(phoneNumber, rawTopic);
+            if (topic) {
+              next.notifications.mobilePush = { enabled, phoneNumber, topic, serverUrl };
+            } else if (!enabled) {
+              delete next.notifications.mobilePush;
+            } else {
+              sendJson(res, 400, { error: 'Enter a mobile number to enable Phone Alerts.' });
+              return;
+            }
+          }
+
           if (n.telegram && typeof n.telegram === 'object') {
             const tg = n.telegram as Record<string, unknown>;
             const enabled = typeof tg.enabled === 'boolean' ? tg.enabled : Boolean(existing.notifications.telegram?.enabled);
@@ -955,7 +983,7 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
 
       if (method === 'POST' && pathname === '/api/notifications/test') {
         const body = await readJsonBody(req);
-        const validChannels = ['desktop', 'telegram', 'discord', 'webhook', 'sms', 'whatsapp'] as const;
+        const validChannels = ['desktop', 'mobile_push', 'telegram', 'discord', 'webhook', 'sms', 'whatsapp'] as const;
         const onlyChannel = validChannels.find((c) => c === body.channel);
         const cfg = loadGlobalConfig();
 

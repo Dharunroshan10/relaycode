@@ -131,6 +131,7 @@ export type ProjectRecord = z.infer<typeof ProjectRecordSchema>;
 
 export const NotificationChannelSchema = z.enum([
   'desktop',
+  'mobile_push',
   'telegram',
   'discord',
   'webhook',
@@ -190,8 +191,16 @@ export const WhatsappConfigSchema = z.object({
   accessToken: z.string().optional(),
 });
 
+export const MobilePushConfigSchema = z.object({
+  enabled: z.boolean().default(true),
+  phoneNumber: z.string().default(''),
+  topic: z.string().min(1),
+  serverUrl: z.string().default('https://ntfy.sh'),
+});
+
 export const NotificationsConfigSchema = z.object({
   desktop: z.boolean().default(true),
+  mobilePush: MobilePushConfigSchema.optional(),
   telegram: TelegramConfigSchema.optional(),
   discord: DiscordConfigSchema.optional(),
   webhook: WebhookConfigSchema.optional(),

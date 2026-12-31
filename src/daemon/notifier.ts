@@ -1,7 +1,25 @@
+import crypto from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { GlobalConfig, NotificationChannel } from '../types/checkpoint.js';
 import { redactTextSecrets } from '../storage/config.js';
+
+export function deriveMobilePushTopic(phoneNumber: string, explicitTopic?: string): string {
+  const custom = (explicitTopic ?? '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+  if (custom) {
+    return custom.slice(0, 64);
+  }
+  const digits = phoneNumber.replace(/\D/g, '');
+  if (!digits) {
+    return '';
+  }
+  const hash = crypto
+    .createHash('sha256')
+    .update(`relaycode-mobile:${digits}`)
+    .digest('hex')
+    .slice(0, 12);
+  return `relaycode-${hash}`;
+}
 
 const execFileAsync = promisify(execFile);
 
@@ -34,7 +52,7 @@ export interface NotificationPayload {
 }
 
 export interface DispatchChannelResult {
-  channel: 'desktop' | 'telegram' | 'discord' | 'webhook' | 'sms' | 'whatsapp';
+  channel: NotificationChannel;
   ok: boolean;
   error?: string;
 }
@@ -168,6 +186,11 @@ export class NotificationDispatcher {
     if ((!only || only === 'desktop') && (force || notif.desktop)) {
       tasks.push(this.sendDesktop(fullPayload));
     }
+    if ((!only || only === 'mobile_push') && notif.mobilePush && (force || notif.mobilePush.enabled)) {
+      tasks.push(this.sendMobilePush(notif.mobilePush, fullPayload));
+    } else if (only === 'mobile_push' && !notif.mobilePush) {
+      tasks.push(Promise.resolve({ channel: 'mobile_push', ok: false, error: 'Mobile Push not configured' }));
+    }
     if ((!only || only === 'telegram') && notif.telegram && (force || notif.telegram.enabled)) {
       tasks.push(this.sendTelegram(notif.telegram.botToken, notif.telegram.chatId, fullPayload));
     } else if (only === 'telegram' && !notif.telegram) {
@@ -216,6 +239,56 @@ export class NotificationDispatcher {
     }
 
     return results;
+  }
+
+  private async sendMobilePush(
+    mp: NonNullable<GlobalConfig['notifications']['mobilePush']>,
+    payload: NotificationPayload,
+  ): Promise<DispatchChannelResult> {
+    const topic = deriveMobilePushTopic(mp.phoneNumber, mp.topic);
+    if (!topic) {
+      return {
+        channel: 'mobile_push',
+        ok: false,
+        error: 'Enter a mobile number or push channel first',
+      };
+    }
+    const baseUrl = (mp.serverUrl || 'https://ntfy.sh').replace(/\/+$/, '');
+    const url = `${baseUrl}/${encodeURIComponent(topic)}`;
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), this.timeoutMs);
+    timer.unref?.();
+    try {
+      const priority =
+        payload.event.includes('failed') || payload.event.includes('abort') ? '4' : '3';
+      const res = await this.fetchImpl(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          Title: payload.title.slice(0, 120),
+          Priority: priority,
+          Tags: 'bell,computer',
+        },
+        body: this.formatPlainText(payload),
+        signal: controller.signal,
+      });
+      if (!res.ok) {
+        return {
+          channel: 'mobile_push',
+          ok: false,
+          error: `HTTP ${res.status} ${res.statusText}`.trim(),
+        };
+      }
+      return { channel: 'mobile_push', ok: true };
+    } catch (err) {
+      return {
+        channel: 'mobile_push',
+        ok: false,
+        error: redactTextSecrets(err instanceof Error ? err.message : String(err), this.config),
+      };
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   private async sendDesktop(payload: NotificationPayload): Promise<DispatchChannelResult> {

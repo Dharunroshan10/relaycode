@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getDefaultGlobalConfig } from '../src/storage/config.js';
-import { NotificationDispatcher, type FetchLike } from '../src/daemon/notifier.js';
+import { deriveMobilePushTopic, NotificationDispatcher, type FetchLike } from '../src/daemon/notifier.js';
 
 describe('NotificationDispatcher', () => {
   it('dispatches to desktop, telegram, discord, and webhook and isolates failures', async () => {
@@ -126,5 +126,43 @@ describe('NotificationDispatcher', () => {
     expect(metaRequests[0]?.url).toBe('https://graph.facebook.com/v21.0/99887766/messages');
     expect(metaRequests[0]?.headers.Authorization).toBe('Bearer EAAG_META_SECRET');
     expect((metaRequests[0]?.body as { to: string }).to).toBe('919876543210');
+  });
+
+  it('derives deterministic privacy-safe mobile push topic and dispatches via ntfy without SIDs', async () => {
+    const topic1 = deriveMobilePushTopic('+91 98765 43210');
+    const topic2 = deriveMobilePushTopic('919876543210');
+    expect(topic1).toMatch(/^relaycode-[a-f0-9]{12}$/);
+    expect(topic1).toBe(topic2);
+
+    const config = getDefaultGlobalConfig();
+    config.notifications = {
+      desktop: false,
+      mobilePush: {
+        enabled: true,
+        phoneNumber: '+91 98765 43210',
+        topic: topic1,
+        serverUrl: 'https://ntfy.sh',
+      },
+    };
+
+    const requests: Array<{ url: string; headers: Record<string, string>; body: string }> = [];
+    const dispatcher = new NotificationDispatcher(config, {
+      fetchImpl: async (url, init) => {
+        requests.push({ url, headers: init.headers, body: init.body });
+        return { ok: true, status: 200, statusText: 'OK' };
+      },
+    });
+
+    const results = await dispatcher.dispatch({
+      event: 'job_completed',
+      title: 'Quota Refilled',
+      message: 'Resumed work cleanly.',
+    });
+
+    expect(results).toEqual([{ channel: 'mobile_push', ok: true }]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.url).toBe(`https://ntfy.sh/${topic1}`);
+    expect(requests[0]?.headers.Title).toBe('Quota Refilled');
+    expect(requests[0]?.body).toContain('Resumed work cleanly.');
   });
 });
