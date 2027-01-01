@@ -381,6 +381,20 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
         return;
       }
 
+      if (method === 'GET' && (pathname === '/favicon.svg' || pathname === '/favicon.ico')) {
+        const svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">' +
+          '<rect width="100" height="100" rx="22" fill="#09090b"/>' +
+          '<path fill="#FFFFFF" d="M22 22H72.5L82 31.5V78H67.5V56.5L72.5 51.5V39.5L32 80L20 68L60.5 27.5H47.5L42.5 32.5H22V22Z"/>' +
+          '</svg>';
+        res.writeHead(200, {
+          'Content-Type': 'image/svg+xml; charset=utf-8',
+          ...SECURITY_HEADERS,
+        });
+        res.end(svg);
+        return;
+      }
+
       if (method === 'GET' && pathname === '/api/overview') {
         const selectedProject = parsedUrl.searchParams.get('project')?.trim() || repoPath;
         const cfg = loadGlobalConfig();

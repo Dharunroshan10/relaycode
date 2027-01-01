@@ -4,31 +4,39 @@ export function getDashboardHtml(): string {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="dark" />
 <title>RelayCode Control Center</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 <style>
   :root {
-    --bg: #000000;
-    --surface: rgba(14, 14, 16, 0.9);
-    --surface-solid: #0e0e10;
-    --surface-raised: rgba(24, 24, 27, 0.85);
-    --chrome: rgba(0, 0, 0, 0.72);
-    --sheet-bg: rgba(15, 15, 18, 0.82);
-    --border: rgba(255, 255, 255, 0.085);
-    --border-strong: rgba(255, 255, 255, 0.16);
-    --specular: rgba(255, 255, 255, 0.05);
-    --text: #fafafa;
-    --secondary: #a1a1aa;
-    --muted: #71717a;
-    --dim: #52525b;
-    --green: #30d158;
-    --amber: #ffd60a;
-    --red: #ff453a;
-    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --sans: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+    --bg: #09090b;
+    --surface: #111114;
+    --surface-hover: #17171c;
+    --surface-elevated: #1c1c22;
+    --recessed: #050507;
+    --border: #222228;
+    --border-strong: #32323b;
+    --border-focus: #ffffff;
+    --text: #ffffff;
+    --text-secondary: #d4d4d8;
+    --muted: #a1a1aa;
+    --subtle: #71717a;
+    --accent: #22c55e;
+    --accent-text: #4ade80;
+    --accent-surface: rgba(34, 197, 94, 0.12);
+    --accent-border: rgba(34, 197, 94, 0.34);
+    --danger-text: #ffffff;
+    --danger-border: rgba(255, 255, 255, 0.36);
+    --danger-surface: #1c1c22;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 14px;
+    --mono: "JetBrains Mono", "Cascadia Code", "SF Mono", SFMono-Regular, Menlo, Consolas, ui-monospace, monospace;
+    --sans: "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   }
 
-  * { box-sizing: border-box; }
-  html { font: 100%/1.5 var(--sans); }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { font: 100%/1.5 var(--sans); background: var(--bg); color: var(--text); }
   html, body { height: 100%; }
   body {
     margin: 0;
@@ -40,21 +48,37 @@ export function getDashboardHtml(): string {
     overflow-x: hidden;
   }
 
-  .app-shell {
-    display: flex;
-    min-height: 100vh;
-    background: var(--bg);
-    transform-origin: center top;
-    will-change: transform, opacity;
+  :focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
   }
 
-  /* Left Menu Sidebar */
-  aside.sidebar {
-    width: 13.75rem;
-    flex-shrink: 0;
+  code {
+    font-family: var(--mono);
+    font-size: 0.82em;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.12em 0.42em;
+    border-radius: 5px;
+  }
+
+  .app-shell {
+    display: flex;
+    min-height: 100dvh;
     background: var(--bg);
+    transform-origin: center top;
+  }
+
+  /* =========================================================================
+     SIDEBAR NAVIGATION RAIL
+     ========================================================================= */
+  aside.sidebar {
+    width: 15.5rem;
+    flex-shrink: 0;
+    background: var(--recessed);
     border-right: 1px solid var(--border);
-    padding: 1.25rem 0.75rem;
+    padding: 1.125rem 0.875rem;
     display: flex;
     flex-direction: column;
     position: sticky;
@@ -62,48 +86,72 @@ export function getDashboardHtml(): string {
     height: 100vh;
     z-index: 20;
   }
+
   .brand {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.25rem 0.625rem 1.375rem;
+    gap: 0.5rem;
+    padding: 0.25rem 0.375rem 1rem;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 0.875rem;
+  }
+  .brand-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .brand-mark {
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 8px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
   }
   .brand-name {
     font-size: 0.9375rem;
     font-weight: 600;
     letter-spacing: -0.02em;
     color: var(--text);
+    line-height: 1.1;
   }
-  .dot {
-    width: 0.4375rem;
-    height: 0.4375rem;
+  .brand-ver {
+    font-family: var(--mono);
+    font-size: 0.65rem;
+    color: var(--muted);
+    margin-top: 0.125rem;
+  }
+
+  .status-dot {
+    width: 0.45rem;
+    height: 0.45rem;
     border-radius: 50%;
     display: inline-block;
-    background: var(--dim);
+    background: var(--subtle);
     flex-shrink: 0;
-    transition: background 180ms ease;
   }
-  .dot.green { background: var(--green); }
-  .dot.amber { background: var(--amber); }
-  .dot.red { background: var(--red); }
+  .status-dot.live { background: var(--accent); }
+  .status-dot.warn { background: var(--text); }
+  .status-dot.err { background: #ffffff; }
 
   nav.menu {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 0.125rem;
+    gap: 0.25rem;
   }
-  /* Spring-driven active menu indicator pill */
   .nav-pill {
     position: absolute;
     left: 0;
     right: 0;
     top: 0;
-    height: 2.125rem;
-    border-radius: 0.5rem;
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    box-shadow: inset 0 1px 0 var(--specular);
+    height: 2.375rem;
+    border-radius: 8px;
+    background: var(--surface-elevated);
+    border: 1px solid var(--border-strong);
     pointer-events: none;
     opacity: 0;
     will-change: transform, opacity;
@@ -112,94 +160,123 @@ export function getDashboardHtml(): string {
     position: relative;
     z-index: 1;
     width: 100%;
+    min-height: 2.375rem;
     background: transparent;
     border: 1px solid transparent;
     color: var(--muted);
     font-family: var(--sans);
     font-size: 0.8125rem;
     font-weight: 500;
-    padding: 0.4375rem 0.625rem;
-    border-radius: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 8px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: space-between;
     text-align: left;
-    transition: color 120ms ease, transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: color 140ms ease, transform 90ms ease;
+    touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
   }
   .menu-btn:hover { color: var(--text); }
-  .menu-btn:active { transform: scale(0.975); }
-  .menu-btn.active { color: var(--text); }
+  .menu-btn:active { transform: scale(0.98); }
+  .menu-btn.active { color: var(--text); font-weight: 600; }
+  .menu-btn-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.625rem;
+  }
+  .menu-btn svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    flex-shrink: 0;
+    opacity: 0.78;
+  }
+  .menu-btn.active svg { opacity: 1; }
   .menu-count {
     font-family: var(--mono);
     font-size: 0.6875rem;
-    letter-spacing: 0.02em;
+    padding: 0.08rem 0.42rem;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
     color: var(--muted);
+    font-variant-numeric: tabular-nums;
   }
-  .menu-btn.active .menu-count { color: var(--secondary); }
+  .menu-btn.active .menu-count {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
 
   .sidebar-footer {
     margin-top: auto;
-    padding-top: 1rem;
-    border-top: 1px solid var(--border);
+    padding: 0.875rem;
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    border: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 0.55rem;
   }
   .daemon-meta {
     font-family: var(--mono);
     font-size: 0.6875rem;
-    color: var(--muted);
-    padding: 0 0.25rem;
+    color: var(--text-secondary);
     display: flex;
     align-items: center;
-    gap: 0.4375rem;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+  .daemon-meta-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
   }
 
-  /* Main content with translucent sticky scroll-edge bar */
+  /* =========================================================================
+     MAIN SHELL & TOP BAR
+     ========================================================================= */
   main.content {
     flex: 1;
     min-width: 0;
     padding-bottom: 4rem;
+    background: var(--bg);
   }
   .sticky-bar {
     position: sticky;
     top: 0;
     z-index: 15;
-    background: var(--chrome);
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    padding: 1.5rem 2.25rem 1rem;
+    background: var(--bg);
+    border-bottom: 1px solid var(--border);
+    padding: 1rem 2rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
-    border-bottom: 1px solid transparent;
-    transition: border-color 180ms ease, box-shadow 180ms ease;
   }
   .sticky-bar.scrolled {
-    border-bottom-color: var(--border);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+    background: var(--recessed);
+    border-bottom-color: var(--border-strong);
   }
   .page-title {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.375rem;
     font-weight: 600;
-    line-height: 1.12;
+    line-height: 1.15;
     letter-spacing: -0.025em;
-    font-optical-sizing: auto;
+    color: var(--text);
   }
   .page-sub {
     margin: 0.25rem 0 0;
     font-size: 0.75rem;
     color: var(--muted);
     font-family: var(--mono);
-    letter-spacing: 0;
+    overflow-wrap: anywhere;
   }
   .pane-wrap {
-    padding: 0.75rem 2.25rem 0;
-    max-width: 62rem;
+    padding: 1.5rem 2rem 0;
+    max-width: 72rem;
   }
   .pane { display: none; }
   .pane.active {
@@ -211,108 +288,151 @@ export function getDashboardHtml(): string {
     to { opacity: 1; transform: translateY(0); }
   }
 
-  /* Tactile Buttons — respond on pointerdown */
-  button {
+  /* =========================================================================
+     TACTILE SOLID BUTTONS (DARK & WHITE HIGH-CONTRAST)
+     ========================================================================= */
+  button, .btn-link {
     font-family: var(--sans);
-    font-size: 0.78125rem;
+    font-size: 0.8125rem;
     font-weight: 500;
     border: 1px solid var(--border-strong);
-    background: rgba(255, 255, 255, 0.04);
+    background: var(--surface-elevated);
     color: var(--text);
-    padding: 0.4375rem 0.75rem;
-    border-radius: 0.5rem;
+    min-height: 2.125rem;
+    padding: 0.4375rem 0.875rem;
+    border-radius: 8px;
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: inset 0 1px 0 var(--specular);
-    transition: background 110ms ease, border-color 110ms ease, transform 90ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 110ms ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.42rem;
+    text-decoration: none;
+    touch-action: manipulation;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease, transform 90ms ease;
     -webkit-tap-highlight-color: transparent;
   }
-  button:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.09);
-    border-color: rgba(255, 255, 255, 0.24);
+  button:hover:not(:disabled), .btn-link:hover {
+    background: #27272f;
+    border-color: #52525e;
   }
-  button:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button:active:not(:disabled), .btn-link:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+
   button.primary {
-    background: #fafafa;
-    border-color: #fafafa;
-    color: #000000;
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
     font-weight: 600;
-    box-shadow: none;
   }
   button.primary:hover:not(:disabled) {
     background: #e4e4e7;
     border-color: #e4e4e7;
-    color: #000000;
+    color: #09090b;
   }
   button.ghost {
     border-color: transparent;
     background: transparent;
-    box-shadow: none;
-    color: var(--secondary);
+    color: var(--muted);
   }
   button.ghost:hover:not(:disabled) {
     color: var(--text);
-    background: rgba(255, 255, 255, 0.06);
-    border-color: transparent;
+    background: var(--surface-elevated);
+    border-color: var(--border);
   }
   button.danger-text {
+    background: transparent;
     border-color: var(--border);
-    color: #fca5a5;
-  }
-  button.danger-text:hover:not(:disabled) {
-    border-color: rgba(255, 69, 58, 0.5);
-    background: rgba(255, 69, 58, 0.12);
-  }
-  button.small { padding: 0.3125rem 0.625rem; font-size: 0.71875rem; }
-  button.full { width: 100%; justify-content: center; }
-  .row-actions { display: flex; gap: 0.375rem; align-items: center; flex-wrap: wrap; }
-
-  /* Summary strip */
-  .summary-strip {
-    display: flex;
-    align-items: center;
-    gap: 1.75rem;
-    flex-wrap: wrap;
-    padding: 0.875rem 1.125rem;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    border-radius: 0.625rem;
-    box-shadow: inset 0 1px 0 var(--specular);
-    margin-bottom: 1.25rem;
-  }
-  .stat { display: flex; align-items: baseline; gap: 0.5rem; }
-  .stat-num {
-    font-size: 1rem;
-    font-weight: 600;
-    font-family: var(--mono);
-    letter-spacing: -0.02em;
-  }
-  .stat-lbl {
-    font-size: 0.75rem;
     color: var(--muted);
   }
-  .link-btn {
-    background: none;
-    border: none;
-    box-shadow: none;
-    padding: 0;
+  button.danger-text:hover:not(:disabled) {
     color: var(--text);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    font-size: 0.75rem;
-    margin-left: auto;
+    border-color: var(--border-strong);
+    background: var(--surface-elevated);
   }
-  .link-btn:hover { background: none; color: var(--secondary); }
+  button.small, .btn-link.small {
+    min-height: 1.875rem;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.75rem;
+    border-radius: 6px;
+  }
+  button.full { width: 100%; }
+  .row-actions { display: flex; gap: 0.45rem; align-items: center; flex-wrap: wrap; }
 
-  /* Sections */
+  /* =========================================================================
+     KPI METRIC CARDS (4-COLUMN MONOCHROME ARCHITECTURAL GRID)
+     ========================================================================= */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.875rem;
+    margin-bottom: 1.25rem;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1rem 1.125rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.625rem;
+    transition: border-color 150ms ease, background 150ms ease;
+  }
+  .kpi-card:hover {
+    border-color: var(--border-strong);
+    background: var(--surface-hover);
+  }
+  .kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+  .kpi-top svg { width: 0.95rem; height: 0.95rem; color: var(--muted); }
+  .kpi-value-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .kpi-num {
+    font-family: var(--mono);
+    font-size: 1.625rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .kpi-sub {
+    font-size: 0.71875rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .link-btn {
+    background: #ffffff;
+    color: #09090b;
+    border-color: #ffffff;
+    font-weight: 600;
+    font-size: 0.71875rem;
+    min-height: 1.625rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 6px;
+  }
+  .link-btn:hover { background: #e4e4e7; border-color: #e4e4e7; color: #09090b; }
+
+  /* =========================================================================
+     CARDS, HEADERS, FILTER CHIPS & TABLES
+     ========================================================================= */
   .section {
     border: 1px solid var(--border);
     background: var(--surface);
-    border-radius: 0.625rem;
-    box-shadow: inset 0 1px 0 var(--specular);
+    border-radius: var(--radius-md);
     margin-bottom: 1.25rem;
     overflow: hidden;
   }
@@ -320,121 +440,242 @@ export function getDashboardHtml(): string {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.75rem 1rem;
+    padding: 0.875rem 1.125rem;
     border-bottom: 1px solid var(--border);
-    gap: 0.625rem;
+    gap: 0.75rem;
+    flex-wrap: wrap;
   }
   .section-title {
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     font-weight: 600;
-    letter-spacing: -0.005em;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
   }
-  .section-body { padding: 0.875rem 1rem; }
+  .section-body { padding: 1rem 1.125rem; }
   .section-body.flush { padding: 0; }
+
+  .filter-bar {
+    display: inline-flex;
+    align-items: center;
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.1875rem;
+    gap: 0.1875rem;
+    flex-wrap: wrap;
+  }
+  .filter-chip {
+    min-height: 1.625rem;
+    padding: 0.1875rem 0.625rem;
+    font-size: 0.71875rem;
+    font-weight: 500;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    border-radius: 6px;
+  }
+  .filter-chip:hover { color: var(--text); background: transparent; border-color: transparent; }
+  .filter-chip.active {
+    background: #ffffff;
+    color: #09090b;
+    border-color: #ffffff;
+    font-weight: 600;
+  }
 
   .table-wrap { overflow-x: auto; }
   table {
     width: 100%;
     border-collapse: collapse;
     font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
   }
   th, td {
     text-align: left;
-    padding: 0.6875rem 1rem;
+    padding: 0.75rem 1.125rem;
     border-bottom: 1px solid var(--border);
-    vertical-align: top;
+    vertical-align: middle;
   }
   th {
     font-size: 0.6875rem;
-    font-weight: 500;
+    font-weight: 600;
     color: var(--muted);
     text-transform: uppercase;
-    letter-spacing: 0.045em;
+    letter-spacing: 0.05em;
+    background: var(--recessed);
   }
   tr:last-child td { border-bottom: none; }
   tr.selectable {
     cursor: pointer;
-    transition: background 110ms ease;
+    transition: background 120ms ease;
   }
-  tr.selectable:hover td { background: rgba(255, 255, 255, 0.035); }
-  tr.selectable:active td { background: rgba(255, 255, 255, 0.06); }
-  tr.selected td { background: rgba(255, 255, 255, 0.065); }
+  tr.selectable:hover td { background: var(--surface-hover); }
+  tr.selected td { background: var(--surface-elevated); }
 
-  .status-inline {
+  .badge {
     display: inline-flex;
     align-items: center;
-    gap: 0.4375rem;
+    gap: 0.4rem;
     font-family: var(--mono);
     font-size: 0.71875rem;
-    color: var(--text);
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--border-strong);
+    background: var(--recessed);
+    color: var(--text-secondary);
     white-space: nowrap;
   }
+  .badge.live {
+    border-color: var(--accent-border);
+    background: var(--accent-surface);
+    color: var(--accent-text);
+  }
+  .badge.attention {
+    border-color: #ffffff;
+    background: #ffffff;
+    color: #09090b;
+    font-weight: 600;
+  }
+  .badge.err {
+    border-color: var(--danger-border);
+    background: var(--danger-surface);
+    color: var(--danger-text);
+  }
+  .runner-stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    align-items: center;
+  }
+
   .mono { font-family: var(--mono); font-size: 0.75rem; }
   .muted { color: var(--muted); }
   .path {
     font-family: var(--mono);
-    font-size: 0.6875rem;
+    font-size: 0.71875rem;
     color: var(--muted);
-    word-break: break-all;
-    margin-top: 0.125rem;
+    overflow-wrap: anywhere;
+    margin-top: 0.15rem;
   }
   .empty {
-    padding: 1.75rem 1rem;
+    padding: 2rem 1.25rem;
     color: var(--muted);
     font-size: 0.8125rem;
     text-align: center;
   }
 
-  /* App rows */
-  .app-row {
-    border-bottom: 1px solid var(--border);
-    padding: 1rem;
+  /* =========================================================================
+     APPS GRID CARDS (ANTIGRAVITY / CLAUDE CODE / OPENAI CODEX)
+     ========================================================================= */
+  .apps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(19rem, 1fr));
+    gap: 1rem;
   }
-  .app-row:last-child { border-bottom: none; }
-  .app-row-top {
+  .app-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 1.125rem;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.875rem;
+    transition: border-color 150ms ease, background 150ms ease;
+  }
+  .app-card:hover { border-color: var(--border-strong); background: var(--surface-hover); }
+  .app-card-head {
+    display: flex;
+    align-items: flex-start;
     justify-content: space-between;
     gap: 0.75rem;
-    flex-wrap: wrap;
   }
-  .app-title {
-    font-size: 0.875rem;
-    font-weight: 600;
-    letter-spacing: -0.01em;
+  .app-identity {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    gap: 0.75rem;
   }
-  .app-meta {
-    margin-top: 0.25rem;
-    font-size: 0.75rem;
-    color: var(--secondary);
+  .app-icon-box {
+    width: 2.375rem;
+    height: 2.375rem;
+    border-radius: 9px;
+    background: var(--recessed);
+    border: 1px solid var(--border-strong);
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--text);
+  }
+  .app-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text);
+  }
+  .app-mode {
     font-family: var(--mono);
+    font-size: 0.6875rem;
+    color: var(--muted);
+    margin-top: 0.125rem;
   }
-  details.cfg-details { margin-top: 0.625rem; }
+  .app-account-box {
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.625rem 0.75rem;
+    min-height: 3.125rem;
+    display: flex;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 0.71875rem;
+    color: var(--text-secondary);
+    overflow-wrap: anywhere;
+  }
+  .app-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+  .check-pill {
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    padding: 0.15rem 0.45rem;
+    border-radius: 5px;
+    border: 1px solid var(--border);
+    background: var(--recessed);
+    color: var(--muted);
+  }
+  .check-pill.ok {
+    border-color: var(--accent-border);
+    color: var(--accent-text);
+  }
   details.cfg-details summary {
     cursor: pointer;
-    font-size: 0.71875rem;
+    font-size: 0.75rem;
     color: var(--muted);
     user-select: none;
   }
   details.cfg-details summary:hover { color: var(--text); }
   .cfg-files {
-    margin-top: 0.5rem;
+    margin-top: 0.55rem;
     display: grid;
-    gap: 0.375rem;
+    gap: 0.45rem;
     padding-left: 0.75rem;
-    border-left: 1px solid var(--border);
+    border-left: 1px solid var(--border-strong);
   }
   .cfg-file {
     font-size: 0.71875rem;
     display: flex;
     justify-content: space-between;
+    align-items: flex-start;
     gap: 0.625rem;
   }
 
-  /* Alert rows */
+  /* =========================================================================
+     ALERTS & TELEGRAM 4-STEP SETUP
+     ========================================================================= */
   .notif-row { border-bottom: 1px solid var(--border); }
   .notif-row:last-child { border-bottom: none; }
   .notif-head {
@@ -442,92 +683,142 @@ export function getDashboardHtml(): string {
     align-items: center;
     justify-content: space-between;
     gap: 0.75rem;
-    padding: 0.8125rem 1rem;
+    padding: 0.9375rem 1.125rem;
     flex-wrap: wrap;
   }
-  .notif-info { display: flex; flex-direction: column; gap: 0.125rem; }
-  .notif-name { font-size: 0.84375rem; font-weight: 600; }
-  .notif-desc { font-size: 0.71875rem; color: var(--muted); }
+  .notif-info { display: flex; flex-direction: column; gap: 0.15rem; }
+  .notif-name {
+    font-size: 0.875rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .notif-desc { font-size: 0.75rem; color: var(--muted); }
   .notif-fields {
     display: none;
-    padding: 0 1rem 1rem;
-    background: rgba(255, 255, 255, 0.02);
+    padding: 0 1.125rem 1.125rem;
+    background: var(--recessed);
     border-top: 1px solid var(--border);
   }
-  .notif-fields.open { display: block; padding-top: 0.875rem; }
+  .notif-fields.open { display: block; padding-top: 1rem; }
 
-  /* Forms */
+  .tg-steps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.625rem;
+    margin-top: 0.875rem;
+  }
+  .tg-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.65rem 0.75rem;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    line-height: 1.45;
+  }
+  .tg-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 50%;
+    background: #ffffff;
+    color: #09090b;
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    margin-bottom: 0.35rem;
+  }
+
+  /* =========================================================================
+     FORMS & INPUT CONTROLS
+     ========================================================================= */
   .grid-2 {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    gap: 0.875rem;
   }
   .field { margin-bottom: 0.75rem; }
   .field:last-child { margin-bottom: 0; }
   .field label {
     display: block;
-    font-size: 0.71875rem;
-    color: var(--secondary);
-    margin-bottom: 0.3125rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--text-secondary);
+    margin-bottom: 0.35rem;
   }
   .hint {
-    font-size: 0.6875rem;
+    font-size: 0.71875rem;
     color: var(--muted);
-    margin-top: 0.25rem;
+    margin-top: 0.3rem;
   }
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .input-wrap input { flex: 1; }
   input[type="text"],
   input[type="password"],
   input[type="number"],
   select,
   textarea {
     width: 100%;
-    background: #000000;
+    min-height: 2.25rem;
+    background: var(--bg);
     border: 1px solid var(--border-strong);
-    border-radius: 0.5rem;
+    border-radius: 8px;
     color: var(--text);
-    padding: 0.4375rem 0.625rem;
+    padding: 0.45rem 0.7rem;
     font-family: var(--mono);
     font-size: 0.75rem;
-    transition: border-color 120ms ease;
+    transition: border-color 140ms ease;
   }
+  textarea { min-height: 3.5rem; }
   input:focus, select:focus, textarea:focus {
     outline: none;
-    border-color: rgba(255, 255, 255, 0.45);
+    border-color: #ffffff;
   }
   .switch {
     display: inline-flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.42rem;
     cursor: pointer;
-    font-size: 0.75rem;
-    color: var(--secondary);
+    font-size: 0.78125rem;
+    color: var(--text-secondary);
     user-select: none;
+    min-height: 2rem;
   }
   .switch input {
-    accent-color: #fafafa;
-    width: 0.875rem;
-    height: 0.875rem;
+    accent-color: #ffffff;
+    width: 0.95rem;
+    height: 0.95rem;
     cursor: pointer;
   }
   .toggle-line {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.625rem 0;
+    gap: 1rem;
+    padding: 0.75rem 0;
     border-bottom: 1px solid var(--border);
   }
   .toggle-line:last-child { border-bottom: none; }
 
   .log-box {
-    background: #000000;
+    background: var(--recessed);
     border: 1px solid var(--border);
-    border-radius: 0.5rem;
-    padding: 0.75rem;
+    border-radius: 8px;
+    padding: 0.875rem;
     font-family: var(--mono);
-    font-size: 0.71875rem;
+    font-size: 0.75rem;
     line-height: 1.55;
-    color: #d4d4d8;
-    max-height: 17.5rem;
+    color: var(--text-secondary);
+    max-height: 18rem;
     overflow: auto;
     white-space: pre-wrap;
     word-break: break-word;
@@ -536,28 +827,30 @@ export function getDashboardHtml(): string {
   .steps {
     list-style: none;
     padding: 0;
-    margin: 0.5rem 0 0;
-    font-size: 0.75rem;
-    color: #d4d4d8;
+    margin: 0.625rem 0 0;
+    font-size: 0.78125rem;
+    color: var(--text-secondary);
   }
-  .steps li { padding: 0.125rem 0; display: flex; gap: 0.4375rem; }
+  .steps li { padding: 0.2rem 0; display: flex; gap: 0.5rem; align-items: baseline; }
 
-  .kv-list { display: grid; gap: 0.5rem; }
+  .kv-list { display: grid; gap: 0.55rem; }
   .kv-item {
     display: flex;
     justify-content: space-between;
     gap: 0.75rem;
-    font-size: 0.75rem;
-    padding-bottom: 0.5rem;
+    font-size: 0.78125rem;
+    padding-bottom: 0.55rem;
     border-bottom: 1px solid var(--border);
   }
   .kv-item:last-child { border-bottom: none; padding-bottom: 0; }
 
-  /* Frosted Slide-Over Inspector Sheet (spring-driven & draggable) */
+  /* =========================================================================
+     SLIDE-OVER JOB INSPECTOR DRAWER (SOLID DARK SURFACE, ZERO BLUR/GRADIENT)
+     ========================================================================= */
   .sheet-scrim {
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: rgba(0, 0, 0, 0.74);
     z-index: 40;
     opacity: 0;
     pointer-events: none;
@@ -569,13 +862,11 @@ export function getDashboardHtml(): string {
     top: 0.75rem;
     right: 0.75rem;
     bottom: 0.75rem;
-    width: min(32rem, calc(100vw - 1.5rem));
-    background: var(--sheet-bg);
-    backdrop-filter: blur(28px) saturate(170%);
-    -webkit-backdrop-filter: blur(28px) saturate(170%);
+    width: min(34rem, calc(100vw - 1.5rem));
+    background: var(--surface);
     border: 1px solid var(--border-strong);
-    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.85), inset 1px 1px 0 rgba(255, 255, 255, 0.08);
-    border-radius: 0.875rem;
+    box-shadow: -20px 0 60px rgba(0, 0, 0, 0.85);
+    border-radius: var(--radius-lg);
     z-index: 50;
     display: flex;
     flex-direction: column;
@@ -588,7 +879,8 @@ export function getDashboardHtml(): string {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.875rem 1.125rem;
+    padding: 0.95rem 1.25rem;
+    background: var(--recessed);
     border-bottom: 1px solid var(--border);
     cursor: grab;
     user-select: none;
@@ -597,59 +889,66 @@ export function getDashboardHtml(): string {
   .sheet-body {
     flex: 1;
     overflow: auto;
-    padding: 1rem 1.125rem;
+    padding: 1.125rem 1.25rem;
     display: flex;
     flex-direction: column;
     gap: 1rem;
   }
 
-  /* Frosted Toast Pill */
+  /* =========================================================================
+     TOAST NOTIFICATION PILL
+     ========================================================================= */
   .toast {
     position: fixed;
     right: 1.25rem;
     bottom: 1.25rem;
-    background: rgba(20, 20, 23, 0.86);
-    backdrop-filter: blur(20px) saturate(160%);
-    -webkit-backdrop-filter: blur(20px) saturate(160%);
-    border: 1px solid var(--border-strong);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7), inset 0 1px 0 var(--specular);
-    color: var(--text);
-    padding: 0.625rem 0.875rem;
-    border-radius: 0.625rem;
-    font-size: 0.78125rem;
+    background: #ffffff;
+    color: #09090b;
+    font-weight: 600;
+    border: 1px solid #ffffff;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72);
+    padding: 0.65rem 1rem;
+    border-radius: 9px;
+    font-size: 0.8125rem;
     opacity: 0;
     transform: translate3d(0, 10px, 0) scale(0.97);
-    transition: opacity 160ms ease, transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: opacity 150ms ease, transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
     pointer-events: none;
     z-index: 100;
     max-width: 24rem;
   }
   .toast.show { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-  .toast.error { border-color: rgba(255, 69, 58, 0.6); color: #fca5a5; }
+  .toast.error {
+    background: var(--surface-elevated);
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
 
-  /* Reduced motion, transparency & high-contrast accessibility */
+  /* =========================================================================
+     ACCESSIBILITY: REDUCED MOTION & HIGH CONTRAST
+     ========================================================================= */
   @media (prefers-reduced-motion: reduce) {
     .pane.active { animation: none; }
-    .menu-btn, button, .toast, .app-shell, .sheet {
+    .menu-btn, button, .toast, .app-shell, .sheet, .kpi-card, .app-card {
       transition: opacity 160ms ease !important;
     }
     .menu-btn:active, button:active:not(:disabled) { transform: none; }
   }
-  @media (prefers-reduced-transparency: reduce) {
-    .sticky-bar, .sheet, .toast {
-      background: #0c0c0e;
-      backdrop-filter: none;
-      -webkit-backdrop-filter: none;
-    }
-  }
   @media (prefers-contrast: more) {
     :root {
-      --border: rgba(255, 255, 255, 0.26);
-      --border-strong: rgba(255, 255, 255, 0.45);
-      --muted: #a1a1aa;
+      --border: #52525b;
+      --border-strong: #a1a1aa;
+      --muted: #d4d4d8;
     }
   }
 
+  /* =========================================================================
+     RESPONSIVE BREAKPOINTS
+     ========================================================================= */
+  @media (max-width: 1020px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tg-steps-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
   @media (max-width: 780px) {
     .app-shell { flex-direction: column; }
     aside.sidebar {
@@ -659,29 +958,39 @@ export function getDashboardHtml(): string {
       top: 0;
       border-right: none;
       border-bottom: 1px solid var(--border);
-      background: var(--chrome);
-      backdrop-filter: blur(20px) saturate(160%);
-      -webkit-backdrop-filter: blur(20px) saturate(160%);
+      background: var(--recessed);
       padding: 0.75rem 1rem;
     }
-    .brand { padding: 0 0 0.625rem; }
+    .brand { padding: 0 0 0.625rem; margin-bottom: 0.5rem; }
     nav.menu {
       flex-direction: row;
       overflow-x: auto;
-      gap: 0.25rem;
+      gap: 0.35rem;
+      padding-bottom: 0.25rem;
     }
     .nav-pill { display: none; }
-    .menu-btn { width: auto; gap: 0.5rem; padding: 0.375rem 0.625rem; }
-    .menu-btn.active { background: rgba(255, 255, 255, 0.1); border-color: var(--border); }
+    .menu-btn { width: auto; min-height: 2.75rem; gap: 0.45rem; padding: 0.45rem 0.75rem; }
+    .menu-btn.active { background: var(--surface-elevated); border-color: var(--border-strong); }
     .sidebar-footer {
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: center;
-      margin-top: 0.625rem;
-      padding-top: 0.625rem;
+      margin-top: 0.5rem;
+      padding: 0.65rem 0.75rem;
     }
-    .sidebar-footer button.full { width: auto; }
-    .sticky-bar { position: static; padding: 1rem 1rem 0.5rem; }
-    .pane-wrap { padding: 0.5rem 1rem 0; }
+    .sidebar-footer button.full { width: auto; flex: 1; }
+    .sticky-bar { position: static; padding: 1rem 1rem 0.75rem; flex-direction: column; align-items: flex-start; }
+    .pane-wrap { padding: 1rem 1rem 0; }
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; }
+    .tg-steps-grid { grid-template-columns: 1fr; }
+    .apps-grid { grid-template-columns: 1fr; }
+    .table-wrap { overflow-x: visible; }
+    table thead { display: none; }
+    table, tbody, tr, td { display: block; width: 100%; }
+    tr { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+    tr:last-child { border-bottom: none; }
+    td { padding: 0.25rem 0; border-bottom: none; }
+    td:empty { display: none; }
   }
 </style>
 </head>
@@ -689,84 +998,154 @@ export function getDashboardHtml(): string {
 <div class="app-shell" id="appShell">
   <aside class="sidebar">
     <div class="brand">
-      <span style="display:inline-flex;align-items:center;gap:0.5rem;">
-        <svg width="16" height="16" viewBox="0 0 100 100" fill="none" aria-hidden="true"><path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/></svg>
-        <span class="brand-name">RelayCode</span>
+      <span class="brand-left">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 100 100" fill="none"><path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/></svg>
+        </span>
+        <span>
+          <span class="brand-name" style="display:block;">RelayCode</span>
+          <span class="brand-ver" style="display:block;">v0.1.0 · local</span>
+        </span>
       </span>
-      <span class="dot" id="daemonDot" title="Daemon status"></span>
+      <span class="status-dot" id="daemonDot" title="Daemon status"></span>
     </div>
 
-    <nav class="menu" id="sideMenu">
+    <nav class="menu" id="sideMenu" aria-label="Control Center Sections">
       <div class="nav-pill" id="navPill"></div>
-      <button class="menu-btn active" data-tab="overview">
-        <span>Overview</span>
+      <button type="button" class="menu-btn active" data-tab="overview">
+        <span class="menu-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </span>
         <span class="menu-count" id="navJobsCount">0</span>
       </button>
-      <button class="menu-btn" data-tab="apps">
-        <span>Apps</span>
+      <button type="button" class="menu-btn" data-tab="apps">
+        <span class="menu-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+          <span>Apps</span>
+        </span>
         <span class="menu-count" id="navAppsCount">0/3</span>
       </button>
-      <button class="menu-btn" data-tab="projects">
-        <span>Projects</span>
+      <button type="button" class="menu-btn" data-tab="projects">
+        <span class="menu-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          <span>Projects</span>
+        </span>
         <span class="menu-count" id="navProjectsCount">0</span>
       </button>
-      <button class="menu-btn" data-tab="notifications">
-        <span>Alerts</span>
+      <button type="button" class="menu-btn" data-tab="notifications">
+        <span class="menu-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Alerts</span>
+        </span>
         <span class="menu-count" id="navNotifCount">1</span>
       </button>
-      <button class="menu-btn" data-tab="settings">
-        <span>Settings</span>
+      <button type="button" class="menu-btn" data-tab="settings">
+        <span class="menu-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+          <span>Settings</span>
+        </span>
       </button>
     </nav>
 
     <div class="sidebar-footer">
       <div class="daemon-meta">
-        <span class="dot" id="footerDaemonDot"></span>
-        <span id="daemonLabel">Stopped</span>
+        <span class="daemon-meta-left">
+          <span class="status-dot" id="footerDaemonDot"></span>
+          <span id="daemonLabel">Stopped</span>
+        </span>
+        <span class="muted">15s</span>
       </div>
-      <button class="primary full small" id="btnDaemonToggle">Start Daemon</button>
-      <button class="full small" id="btnSelfTest">Run Self-Test</button>
+      <button type="button" class="primary full small" id="btnDaemonToggle">Start Daemon</button>
+      <button type="button" class="full small" id="btnSelfTest">Run Self-Test</button>
     </div>
   </aside>
 
   <main class="content">
-    <div class="sticky-bar" id="stickyBar">
+    <header class="sticky-bar" id="stickyBar">
       <div>
         <h1 class="page-title" id="pageTitle">Overview</h1>
         <p class="page-sub" id="pageSub">—</p>
       </div>
       <div class="row-actions" id="headerActions">
-        <button id="btnRefresh">Refresh</button>
+        <span class="badge" id="syncBadge" aria-live="polite">Synced</span>
+        <button type="button" id="btnRefresh" aria-label="Refresh workspace and daemon state">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span>Refresh</span>
+        </button>
       </div>
-    </div>
+    </header>
 
     <div class="pane-wrap">
       <!-- OVERVIEW -->
       <div class="pane active" id="pane-overview">
-        <div class="summary-strip">
-          <div class="stat"><span class="stat-num" id="statConnected">0/3</span><span class="stat-lbl">apps connected</span></div>
-          <div class="stat"><span class="stat-num" id="statProjects">0</span><span class="stat-lbl">projects</span></div>
-          <div class="stat"><span class="stat-num" id="statWaiting">0</span><span class="stat-lbl">waiting</span></div>
-          <div class="stat"><span class="stat-num" id="statCompleted">0</span><span class="stat-lbl">completed</span></div>
-          <button class="link-btn" id="btnQuickConnect" style="display:none;">Connect installed apps</button>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span>Connected Apps</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-num" id="statConnected">0/3</span>
+              <button type="button" class="link-btn" id="btnQuickConnect" style="display:none;">Connect installed</button>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span>Active Projects</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-num" id="statProjects">0</span>
+              <span class="kpi-sub">detected IDEs</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span>Queued Waiting</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-num" id="statWaiting">0</span>
+              <span class="kpi-sub" id="statNextReset">idle</span>
+            </div>
+          </div>
+
+          <div class="kpi-card">
+            <div class="kpi-top">
+              <span>Completed Resumes</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <div class="kpi-value-row">
+              <span class="kpi-num" id="statCompleted">0</span>
+              <span class="kpi-sub" id="statAttentionLabel">isolated git</span>
+            </div>
+          </div>
         </div>
 
         <section class="section">
           <div class="section-head">
-            <span class="section-title">Running Projects</span>
-            <button class="ghost small" id="btnJumpProjects">View all</button>
+            <span class="section-title">Running Workspaces</span>
+            <button type="button" class="ghost small" id="btnJumpProjects">View all</button>
           </div>
           <div class="section-body flush">
             <div class="table-wrap" id="overviewProjectsWrap">
-              <div class="empty">Scanning workspaces…</div>
+              <div class="empty">Scanning local IDEs and workspaces…</div>
             </div>
           </div>
         </section>
 
         <section class="section">
           <div class="section-head">
-            <span class="section-title">Jobs</span>
-            <span class="muted mono" id="jobCount">0</span>
+            <span class="section-title">Resume Queue <span class="menu-count" id="jobCount">0</span></span>
+            <div class="filter-bar" role="tablist" aria-label="Filter jobs by status">
+              <button type="button" class="filter-chip active" data-job-filter="all">All</button>
+              <button type="button" class="filter-chip" data-job-filter="active">Active</button>
+              <button type="button" class="filter-chip" data-job-filter="attention">Attention</button>
+              <button type="button" class="filter-chip" data-job-filter="completed">Done</button>
+            </div>
           </div>
           <div class="section-body flush">
             <div class="table-wrap" id="jobsContainer">
@@ -778,33 +1157,40 @@ export function getDashboardHtml(): string {
 
       <!-- APPS -->
       <div class="pane" id="pane-apps">
-        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
-          <button id="btnRefreshAuth">Refresh Accounts</button>
-          <button class="primary" id="btnConnectAllInstalled">Connect All</button>
-          <button class="danger-text" id="btnDisconnectAllGlobal">Disconnect All</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
+          <span class="muted" style="font-size:0.8125rem;">Connected IDEs automatically write checkpoints, watch account changes, and fire limit hooks.</span>
+          <div class="row-actions">
+            <button type="button" id="btnRefreshAuth">Refresh Accounts</button>
+            <button type="button" class="primary" id="btnConnectAllInstalled">Connect All</button>
+            <button type="button" class="danger-text" id="btnDisconnectAllGlobal">Disconnect All</button>
+          </div>
         </div>
 
-        <section class="section">
-          <div class="section-body flush" id="appsList">
-            <div class="empty">Loading apps…</div>
-          </div>
-        </section>
+        <div class="apps-grid" id="appsList">
+          <div class="empty">Loading apps…</div>
+        </div>
       </div>
 
       <!-- PROJECTS -->
       <div class="pane" id="pane-projects">
         <section class="section">
+          <div class="section-head">
+            <span class="section-title">Register Workspace Folder</span>
+          </div>
           <div class="section-body">
-            <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
-              <input type="text" id="inputProjectPath" placeholder="C:\\path\\to\\project" style="flex:1; min-width:13.75rem;" />
-              <label class="switch"><input type="checkbox" id="chkConnectProjectOnAdd" /> Local hooks</label>
-              <button class="primary" id="btnAddProject">Add</button>
-              <button id="btnReloadProjects">Refresh</button>
+            <div style="display:flex; gap:0.625rem; flex-wrap:wrap; align-items:center;">
+              <input type="text" id="inputProjectPath" aria-label="Project directory path" placeholder="C:\\path\\to\\project" style="flex:1; min-width:14rem;" />
+              <label class="switch"><input type="checkbox" id="chkConnectProjectOnAdd" /> Install local hooks</label>
+              <button type="button" class="primary" id="btnAddProject">Add Project</button>
+              <button type="button" id="btnReloadProjects">Refresh</button>
             </div>
           </div>
         </section>
 
         <section class="section">
+          <div class="section-head">
+            <span class="section-title">Discovered &amp; Watched Projects</span>
+          </div>
           <div class="section-body flush">
             <div class="table-wrap" id="projectsContainer">
               <div class="empty">Loading projects…</div>
@@ -815,34 +1201,62 @@ export function getDashboardHtml(): string {
 
       <!-- ALERTS -->
       <div class="pane" id="pane-notifications">
-        <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-bottom:1rem; flex-wrap:wrap;">
-          <button id="btnTestAllNotif">Test Enabled</button>
-          <button class="primary" id="btnSaveNotifications">Save</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
+          <span class="muted" style="font-size:0.8125rem;">Receive instant alerts when credits reset, resumes start, or manual edits need review.</span>
+          <div class="row-actions">
+            <button type="button" id="btnTestAllNotif">Test Enabled</button>
+            <button type="button" class="primary" id="btnSaveNotifications">Save Alerts</button>
+          </div>
         </div>
 
         <section class="section">
           <div class="notif-row">
             <div class="notif-head">
               <div class="notif-info">
-                <span class="notif-name">Telegram Bot (Free)</span>
-                <span class="notif-desc">Free unlimited mobile alerts via your own Telegram bot</span>
+                <span class="notif-name">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+                  <span>Telegram Bot</span>
+                  <span class="badge live">Free · Recommended</span>
+                </span>
+                <span class="notif-desc">Unlimited mobile &amp; desktop alerts via your own Telegram bot</span>
               </div>
               <div class="row-actions">
                 <label class="switch"><input type="checkbox" id="notifTgEnabled" /> On</label>
-                <button class="small" data-test-channel="telegram">Test</button>
+                <button type="button" class="small" data-test-channel="telegram">Test</button>
               </div>
             </div>
-            <div class="notif-fields open" id="cfgTg" style="padding-top:0.875rem;">
+            <div class="notif-fields open" id="cfgTg">
               <div class="grid-2">
-                <div class="field"><label>Bot Token (from @BotFather)</label><input type="password" id="notifTgToken" placeholder="123456:ABC... or \${RELAYCODE_TELEGRAM_TOKEN}" /><div class="hint" id="notifTgTokenHint"></div></div>
-                <div class="field"><label>Your Chat ID (from @userinfobot)</label><input type="text" id="notifTgChatId" placeholder="987654321" /></div>
+                <div class="field">
+                  <label for="notifTgToken">Bot Token (from @BotFather)</label>
+                  <div class="input-wrap">
+                    <input type="password" id="notifTgToken" placeholder="123456:ABC... or \${RELAYCODE_TELEGRAM_TOKEN}" />
+                    <button type="button" class="small ghost" data-toggle-secret="notifTgToken" aria-label="Show or hide bot token">Show</button>
+                  </div>
+                  <div class="hint" id="notifTgTokenHint"></div>
+                </div>
+                <div class="field">
+                  <label for="notifTgChatId">Your Chat ID (from @userinfobot)</label>
+                  <input type="text" id="notifTgChatId" placeholder="987654321" />
+                </div>
               </div>
-              <div class="hint" style="margin-top:0.55rem; line-height:1.6;">
-                <strong>Easy 4-step setup:</strong>
-                1. Open Telegram, search <strong>@BotFather</strong>, send <code>/newbot</code>, and copy the <strong>Bot Token</strong>.
-                2. Open your new bot link and tap <strong>Start</strong>.
-                3. Search <strong>@userinfobot</strong>, tap <strong>Start</strong>, and copy your numeric <strong>Chat ID</strong>.
-                4. Paste both above, toggle <strong>On</strong>, click <strong>Save</strong>, then hit <strong>Test</strong>.
+              <div class="tg-steps-grid">
+                <div class="tg-step">
+                  <div class="tg-step-num">1</div>
+                  <div>Open Telegram, search <strong>@BotFather</strong>, send <code>/newbot</code>, copy the Bot Token.</div>
+                </div>
+                <div class="tg-step">
+                  <div class="tg-step-num">2</div>
+                  <div>Open your new bot link and tap <strong>Start</strong> so it can message you.</div>
+                </div>
+                <div class="tg-step">
+                  <div class="tg-step-num">3</div>
+                  <div>Search <strong>@userinfobot</strong>, tap <strong>Start</strong>, and copy your Chat ID.</div>
+                </div>
+                <div class="tg-step">
+                  <div class="tg-step-num">4</div>
+                  <div>Paste both above, switch <strong>On</strong>, click <strong>Save Alerts</strong>, then <strong>Test</strong>.</div>
+                </div>
               </div>
             </div>
           </div>
@@ -850,12 +1264,15 @@ export function getDashboardHtml(): string {
           <div class="notif-row">
             <div class="notif-head">
               <div class="notif-info">
-                <span class="notif-name">Desktop</span>
-                <span class="notif-desc">Native OS toast notifications</span>
+                <span class="notif-name">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                  <span>Desktop Notifications</span>
+                </span>
+                <span class="notif-desc">Native OS toast banners on Windows, macOS, and Linux</span>
               </div>
               <div class="row-actions">
                 <label class="switch"><input type="checkbox" id="notifDesktop" /> On</label>
-                <button class="small" data-test-channel="desktop">Test</button>
+                <button type="button" class="small" data-test-channel="desktop">Test</button>
               </div>
             </div>
           </div>
@@ -875,22 +1292,22 @@ export function getDashboardHtml(): string {
               </div>
               <div class="row-actions">
                 <label class="switch"><input type="checkbox" id="notifMobileEnabled" /> On</label>
-                <button class="small" data-toggle-cfg="cfgMobilePush">Configure</button>
-                <button class="small" data-test-channel="mobile_push">Test</button>
+                <button type="button" class="small" data-toggle-cfg="cfgMobilePush">Configure</button>
+                <button type="button" class="small" data-test-channel="mobile_push">Test</button>
               </div>
             </div>
             <div class="notif-fields" id="cfgMobilePush">
               <div class="grid-2">
                 <div class="field">
-                  <label>Mobile Number</label>
+                  <label for="notifMobilePhone">Mobile Number</label>
                   <input type="text" id="notifMobilePhone" placeholder="+91 98765 43210" autocomplete="tel" />
                 </div>
                 <div class="field">
-                  <label>Push Channel</label>
-                  <div style="display:flex; gap:0.5rem; align-items:center;">
-                    <input type="text" id="mobilePushTopicPreview" readonly placeholder="Enter mobile number..." style="font-family:var(--mono); color:var(--secondary);" />
+                  <label for="mobilePushTopicPreview">Push Channel</label>
+                  <div class="input-wrap">
+                    <input type="text" id="mobilePushTopicPreview" readonly placeholder="Enter mobile number..." style="color:var(--text-secondary);" />
                     <button type="button" class="small" id="btnCopyMobileTopic">Copy</button>
-                    <a id="mobilePushAppLink" href="https://ntfy.sh" target="_blank" rel="noopener noreferrer" style="font-size:0.75rem; color:var(--text); text-decoration:none; padding:0.375rem 0.625rem; border:1px solid var(--border); border-radius:var(--radius-sm); white-space:nowrap;">Open</a>
+                    <a id="mobilePushAppLink" class="btn-link small" href="https://ntfy.sh" target="_blank" rel="noopener noreferrer">Open</a>
                   </div>
                 </div>
               </div>
@@ -905,16 +1322,23 @@ export function getDashboardHtml(): string {
               </div>
               <div class="row-actions">
                 <label class="switch"><input type="checkbox" id="notifSmsEnabled" /> On</label>
-                <button class="small" data-toggle-cfg="cfgSms">Configure</button>
-                <button class="small" data-test-channel="sms">Test</button>
+                <button type="button" class="small" data-toggle-cfg="cfgSms">Configure</button>
+                <button type="button" class="small" data-test-channel="sms">Test</button>
               </div>
             </div>
             <div class="notif-fields" id="cfgSms">
               <div class="grid-2">
-                <div class="field"><label>Your Phone Number (E.164)</label><input type="text" id="notifSmsTo" placeholder="+919876543210" /></div>
-                <div class="field"><label>Twilio From Number</label><input type="text" id="notifSmsFrom" placeholder="+14155550100" /></div>
-                <div class="field"><label>Twilio Account SID</label><input type="text" id="notifSmsSid" placeholder="AC..." /></div>
-                <div class="field"><label>Twilio Auth Token</label><input type="password" id="notifSmsToken" placeholder="Auth Token or \${TWILIO_AUTH_TOKEN}" /><div class="hint" id="notifSmsTokenHint"></div></div>
+                <div class="field"><label for="notifSmsTo">Your Phone Number (E.164)</label><input type="text" id="notifSmsTo" placeholder="+919876543210" /></div>
+                <div class="field"><label for="notifSmsFrom">Twilio From Number</label><input type="text" id="notifSmsFrom" placeholder="+14155550100" /></div>
+                <div class="field"><label for="notifSmsSid">Twilio Account SID</label><input type="text" id="notifSmsSid" placeholder="AC..." /></div>
+                <div class="field">
+                  <label for="notifSmsToken">Twilio Auth Token</label>
+                  <div class="input-wrap">
+                    <input type="password" id="notifSmsToken" placeholder="Auth Token or \${TWILIO_AUTH_TOKEN}" />
+                    <button type="button" class="small ghost" data-toggle-secret="notifSmsToken" aria-label="Show or hide Twilio SMS auth token">Show</button>
+                  </div>
+                  <div class="hint" id="notifSmsTokenHint"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -927,23 +1351,37 @@ export function getDashboardHtml(): string {
               </div>
               <div class="row-actions">
                 <label class="switch"><input type="checkbox" id="notifWaEnabled" /> On</label>
-                <button class="small" data-toggle-cfg="cfgWa">Configure</button>
-                <button class="small" data-test-channel="whatsapp">Test</button>
+                <button type="button" class="small" data-toggle-cfg="cfgWa">Configure</button>
+                <button type="button" class="small" data-test-channel="whatsapp">Test</button>
               </div>
             </div>
             <div class="notif-fields" id="cfgWa">
               <div class="grid-2">
-                <div class="field"><label>Provider</label><select id="notifWaProvider"><option value="twilio">Twilio WhatsApp</option><option value="meta_cloud">Meta WhatsApp Cloud API</option></select></div>
-                <div class="field"><label>Your WhatsApp Number (E.164)</label><input type="text" id="notifWaTo" placeholder="+919876543210" /></div>
+                <div class="field"><label for="notifWaProvider">Provider</label><select id="notifWaProvider"><option value="twilio">Twilio WhatsApp</option><option value="meta_cloud">Meta WhatsApp Cloud API</option></select></div>
+                <div class="field"><label for="notifWaTo">Your WhatsApp Number (E.164)</label><input type="text" id="notifWaTo" placeholder="+919876543210" /></div>
               </div>
               <div id="waTwilioFields" class="grid-2" style="margin-top:0.75rem;">
-                <div class="field"><label>WhatsApp From Number</label><input type="text" id="notifWaFrom" placeholder="+14155238886" /></div>
-                <div class="field"><label>Twilio Account SID (optional)</label><input type="text" id="notifWaSid" placeholder="Reuse SMS SID" /></div>
-                <div class="field"><label>Twilio Auth Token (optional)</label><input type="password" id="notifWaToken" placeholder="Reuse SMS token" /><div class="hint" id="notifWaTokenHint"></div></div>
+                <div class="field"><label for="notifWaFrom">WhatsApp From Number</label><input type="text" id="notifWaFrom" placeholder="+14155238886" /></div>
+                <div class="field"><label for="notifWaSid">Twilio Account SID (optional)</label><input type="text" id="notifWaSid" placeholder="Reuse SMS SID" /></div>
+                <div class="field">
+                  <label for="notifWaToken">Twilio Auth Token (optional)</label>
+                  <div class="input-wrap">
+                    <input type="password" id="notifWaToken" placeholder="Reuse SMS token" />
+                    <button type="button" class="small ghost" data-toggle-secret="notifWaToken" aria-label="Show or hide WhatsApp Twilio token">Show</button>
+                  </div>
+                  <div class="hint" id="notifWaTokenHint"></div>
+                </div>
               </div>
               <div id="waMetaFields" class="grid-2" style="display:none; margin-top:0.75rem;">
-                <div class="field"><label>Meta Phone Number ID</label><input type="text" id="notifWaPhoneId" placeholder="123456789012345" /></div>
-                <div class="field"><label>Meta Access Token</label><input type="password" id="notifWaAccessToken" placeholder="EAA..." /><div class="hint" id="notifWaAccessHint"></div></div>
+                <div class="field"><label for="notifWaPhoneId">Meta Phone Number ID</label><input type="text" id="notifWaPhoneId" placeholder="123456789012345" /></div>
+                <div class="field">
+                  <label for="notifWaAccessToken">Meta Access Token</label>
+                  <div class="input-wrap">
+                    <input type="password" id="notifWaAccessToken" placeholder="EAA..." />
+                    <button type="button" class="small ghost" data-toggle-secret="notifWaAccessToken" aria-label="Show or hide Meta access token">Show</button>
+                  </div>
+                  <div class="hint" id="notifWaAccessHint"></div>
+                </div>
               </div>
             </div>
           </div>
@@ -956,12 +1394,19 @@ export function getDashboardHtml(): string {
               </div>
               <div class="row-actions">
                 <label class="switch"><input type="checkbox" id="notifDiscordEnabled" /> On</label>
-                <button class="small" data-toggle-cfg="cfgDiscord">Configure</button>
-                <button class="small" data-test-channel="discord">Test</button>
+                <button type="button" class="small" data-toggle-cfg="cfgDiscord">Configure</button>
+                <button type="button" class="small" data-test-channel="discord">Test</button>
               </div>
             </div>
             <div class="notif-fields" id="cfgDiscord">
-              <div class="field"><label>Webhook URL</label><input type="password" id="notifDiscordUrl" placeholder="https://discord.com/api/webhooks/..." /><div class="hint" id="notifDiscordHint"></div></div>
+              <div class="field">
+                <label for="notifDiscordUrl">Webhook URL</label>
+                <div class="input-wrap">
+                  <input type="password" id="notifDiscordUrl" placeholder="https://discord.com/api/webhooks/..." />
+                  <button type="button" class="small ghost" data-toggle-secret="notifDiscordUrl" aria-label="Show or hide Discord webhook URL">Show</button>
+                </div>
+                <div class="hint" id="notifDiscordHint"></div>
+              </div>
             </div>
           </div>
 
@@ -973,13 +1418,13 @@ export function getDashboardHtml(): string {
               </div>
               <div class="row-actions">
                 <label class="switch"><input type="checkbox" id="notifWebhookEnabled" /> On</label>
-                <button class="small" data-toggle-cfg="cfgWebhook">Configure</button>
-                <button class="small" data-test-channel="webhook">Test</button>
+                <button type="button" class="small" data-toggle-cfg="cfgWebhook">Configure</button>
+                <button type="button" class="small" data-test-channel="webhook">Test</button>
               </div>
             </div>
             <div class="notif-fields" id="cfgWebhook">
-              <div class="field"><label>Endpoint URL</label><input type="text" id="notifWebhookUrl" placeholder="https://hooks.example.com/relaycode" /><div class="hint" id="notifWebhookHint"></div></div>
-              <div class="field"><label>Headers (JSON)</label><textarea id="notifWebhookHeaders" rows="2" placeholder='{"Authorization": "Bearer \${WEBHOOK_SECRET}"}'></textarea></div>
+              <div class="field"><label for="notifWebhookUrl">Endpoint URL</label><input type="text" id="notifWebhookUrl" placeholder="https://hooks.example.com/relaycode" /><div class="hint" id="notifWebhookHint"></div></div>
+              <div class="field"><label for="notifWebhookHeaders">Headers (JSON)</label><textarea id="notifWebhookHeaders" rows="2" placeholder='{"Authorization": "Bearer \${WEBHOOK_SECRET}"}'></textarea></div>
             </div>
           </div>
         </details>
@@ -996,8 +1441,9 @@ export function getDashboardHtml(): string {
 
       <!-- SETTINGS -->
       <div class="pane" id="pane-settings">
-        <div style="display:flex; justify-content:flex-end; margin-bottom:1rem;">
-          <button class="primary" id="btnSaveGuardrails">Save</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
+          <span class="muted" style="font-size:0.8125rem;">Configure circuit breakers, OS startup service, and inspect local diagnostics.</span>
+          <button type="button" class="primary" id="btnSaveGuardrails">Save Settings</button>
         </div>
 
         <section class="section">
@@ -1018,15 +1464,15 @@ export function getDashboardHtml(): string {
           <div class="section-head"><span class="section-title">Limits &amp; Backoff</span></div>
           <div class="section-body">
             <div class="grid-2">
-              <div class="field"><label>Heartbeat (s)</label><input type="number" id="cfgHeartbeat" min="5" max="300" /></div>
-              <div class="field"><label>Safety buffer (s)</label><input type="number" id="cfgBuffer" min="0" max="600" /></div>
-              <div class="field"><label>Max runtime (min)</label><input type="number" id="cfgMaxRuntime" min="1" max="240" /></div>
-              <div class="field"><label>Max turns</label><input type="number" id="cfgMaxTurns" min="1" max="200" /></div>
-              <div class="field"><label>Max identical errors</label><input type="number" id="cfgMaxErrors" min="1" max="20" /></div>
-              <div class="field"><label>Max requeues</label><input type="number" id="cfgMaxRequeues" min="0" max="10" /></div>
+              <div class="field"><label for="cfgHeartbeat">Heartbeat (s)</label><input type="number" id="cfgHeartbeat" min="5" max="300" /></div>
+              <div class="field"><label for="cfgBuffer">Safety buffer (s)</label><input type="number" id="cfgBuffer" min="0" max="600" /></div>
+              <div class="field"><label for="cfgMaxRuntime">Max runtime (min)</label><input type="number" id="cfgMaxRuntime" min="1" max="240" /></div>
+              <div class="field"><label for="cfgMaxTurns">Max turns</label><input type="number" id="cfgMaxTurns" min="1" max="200" /></div>
+              <div class="field"><label for="cfgMaxErrors">Max identical errors</label><input type="number" id="cfgMaxErrors" min="1" max="20" /></div>
+              <div class="field"><label for="cfgMaxRequeues">Max requeues</label><input type="number" id="cfgMaxRequeues" min="0" max="10" /></div>
             </div>
             <div class="field" style="margin-top:0.75rem;">
-              <label>Fallback backoff (minutes, comma-separated)</label>
+              <label for="cfgBackoff">Fallback backoff (minutes, comma-separated)</label>
               <input type="text" id="cfgBackoff" placeholder="30, 60, 120" />
             </div>
           </div>
@@ -1035,12 +1481,12 @@ export function getDashboardHtml(): string {
         <section class="section">
           <div class="section-head">
             <span class="section-title">Startup Service</span>
-            <span class="status-inline"><span class="dot" id="serviceDot"></span><span id="serviceLabel">—</span></span>
+            <span class="badge" id="serviceBadge"><span class="status-dot" id="serviceDot"></span><span id="serviceLabel">—</span></span>
           </div>
           <div class="section-body">
             <div class="row-actions">
-              <button id="btnInstallService">Install on Login</button>
-              <button class="danger-text" id="btnUninstallService">Remove</button>
+              <button type="button" id="btnInstallService">Install on Login</button>
+              <button type="button" class="danger-text" id="btnUninstallService">Remove</button>
             </div>
           </div>
         </section>
@@ -1059,12 +1505,12 @@ export function getDashboardHtml(): string {
   </main>
 </div>
 
-<!-- Frosted Slide-Over Job Inspector Sheet (drag right to dismiss with velocity handoff) -->
+<!-- Slide-Over Job Inspector Sheet -->
 <div class="sheet-scrim" id="sheetScrim"></div>
-<aside class="sheet" id="detailSheet" aria-hidden="true">
+<aside class="sheet" id="detailSheet" role="dialog" aria-modal="true" aria-labelledby="detailJobId" aria-hidden="true">
   <div class="sheet-grab" id="sheetGrab">
     <span class="section-title mono" id="detailJobId">—</span>
-    <button class="ghost small" id="btnCloseDetail">Done</button>
+    <button type="button" class="ghost small" id="btnCloseDetail" aria-label="Close job details">Done</button>
   </div>
   <div class="sheet-body">
     <div id="detailSummary" class="kv-list"></div>
@@ -1073,13 +1519,12 @@ export function getDashboardHtml(): string {
   </div>
 </aside>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (() => {
   const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  /* Apple-style spring solver (damping ratio + response, interruptible from live value) */
   function createSpring({ value = 0, damping = 1.0, response = 0.34, onUpdate }) {
     let x = value;
     let v = 0;
@@ -1146,18 +1591,17 @@ export function getDashboardHtml(): string {
     };
   }
 
-  /* Apple rubber-band resistance past boundaries */
   function rubberband(overshoot, dim, constant = 0.55) {
     return (overshoot * dim * constant) / (dim + constant * Math.abs(overshoot));
   }
 
-  /* Apple exponential momentum projection */
   function projectMomentum(velocityPxPerSec, decelerationRate = 0.996) {
     return ((velocityPxPerSec / 1000) * decelerationRate) / (1 - decelerationRate);
   }
 
   const state = {
     activeTab: 'overview',
+    jobFilter: 'all',
     homePath: '—',
     jobs: [],
     connections: [],
@@ -1171,7 +1615,7 @@ export function getDashboardHtml(): string {
     overview: { title: 'Overview', sub: () => state.homePath },
     apps: { title: 'Apps', sub: () => 'IDE & CLI connections · live account tracking' },
     projects: { title: 'Projects', sub: () => 'Active & recent workspaces across IDEs' },
-    notifications: { title: 'Alerts', sub: () => 'Desktop, Phone SMS, WhatsApp, Telegram, Discord & Webhooks' },
+    notifications: { title: 'Alerts', sub: () => 'Telegram Free Bot, Desktop, WhatsApp, SMS & Webhooks' },
     settings: { title: 'Settings', sub: () => 'Guardrails, startup service & diagnostics' },
   };
 
@@ -1187,20 +1631,28 @@ export function getDashboardHtml(): string {
     showToast._t = setTimeout(() => { el.className = 'toast'; }, 3400);
   }
 
-  function dotColor(s) {
-    if (['connected', 'running', 'completed', 'ok', 'active'].includes(s)) return 'green';
-    if (['waiting', 'pending', 'partial'].includes(s)) return 'amber';
-    if (['aborted_manual_edit', 'paused_circuit_breaker', 'failed_verification', 'failed', 'err'].includes(s)) return 'red';
-    return '';
+  function statusKind(s) {
+    if (['connected', 'running', 'completed', 'ok', 'active'].includes(s)) return 'live';
+    if (['aborted_manual_edit', 'paused_circuit_breaker', 'failed_verification', 'failed', 'err'].includes(s)) return 'err';
+    if (['waiting', 'pending', 'partial', 'paused_user'].includes(s)) return 'warn';
+    return 'idle';
   }
 
-  /* Scroll edge hairline only when scrolled */
+  function agentBrandIcon(agent) {
+    if (agent === 'antigravity') {
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z"/></svg>';
+    }
+    if (agent === 'claude-code') {
+      return '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z"/></svg>';
+    }
+    return '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"/></svg>';
+  }
+
   const stickyBar = document.getElementById('stickyBar');
   window.addEventListener('scroll', () => {
     stickyBar.classList.toggle('scrolled', window.scrollY > 4);
   }, { passive: true });
 
-  /* Spring-driven sidebar pill indicator */
   const navPill = document.getElementById('navPill');
   const pillSpring = createSpring({
     value: 0,
@@ -1225,6 +1677,7 @@ export function getDashboardHtml(): string {
     document.querySelectorAll('.menu-btn').forEach((b) => {
       const isAct = b.dataset.tab === tab;
       b.classList.toggle('active', isAct);
+      b.setAttribute('aria-current', isAct ? 'page' : 'false');
       if (isAct) activeBtn = b;
     });
     document.querySelectorAll('.pane').forEach((p) => {
@@ -1240,6 +1693,7 @@ export function getDashboardHtml(): string {
 
   document.querySelectorAll('.menu-btn').forEach((btn) => {
     btn.addEventListener('pointerdown', () => switchTab(btn.dataset.tab));
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
   });
   document.getElementById('btnJumpProjects').addEventListener('click', () => switchTab('projects'));
   window.addEventListener('resize', () => {
@@ -1256,24 +1710,45 @@ export function getDashboardHtml(): string {
     });
   });
 
-  /* Interruptible frosted Job Inspector Sheet with 1:1 drag + velocity handoff */
+  document.querySelectorAll('button[data-toggle-secret]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const input = document.getElementById(btn.dataset.toggleSecret);
+      if (!input) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.textContent = show ? 'Hide' : 'Show';
+    });
+  });
+
+  document.querySelectorAll('button[data-job-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.jobFilter = btn.dataset.jobFilter;
+      document.querySelectorAll('button[data-job-filter]').forEach((b) => {
+        b.classList.toggle('active', b === btn);
+      });
+      renderJobs();
+    });
+  });
+
+  /* Accessible Job Inspector Sheet with focus save & restore */
   const sheet = document.getElementById('detailSheet');
   const scrim = document.getElementById('sheetScrim');
   const appShell = document.getElementById('appShell');
   const sheetGrab = document.getElementById('sheetGrab');
   let sheetOpen = false;
-  let sheetWidth = 520;
+  let sheetWidth = 544;
+  let lastOpenerEl = null;
 
   const sheetSpring = createSpring({
-    value: 560,
+    value: 580,
     damping: 1.0,
     response: 0.34,
     onUpdate(px) {
       sheet.style.transform = 'translate3d(' + px.toFixed(2) + 'px,0,0)';
       const progress = Math.max(0, Math.min(1, 1 - px / Math.max(320, sheetWidth)));
-      scrim.style.opacity = (progress * 1).toFixed(3);
+      scrim.style.opacity = progress.toFixed(3);
       if (!reducedMotion()) {
-        const bgScale = 1 - progress * 0.014;
+        const bgScale = 1 - progress * 0.012;
         appShell.style.transform = 'scale(' + bgScale.toFixed(4) + ')';
       } else {
         appShell.style.transform = '';
@@ -1281,25 +1756,28 @@ export function getDashboardHtml(): string {
     },
   });
 
-  function openSheet() {
-    sheetWidth = sheet.getBoundingClientRect().width || 520;
-    if (!sheetOpen) {
-      sheetSpring.jump(sheetWidth + 40);
-    }
+  function openSheet(openerEl) {
+    lastOpenerEl = openerEl || document.activeElement;
+    sheetWidth = sheet.getBoundingClientRect().width || 544;
+    if (!sheetOpen) sheetSpring.jump(sheetWidth + 40);
     sheetOpen = true;
     scrim.classList.add('open');
     sheet.setAttribute('aria-hidden', 'false');
     sheetSpring.setTarget(0, { damping: 1.0, response: 0.34 });
+    setTimeout(() => document.getElementById('btnCloseDetail').focus(), 40);
   }
 
   function closeSheet(velocity = 0) {
-    sheetWidth = sheet.getBoundingClientRect().width || 520;
+    sheetWidth = sheet.getBoundingClientRect().width || 544;
     sheetOpen = false;
     state.selectedJobId = null;
     scrim.classList.remove('open');
     sheet.setAttribute('aria-hidden', 'true');
     sheetSpring.setTarget(sheetWidth + 48, { damping: 1.0, response: 0.32, velocity });
     renderJobs();
+    if (lastOpenerEl && typeof lastOpenerEl.focus === 'function') {
+      lastOpenerEl.focus();
+    }
   }
 
   scrim.addEventListener('click', () => closeSheet());
@@ -1308,17 +1786,15 @@ export function getDashboardHtml(): string {
     if (e.key === 'Escape' && sheetOpen) closeSheet();
   });
 
-  // 1:1 Pointer drag to dismiss sheet rightwards with rubber-banding & momentum projection
   let dragState = null;
   sheetGrab.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
     sheetGrab.setPointerCapture(e.pointerId);
-    sheetWidth = sheet.getBoundingClientRect().width || 520;
-    const currentOffset = sheetSpring.get();
+    sheetWidth = sheet.getBoundingClientRect().width || 544;
     dragState = {
       id: e.pointerId,
       startX: e.clientX,
-      baseOffset: currentOffset,
+      baseOffset: sheetSpring.get(),
       history: [{ x: e.clientX, t: performance.now() }],
     };
   });
@@ -1326,10 +1802,7 @@ export function getDashboardHtml(): string {
     if (!dragState || e.pointerId !== dragState.id) return;
     const dx = e.clientX - dragState.startX;
     let next = dragState.baseOffset + dx;
-    if (next < 0) {
-      // Progressive rubber-band resistance when pulled past left boundary
-      next = -rubberband(-next, sheetWidth, 0.45);
-    }
+    if (next < 0) next = -rubberband(-next, sheetWidth, 0.45);
     dragState.history.push({ x: e.clientX, t: performance.now() });
     if (dragState.history.length > 5) dragState.history.shift();
     sheetSpring.jump(next);
@@ -1343,15 +1816,10 @@ export function getDashboardHtml(): string {
     if (first && last && last.t > first.t) {
       velocity = ((last.x - first.x) / (last.t - first.t)) * 1000;
     }
-    const currentX = sheetSpring.get();
-    const projected = currentX + projectMomentum(velocity);
+    const projected = sheetSpring.get() + projectMomentum(velocity);
     dragState = null;
-
-    if (projected > sheetWidth * 0.36) {
-      closeSheet(Math.max(0, velocity));
-    } else {
-      sheetSpring.setTarget(0, { damping: 0.9, response: 0.32, velocity });
-    }
+    if (projected > sheetWidth * 0.36) closeSheet(Math.max(0, velocity));
+    else sheetSpring.setTarget(0, { damping: 0.9, response: 0.32, velocity });
   };
   sheetGrab.addEventListener('pointerup', endDrag);
   sheetGrab.addEventListener('pointercancel', endDrag);
@@ -1383,25 +1851,27 @@ export function getDashboardHtml(): string {
 
   function formatRunners(runners) {
     if (!runners || !runners.length) {
-      return '<span class="status-inline muted"><span class="dot"></span>registered</span>';
+      return '<span class="badge">registered</span>';
     }
-    return runners.map((r) =>
-      '<span class="status-inline" title="' + esc(r.taskPreview || r.lastSeenAt) + '">' +
-        '<span class="dot ' + dotColor(r.state) + '"></span>' +
+    return '<div class="runner-stack">' + runners.map((r) => {
+      const k = statusKind(r.state);
+      const badgeCls = k === 'live' ? 'badge live' : 'badge';
+      return '<span class="' + badgeCls + '" title="' + esc(r.taskPreview || r.lastSeenAt) + '">' +
+        '<span class="status-dot ' + k + '"></span>' +
         esc(r.appLabel + ' · ' + r.state) +
-      '</span>'
-    ).join(' &nbsp; ');
+      '</span>';
+    }).join('') + '</div>';
   }
 
   function renderCheckpoint(ckpt, container) {
     if (!ckpt) {
-      container.innerHTML = '<div class="muted" style="font-size:0.75rem;">No checkpoint saved.</div>';
+      container.innerHTML = '<div class="muted" style="font-size:0.78125rem;">No checkpoint saved.</div>';
       return;
     }
-    const done = (ckpt.completed_steps || []).map((s) => '<li><span class="muted">✓</span><span>' + esc(s) + '</span></li>').join('');
+    const done = (ckpt.completed_steps || []).map((s) => '<li><span style="color:var(--accent-text);">✓</span><span>' + esc(s) + '</span></li>').join('');
     const rem = (ckpt.remaining_steps || []).map((s) => '<li><span class="muted">○</span><span>' + esc(s) + '</span></li>').join('');
     container.innerHTML =
-      '<div style="font-weight:500;">' + esc(ckpt.goal) + '</div>' +
+      '<div style="font-weight:600; color:var(--text);">' + esc(ckpt.goal) + '</div>' +
       (done || rem ? '<ul class="steps">' + done + rem + '</ul>' : '');
   }
 
@@ -1415,12 +1885,12 @@ export function getDashboardHtml(): string {
     const rows = list.map((p) => {
       const gitLabel = !p.exists ? 'missing' : (p.isGit ? (p.branch || 'git') : '—');
       return '<tr>' +
-        '<td><div style="font-weight:500;">' + esc(p.name) + '</div><div class="path">' + esc(p.path) + '</div></td>' +
+        '<td><div style="font-weight:600; color:var(--text);">' + esc(p.name) + '</div><div class="path">' + esc(p.path) + '</div></td>' +
         '<td>' + formatRunners(p.runners) + '</td>' +
         '<td class="mono muted">' + esc(gitLabel) + '</td>' +
       '</tr>';
     }).join('');
-    wrap.innerHTML = '<table><thead><tr><th>Project</th><th>Running In</th><th>Branch</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    wrap.innerHTML = '<table><thead><tr><th>Workspace</th><th>Running In</th><th>Branch</th></tr></thead><tbody>' + rows + '</tbody></table>';
   }
 
   function renderAppsTab() {
@@ -1432,30 +1902,45 @@ export function getDashboardHtml(): string {
     wrap.innerHTML = state.connections.map((c) => {
       const isConn = c.global.status === 'connected';
       const isPartial = c.global.status === 'partial';
+      const k = statusKind(c.global.status);
       const acct = c.account || {};
       const fp = acct.accountFingerprint ? ' #' + esc(acct.accountFingerprint) : '';
       const mode = [c.ideInstalled ? 'IDE' : null, c.cliInstalled ? 'CLI' : null].filter(Boolean).join(' + ') || 'Not installed';
+      const badgeText = isConn ? 'Connected' : (isPartial ? 'Partial' : 'Disconnected');
+      const badgeCls = isConn ? 'badge live' : 'badge';
 
       const filesHtml = (c.global.files || []).map((f) =>
         '<div class="cfg-file">' +
           '<div><div>' + esc(f.label) + '</div><div class="path">' + esc(f.filePath) + '</div></div>' +
-          '<span class="mono ' + (f.connected ? '' : 'muted') + '">' + (f.connected ? 'linked' : '—') + '</span>' +
+          '<span class="mono" style="color:' + (f.connected ? 'var(--accent-text)' : 'var(--muted)') + ';">' + (f.connected ? 'linked' : '—') + '</span>' +
         '</div>'
       ).join('');
 
-      return '<div class="app-row">' +
-        '<div class="app-row-top">' +
-          '<div>' +
-            '<div class="app-title"><span class="dot ' + dotColor(c.global.status) + '"></span>' + esc(c.displayName) + ' <span class="muted mono" style="font-weight:400;">' + esc(mode) + '</span></div>' +
-            '<div class="app-meta">' + esc(acct.accountLabel || 'Not signed in') + fp + '</div>' +
+      return '<article class="app-card">' +
+        '<div>' +
+          '<div class="app-card-head">' +
+            '<div class="app-identity">' +
+              '<span class="app-icon-box">' + agentBrandIcon(c.agent) + '</span>' +
+              '<div>' +
+                '<div class="app-title">' + esc(c.displayName) + '</div>' +
+                '<div class="app-mode">' + esc(mode) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<span class="' + badgeCls + '"><span class="status-dot ' + k + '"></span>' + esc(badgeText) + '</span>' +
           '</div>' +
-          '<div class="row-actions">' +
-            '<button class="' + (isConn ? '' : 'primary') + ' small" data-conn-act="connect" data-agent="' + esc(c.agent) + '">' + (isConn ? 'Re-sync' : (isPartial ? 'Repair' : 'Connect')) + '</button>' +
-            ((isConn || isPartial) ? '<button class="danger-text small" data-conn-act="disconnect" data-agent="' + esc(c.agent) + '">Disconnect</button>' : '') +
+          '<div class="app-account-box" style="margin-top:0.875rem;">' + esc(acct.accountLabel || 'Not signed in') + fp + '</div>' +
+          '<div class="app-checks" style="margin-top:0.75rem;">' +
+            '<span class="check-pill ' + (c.global.hooksConnected ? 'ok' : '') + '">Hooks ' + (c.global.hooksConnected ? '✓' : '—') + '</span>' +
+            '<span class="check-pill ' + (c.global.mcpConnected ? 'ok' : '') + '">MCP ' + (c.global.mcpConnected ? '✓' : '—') + '</span>' +
+            '<span class="check-pill ' + (c.global.skillConnected ? 'ok' : '') + '">Skill ' + (c.global.skillConnected ? '✓' : '—') + '</span>' +
           '</div>' +
+          '<details class="cfg-details" style="margin-top:0.75rem;"><summary>Config paths</summary><div class="cfg-files">' + filesHtml + '</div></details>' +
         '</div>' +
-        '<details class="cfg-details"><summary>Config files</summary><div class="cfg-files">' + filesHtml + '</div></details>' +
-      '</div>';
+        '<div class="row-actions" style="border-top:1px solid var(--border); padding-top:0.75rem;">' +
+          '<button type="button" class="' + (isConn ? '' : 'primary') + ' small" data-conn-act="connect" data-agent="' + esc(c.agent) + '">' + (isConn ? 'Re-sync' : (isPartial ? 'Repair' : 'Connect')) + '</button>' +
+          ((isConn || isPartial) ? '<button type="button" class="danger-text small" data-conn-act="disconnect" data-agent="' + esc(c.agent) + '">Disconnect</button>' : '') +
+        '</div>' +
+      '</article>';
     }).join('');
 
     wrap.querySelectorAll('button[data-conn-act]').forEach((btn) => {
@@ -1483,37 +1968,52 @@ export function getDashboardHtml(): string {
 
   function renderJobs() {
     const wrap = document.getElementById('jobsContainer');
-    const jobs = state.jobs;
-    document.getElementById('jobCount').textContent = String(jobs.length);
-    document.getElementById('navJobsCount').textContent = String(jobs.length);
+    const allJobs = state.jobs;
+    document.getElementById('jobCount').textContent = String(allJobs.length);
+    document.getElementById('navJobsCount').textContent = String(allJobs.length);
+
+    const jobs = allJobs.filter((j) => {
+      if (state.jobFilter === 'active') return ['waiting', 'pending', 'running'].includes(j.status);
+      if (state.jobFilter === 'attention') return ['aborted_manual_edit', 'paused_circuit_breaker', 'failed_verification', 'failed', 'paused_user'].includes(j.status);
+      if (state.jobFilter === 'completed') return j.status === 'completed';
+      return true;
+    });
 
     if (!jobs.length) {
-      wrap.innerHTML = '<div class="empty">No jobs yet. Use <strong>Run Self-Test</strong> in the sidebar to verify end-to-end auto-resume.</div>';
+      wrap.innerHTML = '<div class="empty">' + (allJobs.length ? 'No jobs match this filter.' : 'No jobs yet. Use <strong>Run Self-Test</strong> in the sidebar to verify end-to-end auto-resume.') + '</div>';
       return;
     }
     const rows = jobs.map((j) => {
       const selected = j.id === state.selectedJobId ? ' selected' : '';
+      const k = statusKind(j.status);
+      const badgeCls = k === 'live' ? 'badge live' : (k === 'err' ? 'badge err' : (k === 'warn' ? 'badge attention' : 'badge'));
       const canPause = ['waiting', 'pending'].includes(j.status);
       const canResume = ['waiting', 'pending', 'paused_user', 'paused_circuit_breaker', 'failed_verification'].includes(j.status);
       const canForce = j.status === 'aborted_manual_edit';
       const canCancel = ['waiting', 'pending', 'paused_user', 'aborted_manual_edit'].includes(j.status);
-      return '<tr class="selectable' + selected + '" data-id="' + esc(j.id) + '">' +
-        '<td><div class="mono">' + esc(j.id) + '</div><div class="path">' + esc(j.repo_path) + '</div></td>' +
+      return '<tr class="selectable' + selected + '" tabindex="0" data-id="' + esc(j.id) + '">' +
+        '<td><div class="mono" style="font-weight:600;">' + esc(j.id) + '</div><div class="path">' + esc(j.repo_path) + '</div></td>' +
         '<td class="mono muted">' + esc(j.agent) + '</td>' +
-        '<td><span class="status-inline"><span class="dot ' + dotColor(j.status) + '"></span>' + esc(j.status) + '</span></td>' +
+        '<td><span class="' + badgeCls + '"><span class="status-dot ' + k + '"></span>' + esc(j.status) + '</span></td>' +
         '<td class="mono muted"><span class="countdown" data-target="' + esc(j.resume_at_utc) + '" data-status="' + esc(j.status) + '">' + esc(formatCountdown(j.resume_at_utc, j.status)) + '</span></td>' +
         '<td><div class="row-actions" onclick="event.stopPropagation()">' +
-          (canPause ? '<button class="small" data-act="pause" data-id="' + esc(j.id) + '">Pause</button>' : '') +
-          (canResume ? '<button class="small primary" data-act="resume" data-id="' + esc(j.id) + '">Resume</button>' : '') +
-          (canForce ? '<button class="small primary" data-act="force" data-id="' + esc(j.id) + '">Force</button>' : '') +
-          (canCancel ? '<button class="small danger-text" data-act="cancel" data-id="' + esc(j.id) + '">Cancel</button>' : '') +
+          (canPause ? '<button type="button" class="small" data-act="pause" data-id="' + esc(j.id) + '">Pause</button>' : '') +
+          (canResume ? '<button type="button" class="small primary" data-act="resume" data-id="' + esc(j.id) + '">Resume</button>' : '') +
+          (canForce ? '<button type="button" class="small primary" data-act="force" data-id="' + esc(j.id) + '">Force</button>' : '') +
+          (canCancel ? '<button type="button" class="small danger-text" data-act="cancel" data-id="' + esc(j.id) + '">Cancel</button>' : '') +
         '</div></td>' +
       '</tr>';
     }).join('');
-    wrap.innerHTML = '<table><thead><tr><th>Job</th><th>Agent</th><th>Status</th><th>Reset</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+    wrap.innerHTML = '<table><thead><tr><th>Job</th><th>Agent</th><th>Status</th><th>Reset</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table>';
 
     wrap.querySelectorAll('tr.selectable').forEach((tr) => {
-      tr.addEventListener('click', () => loadJobDetail(tr.dataset.id));
+      tr.addEventListener('click', () => loadJobDetail(tr.dataset.id, tr));
+      tr.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          loadJobDetail(tr.dataset.id, tr);
+        }
+      });
     });
     wrap.querySelectorAll('button[data-act]').forEach((btn) => {
       btn.addEventListener('click', () => handleJobAction(btn.dataset.id, btn.dataset.act, btn));
@@ -1545,11 +2045,11 @@ export function getDashboardHtml(): string {
     }
   }
 
-  async function loadJobDetail(id) {
+  async function loadJobDetail(id, openerEl) {
     state.selectedJobId = id;
     renderJobs();
     document.getElementById('detailJobId').textContent = id;
-    openSheet();
+    openSheet(openerEl);
     try {
       const data = await api('/api/jobs/' + encodeURIComponent(id));
       const j = data.job;
@@ -1557,7 +2057,7 @@ export function getDashboardHtml(): string {
         '<div class="kv-item"><span class="muted">Status</span><span class="mono">' + esc(j.status) + '</span></div>' +
         '<div class="kv-item"><span class="muted">Branch</span><span class="mono">' + esc(j.branch_name || '—') + '</span></div>' +
         '<div class="kv-item"><span class="muted">Repo</span><span class="mono">' + esc(j.repo_path) + '</span></div>' +
-        (j.last_error ? '<div class="kv-item"><span class="muted">Last error</span><span class="mono" style="color:#fca5a5;">' + esc(j.last_error) + '</span></div>' : '') +
+        (j.last_error ? '<div class="kv-item"><span class="muted">Last error</span><span class="mono" style="color:var(--danger-text);">' + esc(j.last_error) + '</span></div>' : '') +
         (j.diff_summary ? '<div class="kv-item"><span class="muted">Diff</span><span class="mono">' + esc(j.diff_summary.split('\\n')[0]) + '</span></div>' : '');
       renderCheckpoint(data.checkpoint, document.getElementById('detailSteps'));
       const lines = [];
@@ -1584,8 +2084,8 @@ export function getDashboardHtml(): string {
       '<tr>' +
         '<td class="mono muted">' + esc(n.created_at.slice(0, 19).replace('T', ' ')) + '</td>' +
         '<td class="mono">' + esc(n.channel) + '</td>' +
-        '<td>' + esc(n.title) + (n.error ? '<div class="path" style="color:#fca5a5;">' + esc(n.error) + '</div>' : '') + '</td>' +
-        '<td><span class="status-inline"><span class="dot ' + (n.ok ? 'green' : 'red') + '"></span>' + (n.ok ? 'sent' : 'failed') + '</span></td>' +
+        '<td>' + esc(n.title) + (n.error ? '<div class="path" style="color:var(--danger-text);">' + esc(n.error) + '</div>' : '') + '</td>' +
+        '<td><span class="badge ' + (n.ok ? 'live' : 'err') + '"><span class="status-dot ' + (n.ok ? 'live' : 'err') + '"></span>' + (n.ok ? '✓ sent' : '× failed') + '</span></td>' +
       '</tr>'
     ).join('');
     wrap.innerHTML = '<table><thead><tr><th>Time</th><th>Channel</th><th>Title</th><th>Result</th></tr></thead><tbody>' + rows + '</tbody></table>';
@@ -1608,18 +2108,18 @@ export function getDashboardHtml(): string {
         const anyProjConn = Object.values(states).some((s) => s === 'connected' || s === 'partial');
         const ckpt = p.checkpoint ? esc(p.checkpoint.goal) : '<span class="muted">—</span>';
         return '<tr>' +
-          '<td><div style="font-weight:500;">' + esc(p.name) + '</div><div class="path">' + esc(p.path) + '</div></td>' +
+          '<td><div style="font-weight:600;">' + esc(p.name) + '</div><div class="path">' + esc(p.path) + '</div></td>' +
           '<td>' + formatRunners(p.runners) + '</td>' +
           '<td class="mono muted">' + esc(gitLabel) + '</td>' +
-          '<td style="font-size:0.75rem;">' + ckpt + '</td>' +
+          '<td style="font-size:0.78125rem;">' + ckpt + '</td>' +
           '<td><div class="row-actions">' +
-            (p.exists ? '<button class="small" data-proj-act="connect" data-path="' + esc(p.path) + '">Connect</button>' : '') +
-            (anyProjConn ? '<button class="small danger-text" data-proj-act="disconnect" data-path="' + esc(p.path) + '">Disconnect</button>' : '') +
-            (p.registered ? '<button class="ghost small" data-proj-act="remove" data-path="' + esc(p.path) + '">Remove</button>' : '') +
+            (p.exists ? '<button type="button" class="small" data-proj-act="connect" data-path="' + esc(p.path) + '">Connect</button>' : '') +
+            (anyProjConn ? '<button type="button" class="small danger-text" data-proj-act="disconnect" data-path="' + esc(p.path) + '">Disconnect</button>' : '') +
+            (p.registered ? '<button type="button" class="ghost small" data-proj-act="remove" data-path="' + esc(p.path) + '">Remove</button>' : '') +
           '</div></td>' +
         '</tr>';
       }).join('');
-      wrap.innerHTML = '<table><thead><tr><th>Project</th><th>Running In</th><th>Git</th><th>Checkpoint</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+      wrap.innerHTML = '<table><thead><tr><th>Project</th><th>Running In</th><th>Git</th><th>Checkpoint</th><th>Actions</th></tr></thead><tbody>' + rows + '</tbody></table>';
 
       wrap.querySelectorAll('button[data-proj-act]').forEach((btn) => {
         btn.addEventListener('click', async () => {
@@ -1651,7 +2151,7 @@ export function getDashboardHtml(): string {
     const linkEl = document.getElementById('mobilePushAppLink');
     let topic = (explicitTopic || '').trim();
     if (!topic) {
-      const digits = (phone || '').replace(/\D/g, '');
+      const digits = (phone || '').replace(/\\D/g, '');
       if (digits && window.crypto?.subtle) {
         const bytes = new TextEncoder().encode('relaycode-mobile:' + digits);
         const digest = await window.crypto.subtle.digest('SHA-256', bytes);
@@ -1688,7 +2188,7 @@ export function getDashboardHtml(): string {
       await updateMobilePushPreview(mp.phoneNumber || '', mp.topic || '');
       document.getElementById('descMobilePush').textContent = mp.phoneNumber
         ? 'Phone Alerts → ' + mp.phoneNumber + (mp.topic ? ' (' + mp.topic + ')' : '')
-        : 'Instant mobile push · just enter your mobile number (no SID or API keys)';
+        : 'Instant mobile push via ntfy app';
 
       document.getElementById('notifDesktop').checked = Boolean(cfg.notifications?.desktop);
       document.getElementById('notifTgEnabled').checked = Boolean(cfg.notifications?.telegram?.enabled);
@@ -1742,7 +2242,8 @@ export function getDashboardHtml(): string {
       document.getElementById('cfgMaxRequeues').value = cfg.maxRequeues;
       document.getElementById('cfgBackoff').value = (cfg.fallbackBackoffMinutes || [30, 60, 120]).join(', ');
 
-      document.getElementById('serviceDot').className = 'dot ' + (data.serviceInstalled ? 'green' : '');
+      document.getElementById('serviceDot').className = 'status-dot ' + (data.serviceInstalled ? 'live' : '');
+      document.getElementById('serviceBadge').className = 'badge ' + (data.serviceInstalled ? 'live' : '');
       document.getElementById('serviceLabel').textContent = data.serviceInstalled ? 'installed' : 'not installed';
 
       const doc = data.doctor || {};
@@ -1771,7 +2272,7 @@ export function getDashboardHtml(): string {
       if (state.activeTab === 'overview') {
         document.getElementById('pageSub').textContent = state.homePath;
       }
-      const dotCls = 'dot ' + (state.daemonRunning ? 'green' : '');
+      const dotCls = 'status-dot ' + (state.daemonRunning ? 'live' : '');
       document.getElementById('daemonDot').className = dotCls;
       document.getElementById('footerDaemonDot').className = dotCls;
       document.getElementById('daemonLabel').textContent = state.daemonRunning
@@ -1792,12 +2293,20 @@ export function getDashboardHtml(): string {
       document.getElementById('statWaiting').textContent = String(data.counts?.waiting ?? 0);
       document.getElementById('statCompleted').textContent = String(data.counts?.completed ?? 0);
 
+      const waitingJob = state.jobs.find((j) => ['waiting', 'pending'].includes(j.status));
+      document.getElementById('statNextReset').textContent = waitingJob
+        ? ('next: ' + formatCountdown(waitingJob.resume_at_utc, waitingJob.status))
+        : 'idle';
+      const attn = data.counts?.attention ?? 0;
+      document.getElementById('statAttentionLabel').textContent = attn > 0 ? (attn + ' need review') : 'isolated git';
+
       document.getElementById('btnQuickConnect').style.display =
-        connCount < instCount ? 'inline-block' : 'none';
+        connCount < instCount ? 'inline-flex' : 'none';
 
       const n = data.notifications || {};
       const enabledCount = [
         n.desktop,
+        n.mobilePush?.enabled,
         n.sms?.enabled,
         n.whatsapp?.enabled,
         n.telegram?.enabled,
@@ -1806,10 +2315,15 @@ export function getDashboardHtml(): string {
       ].filter(Boolean).length;
       document.getElementById('navNotifCount').textContent = String(enabledCount);
 
-      const alertBadgeCount = (data.counts?.waiting ?? 0) + (data.counts?.running ?? 0) + (data.counts?.attention ?? 0);
+      const alertBadgeCount = (data.counts?.waiting ?? 0) + (data.counts?.running ?? 0) + attn;
       document.title = alertBadgeCount > 0
         ? '(' + alertBadgeCount + ') RelayCode Control Center'
         : 'RelayCode Control Center';
+
+      const syncBadge = document.getElementById('syncBadge');
+      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      syncBadge.textContent = state.daemonRunning ? ('Live · ' + nowStr) : ('Synced · ' + nowStr);
+      syncBadge.className = 'badge ' + (state.daemonRunning ? 'live' : '');
 
       const auditText = (data.auditLogs || [])
         .map((a) => '[' + a.created_at.slice(0, 19).replace('T', ' ') + '] ' + a.event + ': ' + a.message)
