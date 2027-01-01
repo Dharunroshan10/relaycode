@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as ResEdit from 'resedit';
@@ -173,7 +174,12 @@ if (process.env.RELAYCODE_SIGN_PFX && fs.existsSync(process.env.RELAYCODE_SIGN_P
   runBin(signtool, signArgs);
 }
 
-console.log('[5/5] Verifying standalone executable...');
+console.log('[5/5] Verifying standalone executable & generating checksums.txt...');
 const ver = execFileSync(exePath, ['--version'], { encoding: 'utf8', windowsHide: true }).trim();
+const exeHash = crypto.createHash('sha256').update(fs.readFileSync(exePath)).digest('hex');
+const checksumPath = path.join(outDir, 'checksums.txt');
+fs.writeFileSync(checksumPath, `${exeHash}  RelayCode-Windows.exe\n`, 'utf8');
 const sizeMb = (fs.statSync(exePath).size / (1024 * 1024)).toFixed(1);
+console.log(`SHA-256: ${exeHash}`);
+console.log(`Checksums: ${checksumPath}`);
 console.log(`SUCCESS: ${exePath} (${sizeMb} MB) --version => ${ver}`);

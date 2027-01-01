@@ -337,6 +337,113 @@
       color: var(--fg-subtle);
     }
 
+    /* Windows 1-Line PowerShell Installer Box */
+    .install-box {
+      margin: 0 auto 20px;
+      max-width: 720px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #0c0c0f;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      overflow: hidden;
+      text-align: left;
+    }
+    .install-box-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 14px;
+      background: #141418;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      font-size: 12px;
+      color: var(--fg-muted);
+    }
+    .install-box-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-weight: 500;
+      color: var(--fg);
+    }
+    .install-box-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #5ce690;
+      background: rgba(0, 202, 82, 0.1);
+      border: 1px solid rgba(0, 202, 82, 0.25);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .install-box-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+    }
+    .install-cmd {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #ededed;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: thin;
+      padding-bottom: 2px;
+    }
+    .install-cmd .cmd-prompt {
+      color: #5ce690;
+      user-select: none;
+      margin-right: 8px;
+    }
+    .install-copy-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #ededed;
+      color: #09090b;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: transform 120ms ease, background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .install-copy-btn:hover { background: #ffffff; }
+    .install-copy-btn:active { transform: scale(0.97); }
+    .install-copy-btn.copied {
+      background: #00ca52;
+      border-color: #00ca52;
+      color: #041209;
+    }
+    .install-hint {
+      margin: 0 auto 22px;
+      max-width: 720px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--fg-muted);
+    }
+    .install-hint strong { color: #ededed; font-weight: 500; }
+    .price-alt-link {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--fg-subtle);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .price-alt-link:hover { color: var(--fg-muted); }
+    @media (max-width: 640px) {
+      .install-box-top { flex-wrap: wrap; }
+      .install-box-row { flex-direction: column; align-items: stretch; }
+      .install-copy-btn { justify-content: center; width: 100%; }
+    }
+
     /* 3-Pane Centerpiece Desktop App Frame */
     .app-frame {
       margin: 68px auto 0;
@@ -1472,9 +1579,9 @@
       </div>
       <div class="header-right">
         <a class="btn sm" href="/app">Web App</a>
-        <a class="btn primary sm" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>
+        <a class="btn primary sm" href="#install-windows">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.55 10.35 4.5v7.1H3V5.55zm8.35-1.19L21 3v8.6h-9.65V4.36zM3 12.6h7.35v7.1L3 18.65V12.6zm8.35 0H21V21l-9.65-1.36V12.6z"/></svg>
-          <span>Download .exe</span>
+          <span>Install for Windows</span>
         </a>
         <button class="menu-toggle" type="button" id="menuToggle" aria-label="Toggle menu" aria-expanded="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
@@ -1491,18 +1598,18 @@
     <a href="#support">Contact</a>
     <a href="/app">Open Web App</a>
     <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
-    <a class="btn primary" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download style="margin-top:12px;">Download .exe</a>
+    <a class="btn primary" href="#install-windows" style="margin-top:12px;">Install for Windows</a>
   </nav>
 
   <main id="top">
     <!-- Hero Section -->
     <section class="hero">
       <div class="container">
-        <a class="announce-pill stagger-0" href="#alerts-card">
+        <a class="announce-pill stagger-0" href="#install-windows">
           <span class="pill-badge" aria-hidden="true">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
           </span>
-          <span>Zero-SID Phone Alerts via ntfy</span>
+          <span>Free Telegram Alerts + Zero-SmartScreen Windows Install</span>
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
         </a>
 
@@ -1526,15 +1633,33 @@
           Save structured checkpoints on your computer, wait safely through 5-hour quota resets or laptop sleep, get instant phone alerts, and resume in an isolated git worktree without touching <code>main</code>.
         </p>
 
+        <div class="install-box stagger-3" id="install-windows" aria-label="Windows 1-line installer">
+          <div class="install-box-top">
+            <span class="install-box-label">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.55 10.35 4.5v7.1H3V5.55zm8.35-1.19L21 3v8.6h-9.65V4.36zM3 12.6h7.35v7.1L3 18.65V12.6zm8.35 0H21V21l-9.65-1.36V12.6z"/></svg>
+              <span>Windows Terminal (PowerShell)</span>
+            </span>
+            <span class="install-box-badge">SHA-256 verified · Recommended</span>
+          </div>
+          <div class="install-box-row">
+            <div class="install-cmd"><span class="cmd-prompt">PS&gt;</span><span id="installCmdText">irm https://raw.githubusercontent.com/Dharunroshan10/relaycode/main/public/install.ps1 | iex</span></div>
+            <button type="button" class="install-copy-btn" id="btnCopyInstallCmd" aria-label="Copy Windows install command">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              <span id="copyInstallLabel">Copy</span>
+            </button>
+          </div>
+        </div>
+        <p class="install-hint stagger-3">Press <strong>Win + X → Terminal</strong>, paste &amp; press <strong>Enter</strong> · Installs Desktop App icon, verifies SHA-256, zero SmartScreen warning.</p>
+
         <div class="hero-ctas stagger-3">
-          <a class="btn primary shine-wrap" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.55 10.35 4.5v7.1H3V5.55zm8.35-1.19L21 3v8.6h-9.65V4.36zM3 12.6h7.35v7.1L3 18.65V12.6zm8.35 0H21V21l-9.65-1.36V12.6z"/></svg>
-            <span>Download for Windows (.exe)</span>
-          </a>
           <a class="btn" href="/app">Open Web App</a>
           <a class="btn" href="#telegram-guide">Free Telegram Guide</a>
+          <a class="btn" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            <span>Direct .exe</span>
+          </a>
         </div>
-        <p class="hero-meta stagger-3">Double-click to auto-run &amp; auto-detect IDEs · Unsigned open-source build: click <strong style="color:#d4d4d8;">More info → Run anyway</strong> on first launch (or <a href="#connect" style="color:#d4d4d8;text-decoration:underline;">run from source</a>)</p>
+        <p class="hero-meta stagger-3">Prefer direct .exe? Click <strong style="color:#d4d4d8;">More info → Run anyway</strong> on Windows SmartScreen · MIT Open Source</p>
 
         <!-- Centerpiece 3-Pane Interactive Desktop App Mockup -->
         <div class="app-frame stagger-4" aria-label="Interactive RelayCode Control Center walkthrough">
@@ -1945,7 +2070,10 @@
                 <li>Manual-Edit Guard, Git Worktree Isolation &amp; Account-Switch Wake</li>
               </ul>
             </div>
-            <a class="btn" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download style="width:100%;">Download Free (.exe)</a>
+            <div style="text-align:center;">
+              <a class="btn" href="#install-windows" style="width:100%;">Install Free (Windows)</a>
+              <a class="price-alt-link" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>Direct .exe download</a>
+            </div>
           </article>
 
           <!-- Pro WhatsApp & SMS Tier -->
@@ -2006,7 +2134,10 @@
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </summary>
             <div class="faq-body">
-              New open-source Windows binaries without a commercial Authenticode certificate trigger Microsoft Defender SmartScreen until publisher reputation builds up. Click <strong>More info</strong> → <strong>Run anyway</strong> once, or run directly from source in terminal via <code>git clone</code> (zero SmartScreen warning).
+              New open-source Windows binaries without a commercial Authenticode certificate trigger Microsoft Defender SmartScreen when downloaded through Chrome or Edge.
+              <br /><br />
+              <strong>1. Recommended (no SmartScreen prompt):</strong> Use the <a href="#install-windows" style="color:#ededed;text-decoration:underline;">1-line PowerShell installer</a> above — the same method used by Bun, Claude Code, and uv. It downloads <code>RelayCode-Windows.exe</code>, verifies its SHA-256 checksum against <code>checksums.txt</code>, and creates a Desktop shortcut.<br />
+              <strong>2. Direct .exe download:</strong> If you downloaded the raw <code>.exe</code> in a browser, click <strong>More info</strong> → <strong>Run anyway</strong> once.
             </div>
           </details>
           <details class="faq-item">
@@ -2180,7 +2311,7 @@
             <h2>Stop losing hours to rate limits.</h2>
             <p>Download RelayCode, connect your coding agents once, and let the local daemon handle the wait.</p>
             <div class="hero-ctas">
-              <a class="btn primary shine-wrap" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>Download for Windows (.exe)</a>
+              <a class="btn primary shine-wrap" href="#install-windows">Install for Windows</a>
               <a class="btn" href="#connect">Run from Source (Git)</a>
               <a class="btn" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">View on GitHub</a>
             </div>
@@ -2652,6 +2783,44 @@ relaycode watch codex`,
     }
     document.getElementById('btnChoosePro')?.addEventListener('click', () => openContactWithSubject('Pro WhatsApp & SMS Alerts ($5/mo)'));
     document.getElementById('btnChooseTeam')?.addEventListener('click', () => openContactWithSubject('Team & BYOK Plan Inquiry'));
+
+    // Windows 1-line PowerShell installer command + origin swap on HTTPS deployments
+    (function initInstallCmd() {
+      const cmdEl = document.getElementById('installCmdText');
+      const copyBtn = document.getElementById('btnCopyInstallCmd');
+      const copyLabel = document.getElementById('copyInstallLabel');
+      if (!cmdEl || !copyBtn) return;
+
+      const isPublicHttps =
+        window.location.protocol === 'https:' &&
+        window.location.hostname !== 'localhost' &&
+        window.location.hostname !== '127.0.0.1';
+      if (isPublicHttps) {
+        cmdEl.textContent = 'irm ' + window.location.origin + '/install.ps1 | iex';
+      }
+
+      copyBtn.addEventListener('click', async () => {
+        const text = cmdEl.textContent.trim();
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        copyBtn.classList.add('copied');
+        if (copyLabel) copyLabel.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.classList.remove('copied');
+          if (copyLabel) copyLabel.textContent = 'Copy';
+        }, 2000);
+      });
+    })();
   </script>
 </body>
 </html>
