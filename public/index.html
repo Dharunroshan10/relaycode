@@ -1652,14 +1652,14 @@
         <p class="install-hint stagger-3">Press <strong>Win + X → Terminal</strong>, paste &amp; press <strong>Enter</strong> · Installs Desktop App icon, verifies SHA-256, zero SmartScreen warning.</p>
 
         <div class="hero-ctas stagger-3">
+          <button type="button" class="btn primary shine-wrap" id="btnHeroCopyInstall">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+            <span id="heroCopyInstallLabel">Copy PowerShell Installer</span>
+          </button>
           <a class="btn" href="/app">Open Web App</a>
           <a class="btn" href="#telegram-guide">Free Telegram Guide</a>
-          <a class="btn" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>Direct .exe</span>
-          </a>
         </div>
-        <p class="hero-meta stagger-3">Prefer direct .exe? Click <strong style="color:#d4d4d8;">More info → Run anyway</strong> on Windows SmartScreen · MIT Open Source</p>
+        <p class="hero-meta stagger-3">1. Copy command → 2. Press <strong style="color:#d4d4d8;">Win + X → Terminal</strong> → 3. Paste &amp; Enter · Zero SmartScreen warning</p>
 
         <!-- Centerpiece 3-Pane Interactive Desktop App Mockup -->
         <div class="app-frame stagger-4" aria-label="Interactive RelayCode Control Center walkthrough">
@@ -2070,9 +2070,8 @@
                 <li>Manual-Edit Guard, Git Worktree Isolation &amp; Account-Switch Wake</li>
               </ul>
             </div>
-            <div style="text-align:center;">
-              <a class="btn" href="#install-windows" style="width:100%;">Install Free (Windows)</a>
-              <a class="price-alt-link" href="https://github.com/Dharunroshan10/relaycode/releases/latest/download/RelayCode-Windows.exe" download>Direct .exe download</a>
+            <div>
+              <button type="button" class="btn" id="btnFreeCopyInstall" style="width:100%;">Copy PowerShell Install</button>
             </div>
           </article>
 
@@ -2130,14 +2129,11 @@
         <div class="faq-list reveal">
           <details class="faq-item" open>
             <summary>
-              <span>Why does Windows show "Windows protected your PC" on first launch?</span>
+              <span>How does the 1-line PowerShell installer avoid Windows SmartScreen?</span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
             </summary>
             <div class="faq-body">
-              New open-source Windows binaries without a commercial Authenticode certificate trigger Microsoft Defender SmartScreen when downloaded through Chrome or Edge.
-              <br /><br />
-              <strong>1. Recommended (no SmartScreen prompt):</strong> Use the <a href="#install-windows" style="color:#ededed;text-decoration:underline;">1-line PowerShell installer</a> above — the same method used by Bun, Claude Code, and uv. It downloads <code>RelayCode-Windows.exe</code>, verifies its SHA-256 checksum against <code>checksums.txt</code>, and creates a Desktop shortcut.<br />
-              <strong>2. Direct .exe download:</strong> If you downloaded the raw <code>.exe</code> in a browser, click <strong>More info</strong> → <strong>Run anyway</strong> once.
+              Raw <code>.exe</code> files downloaded through Chrome or Edge trigger Microsoft Defender SmartScreen until a commercial Authenticode certificate or download reputation builds up. The <a href="#install-windows" style="color:#ededed;text-decoration:underline;">1-line PowerShell installer</a> uses the same method as Bun, Claude Code, and uv: it downloads the release binary directly in PowerShell, verifies its SHA-256 hash against <code>checksums.txt</code>, creates a Desktop shortcut, and launches RelayCode cleanly.
             </div>
           </details>
           <details class="faq-item">
@@ -2799,7 +2795,7 @@ relaycode watch codex`,
         cmdEl.textContent = 'irm ' + window.location.origin + '/install.ps1 | iex';
       }
 
-      copyBtn.addEventListener('click', async () => {
+      async function copyInstallCommand(buttonEl, labelEl, origText) {
         const text = cmdEl.textContent.trim();
         try {
           await navigator.clipboard.writeText(text);
@@ -2813,13 +2809,26 @@ relaycode watch codex`,
           document.execCommand('copy');
           document.body.removeChild(ta);
         }
-        copyBtn.classList.add('copied');
-        if (copyLabel) copyLabel.textContent = 'Copied!';
+        if (buttonEl) buttonEl.classList.add('copied');
+        if (labelEl) labelEl.textContent = 'Copied! Paste in Terminal';
+        else if (buttonEl) buttonEl.textContent = 'Copied! Paste in Terminal';
         setTimeout(() => {
-          copyBtn.classList.remove('copied');
-          if (copyLabel) copyLabel.textContent = 'Copy';
-        }, 2000);
-      });
+          if (buttonEl) buttonEl.classList.remove('copied');
+          if (labelEl) labelEl.textContent = origText;
+          else if (buttonEl) buttonEl.textContent = origText;
+        }, 2200);
+      }
+
+      copyBtn.addEventListener('click', () => copyInstallCommand(copyBtn, copyLabel, 'Copy'));
+      const heroCopyBtn = document.getElementById('btnHeroCopyInstall');
+      const heroCopyLabel = document.getElementById('heroCopyInstallLabel');
+      if (heroCopyBtn) {
+        heroCopyBtn.addEventListener('click', () => copyInstallCommand(heroCopyBtn, heroCopyLabel, 'Copy PowerShell Installer'));
+      }
+      const freeCopyBtn = document.getElementById('btnFreeCopyInstall');
+      if (freeCopyBtn) {
+        freeCopyBtn.addEventListener('click', () => copyInstallCommand(freeCopyBtn, null, 'Copy PowerShell Install'));
+      }
     })();
   </script>
 </body>
