@@ -607,6 +607,50 @@ export function getDashboardHtml(): string {
     place-items: center;
     flex-shrink: 0;
     color: var(--text);
+    transition: background 180ms ease, border-color 180ms ease, color 180ms ease;
+  }
+  .app-icon-box svg {
+    display: block;
+    transition: filter 200ms ease, transform 180ms ease;
+  }
+  .app-icon-box.brand-antigravity svg {
+    filter: grayscale(1) brightness(1.85);
+  }
+  .app-card:hover .app-icon-box.brand-antigravity svg {
+    filter: none;
+    transform: scale(1.04);
+  }
+  .app-card:hover .app-icon-box.brand-claude-code {
+    color: #d97757;
+    border-color: rgba(217, 119, 87, 0.45);
+    background: #1a1210;
+  }
+  .app-card:hover .app-icon-box.brand-codex {
+    color: #09090b;
+    background: #ffffff;
+    border-color: #ffffff;
+  }
+  .runner-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-size: 0.8125rem;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .runner-item svg {
+    width: 0.9rem;
+    height: 0.9rem;
+    flex-shrink: 0;
+    opacity: 0.88;
+  }
+  .runner-state {
+    font-family: var(--mono);
+    font-size: 0.71875rem;
+    color: var(--muted);
+  }
+  .runner-state.live {
+    color: var(--accent-text);
   }
   .app-title {
     font-size: 0.9375rem;
@@ -1049,15 +1093,7 @@ export function getDashboardHtml(): string {
     </nav>
 
     <div class="sidebar-footer">
-      <div class="daemon-meta">
-        <span class="daemon-meta-left">
-          <span class="status-dot" id="footerDaemonDot"></span>
-          <span id="daemonLabel">Stopped</span>
-        </span>
-        <span class="muted">15s</span>
-      </div>
       <button type="button" class="primary full small" id="btnDaemonToggle">Start Daemon</button>
-      <button type="button" class="full small" id="btnSelfTest">Run Self-Test</button>
     </div>
   </aside>
 
@@ -1068,7 +1104,6 @@ export function getDashboardHtml(): string {
         <p class="page-sub" id="pageSub">—</p>
       </div>
       <div class="row-actions" id="headerActions">
-        <span class="badge" id="syncBadge" aria-live="polite">Synced</span>
         <button type="button" id="btnRefresh" aria-label="Refresh workspace and daemon state">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
           <span>Refresh</span>
@@ -1638,8 +1673,11 @@ export function getDashboardHtml(): string {
     return 'idle';
   }
 
-  function agentBrandIcon(agent) {
+  function agentBrandIcon(agent, colored = false) {
     if (agent === 'antigravity') {
+      if (colored) {
+        return '<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><mask height="23" id="agy-mask-rc" maskUnits="userSpaceOnUse" width="24" x="0" y="1"><path d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z" fill="#fff"/></mask><g mask="url(#agy-mask-rc)"><g filter="url(#agy-f1)"><path d="M-1.018-3.992c-.408 3.591 2.686 6.89 6.91 7.37 4.225.48 7.98-2.043 8.387-5.633.408-3.59-2.686-6.89-6.91-7.37-4.225-.479-7.98 2.043-8.387 5.633z" fill="#FFE432"/></g><g filter="url(#agy-f2)"><path d="M15.269 7.747c1.058 4.557 5.691 7.374 10.348 6.293 4.657-1.082 7.575-5.653 6.516-10.21-1.058-4.556-5.691-7.374-10.348-6.292-4.657 1.082-7.575 5.653-6.516 10.21z" fill="#FC413D"/></g><g filter="url(#agy-f3)"><path d="M-12.443 10.804c1.338 4.703 7.36 7.11 13.453 5.378 6.092-1.733 9.947-6.95 8.61-11.652C8.282-.173 2.26-2.58-3.833-.848-9.925.884-13.78 6.1-12.443 10.804z" fill="#00B95C"/></g><g filter="url(#agy-f4)"><path d="M9.932 27.617c1.04 4.482 5.384 7.303 9.7 6.3 4.316-1.002 6.971-5.448 5.93-9.93-1.04-4.483-5.384-7.304-9.7-6.301-4.316 1.002-6.971 5.448-5.93 9.93z" fill="#3186FF"/></g><g filter="url(#agy-f5)"><path d="M2.572-8.185C.392-3.329 2.778 2.472 7.9 4.771c5.122 2.3 11.042.227 13.222-4.63 2.18-4.855-.205-10.656-5.327-12.955-5.122-2.3-11.042-.227-13.222 4.63z" fill="#FBBC04"/></g><g filter="url(#agy-f6)"><path d="M-3.267 38.686c-5.277-2.072 3.742-19.117 5.984-24.83 2.243-5.712 8.34-8.664 13.616-6.592 5.278 2.071 11.533 13.482 9.29 19.195-2.242 5.713-23.613 14.298-28.89 12.227z" fill="#3186FF"/></g></g><defs><filter id="agy-f1" x="-3.3" y="-11.9" width="19.8" height="17.6" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="1.1"/></filter><filter id="agy-f2" x="4.3" y="-13.5" width="38.9" height="38.6" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="5.4"/></filter><filter id="agy-f3" x="-21.9" y="-10.6" width="41" height="36.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.6"/></filter><filter id="agy-f4" x="1" y="8.8" width="33.5" height="34.1" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4.4"/></filter><filter id="agy-f5" x="-6.1" y="-21.7" width="36" height="35.3" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="4"/></filter><filter id="agy-f6" x="-12" y="-.5" width="45.1" height="46.5" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="3.5"/></filter></defs></svg>';
+      }
       return '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z"/></svg>';
     }
     if (agent === 'claude-code') {
@@ -1851,14 +1889,15 @@ export function getDashboardHtml(): string {
 
   function formatRunners(runners) {
     if (!runners || !runners.length) {
-      return '<span class="badge">registered</span>';
+      return '<span class="runner-state">registered</span>';
     }
-    return '<div class="runner-stack">' + runners.map((r) => {
+    return '<div class="runner-stack" style="gap:0.75rem;">' + runners.map((r) => {
       const k = statusKind(r.state);
-      const badgeCls = k === 'live' ? 'badge live' : 'badge';
-      return '<span class="' + badgeCls + '" title="' + esc(r.taskPreview || r.lastSeenAt) + '">' +
-        '<span class="status-dot ' + k + '"></span>' +
-        esc(r.appLabel + ' · ' + r.state) +
+      const stateCls = k === 'live' ? 'runner-state live' : 'runner-state';
+      return '<span class="runner-item" title="' + esc(r.taskPreview || r.lastSeenAt) + '">' +
+        agentBrandIcon(r.agent, false) +
+        '<span>' + esc(r.appLabel) + '</span>' +
+        '<span class="' + stateCls + '">' + esc(r.state) + '</span>' +
       '</span>';
     }).join('') + '</div>';
   }
@@ -1920,13 +1959,13 @@ export function getDashboardHtml(): string {
         '<div>' +
           '<div class="app-card-head">' +
             '<div class="app-identity">' +
-              '<span class="app-icon-box">' + agentBrandIcon(c.agent) + '</span>' +
+              '<span class="app-icon-box brand-' + esc(c.agent) + '">' + agentBrandIcon(c.agent, true) + '</span>' +
               '<div>' +
                 '<div class="app-title">' + esc(c.displayName) + '</div>' +
                 '<div class="app-mode">' + esc(mode) + '</div>' +
               '</div>' +
             '</div>' +
-            '<span class="' + badgeCls + '"><span class="status-dot ' + k + '"></span>' + esc(badgeText) + '</span>' +
+            '<span class="' + badgeCls + '">' + esc(badgeText) + '</span>' +
           '</div>' +
           '<div class="app-account-box" style="margin-top:0.875rem;">' + esc(acct.accountLabel || 'Not signed in') + fp + '</div>' +
           '<div class="app-checks" style="margin-top:0.75rem;">' +
@@ -1980,7 +2019,7 @@ export function getDashboardHtml(): string {
     });
 
     if (!jobs.length) {
-      wrap.innerHTML = '<div class="empty">' + (allJobs.length ? 'No jobs match this filter.' : 'No jobs yet. Use <strong>Run Self-Test</strong> in the sidebar to verify end-to-end auto-resume.') + '</div>';
+      wrap.innerHTML = '<div class="empty">' + (allJobs.length ? 'No jobs match this filter.' : 'No jobs queued yet.') + '</div>';
       return;
     }
     const rows = jobs.map((j) => {
@@ -2274,10 +2313,6 @@ export function getDashboardHtml(): string {
       }
       const dotCls = 'status-dot ' + (state.daemonRunning ? 'live' : '');
       document.getElementById('daemonDot').className = dotCls;
-      document.getElementById('footerDaemonDot').className = dotCls;
-      document.getElementById('daemonLabel').textContent = state.daemonRunning
-        ? ('Running · ' + data.daemon.pid)
-        : 'Stopped';
 
       const toggleBtn = document.getElementById('btnDaemonToggle');
       toggleBtn.textContent = state.daemonRunning ? 'Stop Daemon' : 'Start Daemon';
@@ -2319,11 +2354,6 @@ export function getDashboardHtml(): string {
       document.title = alertBadgeCount > 0
         ? '(' + alertBadgeCount + ') RelayCode Control Center'
         : 'RelayCode Control Center';
-
-      const syncBadge = document.getElementById('syncBadge');
-      const nowStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      syncBadge.textContent = state.daemonRunning ? ('Live · ' + nowStr) : ('Synced · ' + nowStr);
-      syncBadge.className = 'badge ' + (state.daemonRunning ? 'live' : '');
 
       const auditText = (data.auditLogs || [])
         .map((a) => '[' + a.created_at.slice(0, 19).replace('T', ' ') + '] ' + a.event + ': ' + a.message)
@@ -2544,23 +2574,6 @@ export function getDashboardHtml(): string {
       showToast('Daemon ' + action + ' requested');
       setTimeout(refreshAll, 600);
     } catch (err) { showToast(err.message, true); } finally { btn.disabled = false; }
-  });
-
-  document.getElementById('btnSelfTest').addEventListener('click', async (e) => {
-    const btn = e.currentTarget; btn.disabled = true;
-    const orig = btn.textContent;
-    btn.textContent = 'Testing…';
-    try {
-      const res = await api('/api/diagnostics/self-test', { method: 'POST' });
-      showToast(res.ok ? 'Self-test passed' : ('Self-test: ' + (res.job?.status || 'failed')), !res.ok);
-      switchTab('overview');
-      await refreshAll();
-      if (res.job?.id) await loadJobDetail(res.job.id);
-    } catch (err) {
-      showToast('Self-test failed: ' + err.message, true);
-    } finally {
-      btn.textContent = orig; btn.disabled = false;
-    }
   });
 
   setInterval(() => {
