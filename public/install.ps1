@@ -199,10 +199,43 @@ Write-Host "  Dashboard: http://127.0.0.1:4321"
 Write-Host ""
 
 if (-not $NoLaunch) {
-  Write-Host "Launching RelayCode..."
-  if ($LaunchArgs) {
-    Start-Process -FilePath $LaunchExe -ArgumentList $LaunchArgs -WorkingDirectory $InstallDir
-  } else {
-    Start-Process -FilePath $LaunchExe -WorkingDirectory $InstallDir
+  Write-Host "[5/5] Starting RelayCode background service..."
+  try {
+    if ($LaunchArgs) {
+      & $LaunchExe $FinalFile daemon start | Out-Null
+    } else {
+      & $LaunchExe daemon start | Out-Null
+    }
+    Write-Host "  Background auto-resume daemon: RUNNING" -ForegroundColor Green
+  } catch {
+    Write-Host "  Background daemon start warning: $($_.Exception.Message)" -ForegroundColor Yellow
   }
+
+  try {
+    if ($LaunchArgs) {
+      & $LaunchExe $FinalFile daemon service install | Out-Null
+    } else {
+      & $LaunchExe daemon service install | Out-Null
+    }
+    Write-Host "  Auto-start on Windows login: ENABLED" -ForegroundColor Green
+  } catch {
+    Write-Host "  Login auto-start skipped (you can enable it anytime in the Control Center)." -ForegroundColor Yellow
+  }
+
+  $UiAlreadyUp = $false
+  try {
+    $resp = Invoke-WebRequest -Uri 'http://127.0.0.1:4321/api/overview' -TimeoutSec 2 -UseBasicParsing
+    if ($resp.StatusCode -eq 200) { $UiAlreadyUp = $true }
+  } catch { }
+
+  if (-not $UiAlreadyUp) {
+    if ($LaunchArgs) {
+      Start-Process -FilePath $LaunchExe -ArgumentList @("`"$FinalFile`"", 'ui', '--port', '4321', '--no-open') -WorkingDirectory $InstallDir -WindowStyle Hidden
+    } else {
+      Start-Process -FilePath $LaunchExe -ArgumentList @('ui', '--port', '4321', '--no-open') -WorkingDirectory $InstallDir -WindowStyle Hidden
+    }
+    Start-Sleep -Milliseconds 1200
+  }
+  Start-Process 'http://127.0.0.1:4321'
+  Write-Host "  Control Center running in background at http://127.0.0.1:4321" -ForegroundColor Green
 }
