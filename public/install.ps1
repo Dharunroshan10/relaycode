@@ -3,7 +3,8 @@ param(
   [string]$DownloadBaseUrl = "https://github.com/Dharunroshan10/relaycode/releases/latest/download",
   [switch]$NoLaunch,
   [switch]$SkipShortcuts,
-  [switch]$SkipPath
+  [switch]$SkipPath,
+  [switch]$ForceExe
 )
 
 $ErrorActionPreference = 'Stop'
@@ -11,14 +12,26 @@ $PrevProgressPreference = $ProgressPreference
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
-$ExeName = 'RelayCode-Windows.exe'
 $BaseUrl = $DownloadBaseUrl.TrimEnd('/')
-$ExeUrl = "$BaseUrl/$ExeName"
 $ChecksumUrl = "$BaseUrl/checksums.txt"
-$TargetExe = Join-Path $InstallDir $ExeName
-$TmpExe = Join-Path $InstallDir "$ExeName.tmp"
 $TmpChecksum = Join-Path $InstallDir 'checksums.txt.tmp'
 $CmdShim = Join-Path $InstallDir 'relaycode.cmd'
+$CurlCmd = Get-Command curl.exe -ErrorAction SilentlyContinue
+
+function Test-CompatibleNode {
+  $nodeCmd = Get-Command node.exe -ErrorAction SilentlyContinue
+  if (-not $nodeCmd) { return $null }
+  try {
+    $vRaw = (& $nodeCmd.Source -v).Trim().TrimStart('v')
+    $parts = $vRaw.Split('.')
+    $maj = [int]$parts[0]
+    $min = [int]$parts[1]
+    if ($maj -gt 22 -or ($maj -eq 22 -and $min -ge 13)) {
+      return $nodeCmd.Source
+    }
+  } catch { }
+  return $null
+}
 
 Write-Host ""
 Write-Host "RelayCode Windows Installer" -ForegroundColor Cyan
@@ -30,56 +43,95 @@ if (-not (Test-Path -LiteralPath $InstallDir)) {
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 }
 
+$TmpTarget = $null
+$LaunchExe = $null
+$LaunchArgs = $null
+
 try {
   Write-Host "[1/4] Downloading checksums.txt..."
-  Invoke-WebRequest -Uri $ChecksumUrl -OutFile $TmpChecksum -UseBasicParsing
+  if ($CurlCmd) {
+    & $CurlCmd.Source -fsSL --retry 3 --retry-delay 1 $ChecksumUrl -o $TmpChecksum
+    if ($LASTEXITCODE -ne 0) { throw "Failed to download checksums.txt (curl exit $LASTEXITCODE)." }
+  } else {
+    Invoke-WebRequest -Uri $ChecksumUrl -OutFile $TmpChecksum -UseBasicParsing
+  }
 
-  $ExpectedHash = $null
+  $Checksums = @{}
   foreach ($line in (Get-Content -LiteralPath $TmpChecksum)) {
     $trimmed = $line.Trim()
     if (-not $trimmed) { continue }
     $parts = $trimmed -split '\s+'
     if ($parts.Length -ge 2) {
+      $hashVal = $parts[0].Trim().ToLower()
       $filePart = $parts[$parts.Length - 1].TrimStart('*').Trim()
-      if ($filePart -eq $ExeName) {
-        $ExpectedHash = $parts[0].Trim().ToLower()
-        break
+      if ($hashVal -match '^[0-9a-f]{64}$') {
+        $Checksums[$filePart] = $hashVal
       }
     }
   }
-  if (-not $ExpectedHash -or $ExpectedHash -notmatch '^[0-9a-f]{64}$') {
-    throw "Could not find a valid SHA-256 entry for $ExeName in checksums.txt."
+
+  $NodeExe = if (-not $ForceExe) { Test-CompatibleNode } else { $null }
+  $UseFastBundle = ($null -ne $NodeExe) -and $Checksums.ContainsKey('relaycode.cjs')
+
+  if ($UseFastBundle) {
+    $ArtifactName = 'relaycode.cjs'
+    $SizeLabel = '~1.9 MB (fast Node.js runtime detected)'
+  } else {
+    $ArtifactName = 'RelayCode-Windows.exe'
+    $SizeLabel = '~88 MB (standalone Windows runtime)'
   }
 
-  Write-Host "[2/4] Downloading $ExeName (~88 MB)..."
-  Invoke-WebRequest -Uri $ExeUrl -OutFile $TmpExe -UseBasicParsing
+  if (-not $Checksums.ContainsKey($ArtifactName)) {
+    throw "Could not find a valid SHA-256 entry for $ArtifactName in checksums.txt."
+  }
+
+  $ExpectedHash = $Checksums[$ArtifactName]
+  $DownloadUrl = "$BaseUrl/$ArtifactName"
+  $FinalFile = Join-Path $InstallDir $ArtifactName
+  $TmpTarget = Join-Path $InstallDir "$ArtifactName.tmp"
+
+  Write-Host "[2/4] Downloading $ArtifactName $SizeLabel..."
+  if ($CurlCmd) {
+    & $CurlCmd.Source -fL --retry 5 --retry-delay 2 --progress-bar $DownloadUrl -o $TmpTarget
+    if ($LASTEXITCODE -ne 0) { throw "Failed to download $ArtifactName (curl exit $LASTEXITCODE)." }
+  } else {
+    Invoke-WebRequest -Uri $DownloadUrl -OutFile $TmpTarget -UseBasicParsing
+  }
 
   Write-Host "[3/4] Verifying SHA-256 integrity..."
-  $ActualHash = (Get-FileHash -LiteralPath $TmpExe -Algorithm SHA256).Hash.ToLower()
+  $ActualHash = (Get-FileHash -LiteralPath $TmpTarget -Algorithm SHA256).Hash.ToLower()
   if ($ActualHash -ne $ExpectedHash) {
-    Remove-Item -LiteralPath $TmpExe -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $TmpTarget -Force -ErrorAction SilentlyContinue
     throw "SHA-256 mismatch! Expected $ExpectedHash, got $ActualHash. Download aborted."
   }
   Write-Host "  SHA-256 verified: $ActualHash" -ForegroundColor Green
 
   try {
-    Move-Item -LiteralPath $TmpExe -Destination $TargetExe -Force
+    Move-Item -LiteralPath $TmpTarget -Destination $FinalFile -Force
   } catch {
-    throw "Could not replace $TargetExe. If RelayCode is already running, close it and re-run this installer. Details: $($_.Exception.Message)"
+    throw "Could not replace $FinalFile. If RelayCode is already running, close it and re-run this installer. Details: $($_.Exception.Message)"
+  }
+
+  Write-Host "[4/4] Creating CLI shim, PATH entry, and shortcuts..."
+  $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
+  if ($UseFastBundle) {
+    [System.IO.File]::WriteAllText($CmdShim, "@`"$NodeExe`" `"%~dp0$ArtifactName`" %*`r`n", $Utf8NoBom)
+    $LaunchExe = $NodeExe
+    $LaunchArgs = "`"$FinalFile`""
+  } else {
+    [System.IO.File]::WriteAllText($CmdShim, "@`"%~dp0$ArtifactName`" %*`r`n", $Utf8NoBom)
+    $LaunchExe = $FinalFile
+    $LaunchArgs = $null
   }
 } finally {
   $ProgressPreference = $PrevProgressPreference
   if (Test-Path -LiteralPath $TmpChecksum) {
     Remove-Item -LiteralPath $TmpChecksum -Force -ErrorAction SilentlyContinue
   }
-  if (Test-Path -LiteralPath $TmpExe) {
-    Remove-Item -LiteralPath $TmpExe -Force -ErrorAction SilentlyContinue
+  if ($TmpTarget -and (Test-Path -LiteralPath $TmpTarget)) {
+    Remove-Item -LiteralPath $TmpTarget -Force -ErrorAction SilentlyContinue
   }
 }
-
-Write-Host "[4/4] Creating CLI shim, PATH entry, and shortcuts..."
-$Utf8NoBom = New-Object System.Text.UTF8Encoding $false
-[System.IO.File]::WriteAllText($CmdShim, "@`"%~dp0$ExeName`" %*`r`n", $Utf8NoBom)
 
 if (-not $SkipPath) {
   $UserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
@@ -114,9 +166,9 @@ if (-not $SkipShortcuts) {
   if ($DesktopDir -and (Test-Path -LiteralPath $DesktopDir)) {
     $DesktopLnk = Join-Path $DesktopDir 'RelayCode.lnk'
     $sc = $WshShell.CreateShortcut($DesktopLnk)
-    $sc.TargetPath = $TargetExe
+    $sc.TargetPath = $LaunchExe
+    if ($LaunchArgs) { $sc.Arguments = $LaunchArgs }
     $sc.WorkingDirectory = $InstallDir
-    $sc.IconLocation = "$TargetExe,0"
     $sc.Description = 'RelayCode Desktop Control Center'
     $sc.Save()
     $DesktopShortcutCreated = $true
@@ -127,9 +179,9 @@ if (-not $SkipShortcuts) {
   if ($ProgramsDir -and (Test-Path -LiteralPath $ProgramsDir)) {
     $StartLnk = Join-Path $ProgramsDir 'RelayCode.lnk'
     $sc2 = $WshShell.CreateShortcut($StartLnk)
-    $sc2.TargetPath = $TargetExe
+    $sc2.TargetPath = $LaunchExe
+    if ($LaunchArgs) { $sc2.Arguments = $LaunchArgs }
     $sc2.WorkingDirectory = $InstallDir
-    $sc2.IconLocation = "$TargetExe,0"
     $sc2.Description = 'RelayCode Desktop Control Center'
     $sc2.Save()
     Write-Host "  Start Menu shortcut created: $StartLnk"
@@ -138,7 +190,7 @@ if (-not $SkipShortcuts) {
 
 Write-Host ""
 Write-Host "RelayCode installed successfully!" -ForegroundColor Green
-Write-Host "  App:       $TargetExe"
+Write-Host "  Location:  $InstallDir"
 Write-Host "  CLI:       relaycode (open a new terminal if not yet recognized)"
 if ($DesktopShortcutCreated) {
   Write-Host "  Shortcut:  Desktop -> RelayCode"
@@ -148,5 +200,9 @@ Write-Host ""
 
 if (-not $NoLaunch) {
   Write-Host "Launching RelayCode..."
-  Start-Process -FilePath $TargetExe -WorkingDirectory $InstallDir
+  if ($LaunchArgs) {
+    Start-Process -FilePath $LaunchExe -ArgumentList $LaunchArgs -WorkingDirectory $InstallDir
+  } else {
+    Start-Process -FilePath $LaunchExe -WorkingDirectory $InstallDir
+  }
 }

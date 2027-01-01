@@ -47,7 +47,11 @@ function getEntryScriptPath(): string {
       return fileURLToPath(import.meta.url);
     }
   } catch {
-    // Fallback for bundled SEA executables
+    // Fallback for bundled CJS or SEA executables
+  }
+  const argScript = process.argv[1];
+  if (argScript && /\.(c|m)?js$/i.test(argScript) && fs.existsSync(argScript)) {
+    return path.resolve(argScript);
   }
   return process.execPath;
 }

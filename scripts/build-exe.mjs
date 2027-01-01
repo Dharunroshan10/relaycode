@@ -177,9 +177,15 @@ if (process.env.RELAYCODE_SIGN_PFX && fs.existsSync(process.env.RELAYCODE_SIGN_P
 console.log('[5/5] Verifying standalone executable & generating checksums.txt...');
 const ver = execFileSync(exePath, ['--version'], { encoding: 'utf8', windowsHide: true }).trim();
 const exeHash = crypto.createHash('sha256').update(fs.readFileSync(exePath)).digest('hex');
+const bundleHash = crypto.createHash('sha256').update(fs.readFileSync(bundlePath)).digest('hex');
 const checksumPath = path.join(outDir, 'checksums.txt');
-fs.writeFileSync(checksumPath, `${exeHash}  RelayCode-Windows.exe\n`, 'utf8');
+fs.writeFileSync(
+  checksumPath,
+  `${exeHash}  RelayCode-Windows.exe\n${bundleHash}  relaycode.cjs\n`,
+  'utf8',
+);
 const sizeMb = (fs.statSync(exePath).size / (1024 * 1024)).toFixed(1);
-console.log(`SHA-256: ${exeHash}`);
+console.log(`SHA-256 (exe): ${exeHash}`);
+console.log(`SHA-256 (cjs): ${bundleHash}`);
 console.log(`Checksums: ${checksumPath}`);
 console.log(`SUCCESS: ${exePath} (${sizeMb} MB) --version => ${ver}`);
