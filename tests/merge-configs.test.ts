@@ -123,10 +123,11 @@ describe('merge-configs', () => {
   });
 
   it('installs embedded SKILL.md and checkpoint schema even when skill directory is absent on disk', () => {
-    const onDiskSkill = fs.readFileSync(path.resolve('skill/SKILL.md'), 'utf8').trim();
-    const onDiskSchema = fs.readFileSync(path.resolve('skill/references/checkpoint-schema.md'), 'utf8').trim();
-    expect(EMBEDDED_SKILL_MD.trim()).toBe(onDiskSkill);
-    expect(EMBEDDED_CHECKPOINT_SCHEMA_MD.trim()).toBe(onDiskSchema);
+    const normalizeEol = (s: string) => s.replace(/\r\n/g, '\n').trim();
+    const onDiskSkill = normalizeEol(fs.readFileSync(path.resolve('skill/SKILL.md'), 'utf8'));
+    const onDiskSchema = normalizeEol(fs.readFileSync(path.resolve('skill/references/checkpoint-schema.md'), 'utf8'));
+    expect(normalizeEol(EMBEDDED_SKILL_MD)).toBe(onDiskSkill);
+    expect(normalizeEol(EMBEDDED_CHECKPOINT_SCHEMA_MD)).toBe(onDiskSchema);
 
     const targetDir = path.join(dir, 'standalone-skill');
     const results = installSkillFiles(path.join(dir, 'missing-skill-dir'), targetDir);
