@@ -1637,12 +1637,16 @@
           <div class="install-box-top">
             <span class="install-box-label">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.55 10.35 4.5v7.1H3V5.55zm8.35-1.19L21 3v8.6h-9.65V4.36zM3 12.6h7.35v7.1L3 18.65V12.6zm8.35 0H21V21l-9.65-1.36V12.6z"/></svg>
-              <span>Windows Terminal (PowerShell)</span>
+              <span>Windows Terminal</span>
+              <span style="display:inline-flex;gap:4px;margin-left:6px;">
+                <button type="button" class="win-pill-btn active" id="shellTabPs">PowerShell</button>
+                <button type="button" class="win-pill-btn" id="shellTabCmd">CMD</button>
+              </span>
             </span>
-            <span class="install-box-badge">SHA-256 verified · Recommended</span>
+            <span class="install-box-badge">SHA-256 verified · ~10s</span>
           </div>
           <div class="install-box-row">
-            <div class="install-cmd"><span class="cmd-prompt">PS&gt;</span><span id="installCmdText">irm https://raw.githubusercontent.com/Dharunroshan10/relaycode/main/public/install.ps1 | iex</span></div>
+            <div class="install-cmd"><span class="cmd-prompt" id="cmdPromptBadge">PS&gt;</span><span id="installCmdText">irm https://relaycode-pi.vercel.app/i | iex</span></div>
             <button type="button" class="install-copy-btn" id="btnCopyInstallCmd" aria-label="Copy Windows install command">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
               <span id="copyInstallLabel">Copy</span>
@@ -2780,20 +2784,35 @@ relaycode watch codex`,
     document.getElementById('btnChoosePro')?.addEventListener('click', () => openContactWithSubject('Pro WhatsApp & SMS Alerts ($5/mo)'));
     document.getElementById('btnChooseTeam')?.addEventListener('click', () => openContactWithSubject('Team & BYOK Plan Inquiry'));
 
-    // Windows 1-line PowerShell installer command + origin swap on HTTPS deployments
+    // Windows 1-line PowerShell / CMD installer command + origin swap on HTTPS deployments
     (function initInstallCmd() {
       const cmdEl = document.getElementById('installCmdText');
+      const promptEl = document.getElementById('cmdPromptBadge');
       const copyBtn = document.getElementById('btnCopyInstallCmd');
       const copyLabel = document.getElementById('copyInstallLabel');
+      const tabPs = document.getElementById('shellTabPs');
+      const tabCmd = document.getElementById('shellTabCmd');
       if (!cmdEl || !copyBtn) return;
 
       const isPublicHttps =
         window.location.protocol === 'https:' &&
         window.location.hostname !== 'localhost' &&
         window.location.hostname !== '127.0.0.1';
-      if (isPublicHttps) {
-        cmdEl.textContent = 'irm ' + window.location.origin + '/install.ps1 | iex';
+      const baseOrigin = isPublicHttps ? window.location.origin : 'https://relaycode-pi.vercel.app';
+      const psCmd = 'irm ' + baseOrigin + '/i | iex';
+      const cmdExeCmd = 'powershell "' + psCmd + '"';
+      let currentShell = 'ps';
+
+      function renderShellCmd(mode) {
+        currentShell = mode;
+        cmdEl.textContent = mode === 'cmd' ? cmdExeCmd : psCmd;
+        if (promptEl) promptEl.textContent = mode === 'cmd' ? 'C:\\>' : 'PS>';
+        if (tabPs) tabPs.classList.toggle('active', mode === 'ps');
+        if (tabCmd) tabCmd.classList.toggle('active', mode === 'cmd');
       }
+      renderShellCmd('ps');
+      if (tabPs) tabPs.addEventListener('click', () => renderShellCmd('ps'));
+      if (tabCmd) tabCmd.addEventListener('click', () => renderShellCmd('cmd'));
 
       async function copyInstallCommand(buttonEl, labelEl, origText) {
         const text = cmdEl.textContent.trim();

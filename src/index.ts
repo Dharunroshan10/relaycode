@@ -548,6 +548,23 @@ async function runMainCli(): Promise<void> {
     });
 
   program
+    .command('update')
+    .description('Download and install the latest RelayCode release directly from terminal')
+    .option('--no-launch', 'Update without launching the Control Center')
+    .action(async (opts: { launch: boolean }) => {
+      const { execFileSync } = await import('node:child_process');
+      if (process.platform === 'win32') {
+        const extra = opts.launch ? '' : ' -NoLaunch';
+        const psCmd = `$s = irm 'https://relaycode-pi.vercel.app/i'; & ([scriptblock]::Create($s))${extra}`;
+        execFileSync('powershell.exe', ['-ExecutionPolicy', 'Bypass', '-Command', psCmd], {
+          stdio: 'inherit',
+        });
+        return;
+      }
+      console.log('Pull latest from git and run: npm install && npm run build');
+    });
+
+  program
     .command('ui')
     .description('Launch the local RelayCode web dashboard on http://127.0.0.1:<port>')
     .option('-p, --port <port>', 'Port to listen on (0 for ephemeral)', '4321')
