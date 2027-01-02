@@ -1378,7 +1378,7 @@ var require_command = __commonJS({
     var EventEmitter = require("node:events").EventEmitter;
     var childProcess = require("node:child_process");
     var path20 = require("node:path");
-    var fs17 = require("node:fs");
+    var fs18 = require("node:fs");
     var process3 = require("node:process");
     var { Argument: Argument2, humanReadableArgName } = require_argument();
     var { CommanderError: CommanderError2 } = require_error();
@@ -2359,7 +2359,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
        * @param {string} subcommandName
        */
       _checkForMissingExecutable(executableFile, executableDir, subcommandName) {
-        if (fs17.existsSync(executableFile)) return;
+        if (fs18.existsSync(executableFile)) return;
         const executableDirMessage = executableDir ? `searched for local subcommand relative to directory '${executableDir}'` : "no directory for search for local subcommand, use .executableDir() to supply a custom directory";
         const executableMissing = `'${executableFile}' does not exist
  - if '${subcommandName}' is not meant to be an executable command, remove description parameter from '.command()' and use '.description()' instead
@@ -2378,10 +2378,10 @@ Expecting one of '${allowedValues.join("', '")}'`);
         const sourceExt = [".js", ".ts", ".tsx", ".mjs", ".cjs"];
         function findFile(baseDir, baseName) {
           const localBin = path20.resolve(baseDir, baseName);
-          if (fs17.existsSync(localBin)) return localBin;
+          if (fs18.existsSync(localBin)) return localBin;
           if (sourceExt.includes(path20.extname(baseName))) return void 0;
           const foundExt = sourceExt.find(
-            (ext) => fs17.existsSync(`${localBin}${ext}`)
+            (ext) => fs18.existsSync(`${localBin}${ext}`)
           );
           if (foundExt) return `${localBin}${foundExt}`;
           return void 0;
@@ -2393,7 +2393,7 @@ Expecting one of '${allowedValues.join("', '")}'`);
         if (this._scriptPath) {
           let resolvedScriptPath;
           try {
-            resolvedScriptPath = fs17.realpathSync(this._scriptPath);
+            resolvedScriptPath = fs18.realpathSync(this._scriptPath);
           } catch {
             resolvedScriptPath = this._scriptPath;
           }
@@ -24504,6 +24504,7 @@ var init_checkpoint = __esm({
 // dist/storage/paths.js
 var paths_exports = {};
 __export(paths_exports, {
+  canonicalizePath: () => canonicalizePath,
   getCheckpointPath: () => getCheckpointPath,
   getDaemonLogPath: () => getDaemonLogPath,
   getDbPath: () => getDbPath,
@@ -24521,6 +24522,14 @@ __export(paths_exports, {
   getWorktreePath: () => getWorktreePath,
   getWorktreesDir: () => getWorktreesDir
 });
+function canonicalizePath(targetPath) {
+  const resolved = import_node_path2.default.resolve(targetPath);
+  try {
+    return import_node_fs2.default.realpathSync.native(resolved);
+  } catch {
+    return resolved;
+  }
+}
 function getRelaycodeHome2() {
   const envHome = process.env.RELAYCODE_HOME?.trim();
   if (envHome) {
@@ -24573,10 +24582,11 @@ function getSnapshotsDir(repoPath) {
 function getSnapshotDir(repoPath, jobId) {
   return import_node_path2.default.join(getSnapshotsDir(repoPath), jobId);
 }
-var import_node_os2, import_node_path2;
+var import_node_fs2, import_node_os2, import_node_path2;
 var init_paths = __esm({
   "dist/storage/paths.js"() {
     "use strict";
+    import_node_fs2 = __toESM(require("node:fs"), 1);
     import_node_os2 = __toESM(require("node:os"), 1);
     import_node_path2 = __toESM(require("node:path"), 1);
   }
@@ -24620,10 +24630,10 @@ function getDefaultGlobalConfig() {
   return GlobalConfigSchema.parse({});
 }
 function loadRawGlobalConfig(configPath = getGlobalConfigPath()) {
-  if (!import_node_fs2.default.existsSync(configPath)) {
+  if (!import_node_fs3.default.existsSync(configPath)) {
     return getDefaultGlobalConfig();
   }
-  const text = import_node_fs2.default.readFileSync(configPath, "utf8");
+  const text = import_node_fs3.default.readFileSync(configPath, "utf8");
   const parsed = JSON.parse(text);
   return GlobalConfigSchema.parse(parsed);
 }
@@ -24634,34 +24644,34 @@ function loadGlobalConfig(configPath = getGlobalConfigPath(), env = process.env)
 function saveGlobalConfig(config2, configPath = getGlobalConfigPath()) {
   const validated = GlobalConfigSchema.parse(config2);
   const dir = import_node_path3.default.dirname(configPath);
-  import_node_fs2.default.mkdirSync(dir, { recursive: true });
+  import_node_fs3.default.mkdirSync(dir, { recursive: true });
   const tempPath = `${configPath}.tmp.${process.pid}`;
-  import_node_fs2.default.writeFileSync(tempPath, JSON.stringify(validated, null, 2) + "\n", {
+  import_node_fs3.default.writeFileSync(tempPath, JSON.stringify(validated, null, 2) + "\n", {
     encoding: "utf8",
     mode: 384
   });
-  import_node_fs2.default.renameSync(tempPath, configPath);
+  import_node_fs3.default.renameSync(tempPath, configPath);
   try {
-    import_node_fs2.default.chmodSync(configPath, 384);
+    import_node_fs3.default.chmodSync(configPath, 384);
   } catch {
   }
 }
 function loadRepoConfig(repoPath) {
   const configPath = getRepoConfigPath(repoPath);
-  if (!import_node_fs2.default.existsSync(configPath)) {
+  if (!import_node_fs3.default.existsSync(configPath)) {
     return {};
   }
-  const text = import_node_fs2.default.readFileSync(configPath, "utf8");
+  const text = import_node_fs3.default.readFileSync(configPath, "utf8");
   const parsed = JSON.parse(text);
   return RepoConfigSchema.parse(parsed);
 }
 function saveRepoConfig(repoPath, config2) {
   const validated = RepoConfigSchema.parse(config2);
   const configPath = getRepoConfigPath(repoPath);
-  import_node_fs2.default.mkdirSync(import_node_path3.default.dirname(configPath), { recursive: true });
+  import_node_fs3.default.mkdirSync(import_node_path3.default.dirname(configPath), { recursive: true });
   const tempPath = `${configPath}.tmp.${process.pid}`;
-  import_node_fs2.default.writeFileSync(tempPath, JSON.stringify(validated, null, 2) + "\n", "utf8");
-  import_node_fs2.default.renameSync(tempPath, configPath);
+  import_node_fs3.default.writeFileSync(tempPath, JSON.stringify(validated, null, 2) + "\n", "utf8");
+  import_node_fs3.default.renameSync(tempPath, configPath);
 }
 function mergeEffectiveLimits(globalConfig2, repoConfig) {
   return {
@@ -24763,14 +24773,14 @@ function redactTextSecrets(text, config2) {
 }
 function ensureRelaycodeHome() {
   const dir = getRelaycodeHome2();
-  import_node_fs2.default.mkdirSync(dir, { recursive: true });
+  import_node_fs3.default.mkdirSync(dir, { recursive: true });
   return dir;
 }
-var import_node_fs2, import_node_path3, ENV_VAR_PATTERN;
+var import_node_fs3, import_node_path3, ENV_VAR_PATTERN;
 var init_config = __esm({
   "dist/storage/config.js"() {
     "use strict";
-    import_node_fs2 = __toESM(require("node:fs"), 1);
+    import_node_fs3 = __toESM(require("node:fs"), 1);
     import_node_path3 = __toESM(require("node:path"), 1);
     init_checkpoint();
     init_paths();
@@ -25026,12 +25036,12 @@ var init_antigravity = __esm({
 function resolveBinary2(override, configuredBin) {
   return override?.trim() || process.env.RELAYCODE_AGENT_BIN_CLAUDE_CODE?.trim() || configuredBin?.trim() || "claude";
 }
-var import_node_child_process3, import_node_fs3, import_node_path5, import_node_util2, execFileAsync2, ClaudeCodeAdapter;
+var import_node_child_process3, import_node_fs4, import_node_path5, import_node_util2, execFileAsync2, ClaudeCodeAdapter;
 var init_claude_code = __esm({
   "dist/adapters/claude-code.js"() {
     "use strict";
     import_node_child_process3 = require("node:child_process");
-    import_node_fs3 = __toESM(require("node:fs"), 1);
+    import_node_fs4 = __toESM(require("node:fs"), 1);
     import_node_path5 = __toESM(require("node:path"), 1);
     import_node_util2 = require("node:util");
     init_reset_parser();
@@ -25108,7 +25118,7 @@ var init_claude_code = __esm({
           args.push("--allowedTools", effective.claudeAllowedTools.join(","));
         }
         const mcpCandidate = opts.mcpConfigPath ?? opts.repoConfig?.agents?.claudeCode?.mcpConfigPath ?? import_node_path5.default.join(opts.repoPath, ".mcp.json");
-        if (mcpCandidate && import_node_fs3.default.existsSync(mcpCandidate)) {
+        if (mcpCandidate && import_node_fs4.default.existsSync(mcpCandidate)) {
           args.push("--mcp-config", mcpCandidate);
         }
         args.push("--permission-mode", "dontAsk", "--max-turns", String(opts.maxTurns), "--output-format", "stream-json");
@@ -25395,8 +25405,8 @@ async function tryLoadNodePty() {
   }
 }
 function appendHookEventToLog(event, eventsFile = getEventsPath()) {
-  import_node_fs4.default.mkdirSync(import_node_path7.default.dirname(eventsFile), { recursive: true });
-  import_node_fs4.default.appendFileSync(eventsFile, JSON.stringify(event) + "\n", "utf8");
+  import_node_fs5.default.mkdirSync(import_node_path7.default.dirname(eventsFile), { recursive: true });
+  import_node_fs5.default.appendFileSync(eventsFile, JSON.stringify(event) + "\n", "utf8");
 }
 function buildWatchHookEvent(agent, cwd, line, parsedReset) {
   return {
@@ -25505,13 +25515,13 @@ async function runWatchedCommand(opts) {
     });
   });
 }
-var import_node_child_process5, import_node_crypto2, import_node_fs4, import_node_path7;
+var import_node_child_process5, import_node_crypto2, import_node_fs5, import_node_path7;
 var init_pty_wrapper = __esm({
   "dist/adapters/pty-wrapper.js"() {
     "use strict";
     import_node_child_process5 = require("node:child_process");
     import_node_crypto2 = __toESM(require("node:crypto"), 1);
-    import_node_fs4 = __toESM(require("node:fs"), 1);
+    import_node_fs5 = __toESM(require("node:fs"), 1);
     import_node_path7 = __toESM(require("node:path"), 1);
     init_reset_parser();
     init_paths();
@@ -25533,10 +25543,10 @@ function generateId(prefix) {
 }
 function readCheckpoint(repoPath) {
   const filePath = getCheckpointPath(repoPath);
-  if (!import_node_fs5.default.existsSync(filePath)) {
+  if (!import_node_fs6.default.existsSync(filePath)) {
     return null;
   }
-  const text = import_node_fs5.default.readFileSync(filePath, "utf8");
+  const text = import_node_fs6.default.readFileSync(filePath, "utf8");
   const parsed = JSON.parse(text);
   return CheckpointSchema.parse(parsed);
 }
@@ -25563,10 +25573,10 @@ function writeCheckpoint(input2) {
     updated_at: now,
     git_fingerprint: input2.git_fingerprint ?? existing?.git_fingerprint
   });
-  import_node_fs5.default.mkdirSync(import_node_path8.default.dirname(filePath), { recursive: true });
+  import_node_fs6.default.mkdirSync(import_node_path8.default.dirname(filePath), { recursive: true });
   const tempPath = `${filePath}.tmp.${process.pid}.${import_node_crypto3.default.randomBytes(2).toString("hex")}`;
-  import_node_fs5.default.writeFileSync(tempPath, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
-  import_node_fs5.default.renameSync(tempPath, filePath);
+  import_node_fs6.default.writeFileSync(tempPath, JSON.stringify(checkpoint, null, 2) + "\n", "utf8");
+  import_node_fs6.default.renameSync(tempPath, filePath);
   return checkpoint;
 }
 function markCheckpointComplete(repoPath, summary) {
@@ -25593,16 +25603,16 @@ function markCheckpointComplete(repoPath, summary) {
   });
   const filePath = getCheckpointPath(resolved);
   const tempPath = `${filePath}.tmp.${process.pid}.${import_node_crypto3.default.randomBytes(2).toString("hex")}`;
-  import_node_fs5.default.writeFileSync(tempPath, JSON.stringify(updated, null, 2) + "\n", "utf8");
-  import_node_fs5.default.renameSync(tempPath, filePath);
+  import_node_fs6.default.writeFileSync(tempPath, JSON.stringify(updated, null, 2) + "\n", "utf8");
+  import_node_fs6.default.renameSync(tempPath, filePath);
   return updated;
 }
-var import_node_crypto3, import_node_fs5, import_node_path8;
+var import_node_crypto3, import_node_fs6, import_node_path8;
 var init_checkpoint_store = __esm({
   "dist/storage/checkpoint-store.js"() {
     "use strict";
     import_node_crypto3 = __toESM(require("node:crypto"), 1);
-    import_node_fs5 = __toESM(require("node:fs"), 1);
+    import_node_fs6 = __toESM(require("node:fs"), 1);
     import_node_path8 = __toESM(require("node:path"), 1);
     init_checkpoint();
     init_paths();
@@ -25701,11 +25711,11 @@ function asNotificationLogRecord(row) {
     created_at: String(row.created_at)
   };
 }
-var import_node_fs6, import_node_path9, cachedSqliteModule, SCHEMA_SQL, RelayCodeDB;
+var import_node_fs7, import_node_path9, cachedSqliteModule, SCHEMA_SQL, RelayCodeDB;
 var init_db = __esm({
   "dist/storage/db.js"() {
     "use strict";
-    import_node_fs6 = __toESM(require("node:fs"), 1);
+    import_node_fs7 = __toESM(require("node:fs"), 1);
     import_node_path9 = __toESM(require("node:path"), 1);
     init_paths();
     cachedSqliteModule = null;
@@ -25798,7 +25808,7 @@ CREATE INDEX IF NOT EXISTS idx_notification_logs_created ON notification_logs(id
       }
       static async open(dbPath = getDbPath()) {
         if (dbPath !== ":memory:") {
-          import_node_fs6.default.mkdirSync(import_node_path9.default.dirname(dbPath), { recursive: true });
+          import_node_fs7.default.mkdirSync(import_node_path9.default.dirname(dbPath), { recursive: true });
         }
         const { DatabaseSync } = await loadSqliteModule();
         const db = new DatabaseSync(dbPath);
@@ -25820,7 +25830,7 @@ CREATE INDEX IF NOT EXISTS idx_notification_logs_created ON notification_logs(id
         verification_command, diff_summary, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-        const resolvedRepo = import_node_path9.default.resolve(input2.repo_path);
+        const resolvedRepo = canonicalizePath(input2.repo_path);
         stmt.run(input2.id, resolvedRepo, input2.agent, input2.status, input2.session_id ?? null, input2.checkpoint_path ?? null, input2.fingerprint_json ?? null, input2.snapshot_dir ?? null, input2.worktree_path ?? null, input2.branch_name ?? null, input2.resume_at_utc, input2.requeue_count ?? 0, input2.reset_source ?? null, input2.last_error ?? null, input2.verification_command ?? null, input2.diff_summary ?? null, now, now);
         this.upsertProject(resolvedRepo);
         const created = this.getJob(input2.id);
@@ -25842,7 +25852,7 @@ CREATE INDEX IF NOT EXISTS idx_notification_logs_created ON notification_logs(id
         }
         if (opts?.repoPath) {
           conditions.push("repo_path = ?");
-          params.push(import_node_path9.default.resolve(opts.repoPath));
+          params.push(canonicalizePath(opts.repoPath));
         }
         const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
         const limit = opts?.limit ?? 100;
@@ -25872,7 +25882,7 @@ CREATE INDEX IF NOT EXISTS idx_notification_logs_created ON notification_logs(id
         });
       }
       findActiveJobForRepo(repoPath) {
-        const resolved = import_node_path9.default.resolve(repoPath);
+        const resolved = canonicalizePath(repoPath);
         const row = this.db.prepare(`SELECT * FROM jobs WHERE repo_path = ? AND status IN ('pending', 'waiting', 'running') ORDER BY created_at DESC LIMIT 1`).get(resolved);
         return row ? asJobRecord(row) : null;
       }
@@ -25930,7 +25940,7 @@ CREATE INDEX IF NOT EXISTS idx_notification_logs_created ON notification_logs(id
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`).run(key, value, now);
       }
       upsertProject(repoPath, name) {
-        const resolved = import_node_path9.default.resolve(repoPath);
+        const resolved = canonicalizePath(repoPath);
         const displayName = name?.trim() || import_node_path9.default.basename(resolved) || resolved;
         const now = (/* @__PURE__ */ new Date()).toISOString();
         this.db.prepare(`INSERT INTO projects (path, name, added_at, last_seen_at) VALUES (?, ?, ?, ?)
@@ -25942,7 +25952,7 @@ CREATE INDEX IF NOT EXISTS idx_notification_logs_created ON notification_logs(id
         return asProjectRecord(row);
       }
       removeProject(repoPath) {
-        const resolved = import_node_path9.default.resolve(repoPath);
+        const resolved = canonicalizePath(repoPath);
         const res = this.db.prepare("DELETE FROM projects WHERE path = ?").run(resolved);
         return Number(res.changes) > 0;
       }
@@ -26055,7 +26065,7 @@ async function getRepoRoot(cwd) {
   if (res.exitCode !== 0)
     return null;
   const trimmed = res.stdout.trim();
-  return trimmed ? import_node_path10.default.resolve(trimmed) : null;
+  return trimmed ? canonicalizePath(trimmed) : null;
 }
 async function getCurrentBranch(repoPath) {
   const res = await runGit(repoPath, ["rev-parse", "--abbrev-ref", "HEAD"], {
@@ -26074,12 +26084,12 @@ async function ensureRelaycodeExcluded(repoPath) {
     return;
   const gitDir = import_node_path10.default.resolve(repoPath, res.stdout.trim());
   const excludeFile = import_node_path10.default.join(gitDir, "info", "exclude");
-  import_node_fs7.default.mkdirSync(import_node_path10.default.dirname(excludeFile), { recursive: true });
-  const existing = import_node_fs7.default.existsSync(excludeFile) ? import_node_fs7.default.readFileSync(excludeFile, "utf8") : "";
+  import_node_fs8.default.mkdirSync(import_node_path10.default.dirname(excludeFile), { recursive: true });
+  const existing = import_node_fs8.default.existsSync(excludeFile) ? import_node_fs8.default.readFileSync(excludeFile, "utf8") : "";
   const lines = existing.split(/\r?\n/).map((l) => l.trim());
   if (!lines.includes(".relaycode/") && !lines.includes(".relaycode")) {
     const prefix = existing && !existing.endsWith("\n") ? "\n" : "";
-    import_node_fs7.default.appendFileSync(excludeFile, `${prefix}.relaycode/
+    import_node_fs8.default.appendFileSync(excludeFile, `${prefix}.relaycode/
 `, "utf8");
   }
 }
@@ -26109,12 +26119,12 @@ async function captureFingerprint(repoPath) {
     const absPath = import_node_path10.default.join(repoPath, relPath);
     untrackedHasher.update(relPath.replace(/\\/g, "/"));
     untrackedHasher.update("\0");
-    if (import_node_fs7.default.existsSync(absPath)) {
-      const stat = import_node_fs7.default.lstatSync(absPath);
+    if (import_node_fs8.default.existsSync(absPath)) {
+      const stat = import_node_fs8.default.lstatSync(absPath);
       if (stat.isSymbolicLink()) {
-        untrackedHasher.update(`symlink:${import_node_fs7.default.readlinkSync(absPath)}`);
+        untrackedHasher.update(`symlink:${import_node_fs8.default.readlinkSync(absPath)}`);
       } else if (stat.isFile()) {
-        untrackedHasher.update(import_node_fs7.default.readFileSync(absPath));
+        untrackedHasher.update(import_node_fs8.default.readFileSync(absPath));
       }
     }
     untrackedHasher.update("\0");
@@ -26192,32 +26202,32 @@ async function captureWorkspaceSnapshot(repoPath, jobId) {
   await ensureRelaycodeExcluded(repoPath);
   const fingerprint = await captureFingerprint(repoPath);
   const snapshotDir = getSnapshotDir(repoPath, jobId);
-  import_node_fs7.default.rmSync(snapshotDir, { recursive: true, force: true });
-  import_node_fs7.default.mkdirSync(snapshotDir, { recursive: true });
+  import_node_fs8.default.rmSync(snapshotDir, { recursive: true, force: true });
+  import_node_fs8.default.mkdirSync(snapshotDir, { recursive: true });
   let patchBuf = Buffer.alloc(0);
   if (fingerprint.headSha !== "UNBORN") {
     patchBuf = await runGitBuffer(repoPath, ["diff", "HEAD", "--binary", "--", ".", ":!.relaycode"]);
   }
   const hasTrackedPatch = patchBuf.length > 0;
   if (hasTrackedPatch) {
-    import_node_fs7.default.writeFileSync(import_node_path10.default.join(snapshotDir, "tracked.patch"), patchBuf);
+    import_node_fs8.default.writeFileSync(import_node_path10.default.join(snapshotDir, "tracked.patch"), patchBuf);
   }
   const untrackedDir = import_node_path10.default.join(snapshotDir, "untracked");
   for (const relPath of fingerprint.untrackedFiles) {
     const src = import_node_path10.default.join(repoPath, relPath);
-    if (!import_node_fs7.default.existsSync(src))
+    if (!import_node_fs8.default.existsSync(src))
       continue;
-    const stat = import_node_fs7.default.lstatSync(src);
+    const stat = import_node_fs8.default.lstatSync(src);
     if (!stat.isFile())
       continue;
     const dst = import_node_path10.default.join(untrackedDir, relPath);
-    import_node_fs7.default.mkdirSync(import_node_path10.default.dirname(dst), { recursive: true });
-    import_node_fs7.default.copyFileSync(src, dst);
+    import_node_fs8.default.mkdirSync(import_node_path10.default.dirname(dst), { recursive: true });
+    import_node_fs8.default.copyFileSync(src, dst);
   }
   const srcCheckpoint = import_node_path10.default.join(repoPath, ".relaycode", "checkpoint.json");
-  const hasCheckpoint = import_node_fs7.default.existsSync(srcCheckpoint);
+  const hasCheckpoint = import_node_fs8.default.existsSync(srcCheckpoint);
   if (hasCheckpoint) {
-    import_node_fs7.default.copyFileSync(srcCheckpoint, import_node_path10.default.join(snapshotDir, "checkpoint.json"));
+    import_node_fs8.default.copyFileSync(srcCheckpoint, import_node_path10.default.join(snapshotDir, "checkpoint.json"));
   }
   const manifest = {
     jobId,
@@ -26227,19 +26237,19 @@ async function captureWorkspaceSnapshot(repoPath, jobId) {
     hasCheckpoint,
     capturedAt: (/* @__PURE__ */ new Date()).toISOString()
   };
-  import_node_fs7.default.writeFileSync(import_node_path10.default.join(snapshotDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
+  import_node_fs8.default.writeFileSync(import_node_path10.default.join(snapshotDir, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n", "utf8");
   return { snapshotDir, manifest, fingerprint };
 }
 async function createIsolatedWorktree(repoPath, jobId, snapshotDir) {
   await ensureRelaycodeExcluded(repoPath);
   const branchName = `relaycode/${jobId}`;
   const worktreePath = getWorktreePath(repoPath, jobId);
-  import_node_fs7.default.mkdirSync(import_node_path10.default.dirname(worktreePath), { recursive: true });
-  if (import_node_fs7.default.existsSync(worktreePath)) {
+  import_node_fs8.default.mkdirSync(import_node_path10.default.dirname(worktreePath), { recursive: true });
+  if (import_node_fs8.default.existsSync(worktreePath)) {
     await runGit(repoPath, ["worktree", "remove", "--force", worktreePath], {
       allowFailure: true
     });
-    import_node_fs7.default.rmSync(worktreePath, { recursive: true, force: true });
+    import_node_fs8.default.rmSync(worktreePath, { recursive: true, force: true });
   }
   const branchCheck = await runGit(repoPath, ["show-ref", "--verify", `refs/heads/${branchName}`], {
     allowFailure: true
@@ -26249,12 +26259,12 @@ async function createIsolatedWorktree(repoPath, jobId, snapshotDir) {
   } else {
     await runGit(repoPath, ["worktree", "add", "-b", branchName, worktreePath, "HEAD"]);
   }
-  if (snapshotDir && import_node_fs7.default.existsSync(snapshotDir)) {
+  if (snapshotDir && import_node_fs8.default.existsSync(snapshotDir)) {
     const manifestPath = import_node_path10.default.join(snapshotDir, "manifest.json");
-    const manifest = import_node_fs7.default.existsSync(manifestPath) ? JSON.parse(import_node_fs7.default.readFileSync(manifestPath, "utf8")) : null;
+    const manifest = import_node_fs8.default.existsSync(manifestPath) ? JSON.parse(import_node_fs8.default.readFileSync(manifestPath, "utf8")) : null;
     const patchPath = import_node_path10.default.join(snapshotDir, "tracked.patch");
-    if (manifest?.hasTrackedPatch !== false && import_node_fs7.default.existsSync(patchPath)) {
-      const patchSize = import_node_fs7.default.statSync(patchPath).size;
+    if (manifest?.hasTrackedPatch !== false && import_node_fs8.default.existsSync(patchPath)) {
+      const patchSize = import_node_fs8.default.statSync(patchPath).size;
       if (patchSize > 0) {
         const applyRes = await runGit(worktreePath, ["apply", "--whitespace=nowarn", patchPath], { allowFailure: true });
         if (applyRes.exitCode !== 0) {
@@ -26265,21 +26275,21 @@ async function createIsolatedWorktree(repoPath, jobId, snapshotDir) {
       }
     }
     const untrackedDir = import_node_path10.default.join(snapshotDir, "untracked");
-    if (manifest?.untrackedFiles && import_node_fs7.default.existsSync(untrackedDir)) {
+    if (manifest?.untrackedFiles && import_node_fs8.default.existsSync(untrackedDir)) {
       for (const relPath of manifest.untrackedFiles) {
         const src = import_node_path10.default.join(untrackedDir, relPath);
-        if (!import_node_fs7.default.existsSync(src))
+        if (!import_node_fs8.default.existsSync(src))
           continue;
         const dst = import_node_path10.default.join(worktreePath, relPath);
-        import_node_fs7.default.mkdirSync(import_node_path10.default.dirname(dst), { recursive: true });
-        import_node_fs7.default.copyFileSync(src, dst);
+        import_node_fs8.default.mkdirSync(import_node_path10.default.dirname(dst), { recursive: true });
+        import_node_fs8.default.copyFileSync(src, dst);
       }
     }
     const savedCheckpoint = import_node_path10.default.join(snapshotDir, "checkpoint.json");
-    if (import_node_fs7.default.existsSync(savedCheckpoint)) {
+    if (import_node_fs8.default.existsSync(savedCheckpoint)) {
       const dstCheckpoint = import_node_path10.default.join(worktreePath, ".relaycode", "checkpoint.json");
-      import_node_fs7.default.mkdirSync(import_node_path10.default.dirname(dstCheckpoint), { recursive: true });
-      import_node_fs7.default.copyFileSync(savedCheckpoint, dstCheckpoint);
+      import_node_fs8.default.mkdirSync(import_node_path10.default.dirname(dstCheckpoint), { recursive: true });
+      import_node_fs8.default.copyFileSync(savedCheckpoint, dstCheckpoint);
     }
   }
   return { worktreePath, branchName };
@@ -26316,18 +26326,18 @@ async function cleanupWorktree(repoPath, worktreePath) {
   await runGit(repoPath, ["worktree", "remove", "--force", worktreePath], {
     allowFailure: true
   });
-  if (import_node_fs7.default.existsSync(worktreePath)) {
-    import_node_fs7.default.rmSync(worktreePath, { recursive: true, force: true });
+  if (import_node_fs8.default.existsSync(worktreePath)) {
+    import_node_fs8.default.rmSync(worktreePath, { recursive: true, force: true });
   }
   await runGit(repoPath, ["worktree", "prune"], { allowFailure: true });
 }
-var import_node_child_process6, import_node_crypto4, import_node_fs7, import_node_path10, import_node_util4, execFileAsync4, GIT_MAX_BUFFER, TEST_FILE_PATTERN;
+var import_node_child_process6, import_node_crypto4, import_node_fs8, import_node_path10, import_node_util4, execFileAsync4, GIT_MAX_BUFFER, TEST_FILE_PATTERN;
 var init_guard = __esm({
   "dist/git/guard.js"() {
     "use strict";
     import_node_child_process6 = require("node:child_process");
     import_node_crypto4 = __toESM(require("node:crypto"), 1);
-    import_node_fs7 = __toESM(require("node:fs"), 1);
+    import_node_fs8 = __toESM(require("node:fs"), 1);
     import_node_path10 = __toESM(require("node:path"), 1);
     import_node_util4 = require("node:util");
     init_paths();
@@ -27676,9 +27686,9 @@ function findBinaryOnPath(name) {
   for (const dir of parts) {
     for (const ext of exts) {
       const candidate = import_node_path11.default.join(dir, process.platform === "win32" ? `${name}${ext}` : name);
-      if (import_node_fs8.default.existsSync(candidate)) {
+      if (import_node_fs9.default.existsSync(candidate)) {
         try {
-          const stat = import_node_fs8.default.statSync(candidate);
+          const stat = import_node_fs9.default.statSync(candidate);
           if (stat.isFile())
             return candidate;
         } catch {
@@ -27740,8 +27750,8 @@ async function detectEnvironment(projectDir = process.cwd(), homeDir = import_no
     const projectBase = import_node_path11.default.dirname(projectPaths.hooksFile ?? projectPaths.skillDir);
     agentResults[adapter.name] = {
       ...detection,
-      configDirExists: import_node_fs8.default.existsSync(globalBase),
-      projectDirExists: import_node_fs8.default.existsSync(projectBase)
+      configDirExists: import_node_fs9.default.existsSync(globalBase),
+      projectDirExists: import_node_fs9.default.existsSync(projectBase)
     };
   }));
   let gitInstalled = false;
@@ -27765,12 +27775,12 @@ async function detectEnvironment(projectDir = process.cwd(), homeDir = import_no
     gitVersion
   };
 }
-var import_node_child_process8, import_node_fs8, import_node_os3, import_node_path11;
+var import_node_child_process8, import_node_fs9, import_node_os3, import_node_path11;
 var init_detect = __esm({
   "dist/installer/detect.js"() {
     "use strict";
     import_node_child_process8 = require("node:child_process");
-    import_node_fs8 = __toESM(require("node:fs"), 1);
+    import_node_fs9 = __toESM(require("node:fs"), 1);
     import_node_os3 = __toESM(require("node:os"), 1);
     import_node_path11 = __toESM(require("node:path"), 1);
     init_registry();
@@ -27887,14 +27897,14 @@ Each repository stores its latest structured task checkpoint at \`.relaycode/che
 function backupFile(filePath) {
   const stamp = (/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-");
   const backupPath = `${filePath}.relaycode.bak.${stamp}`;
-  import_node_fs9.default.copyFileSync(filePath, backupPath);
+  import_node_fs10.default.copyFileSync(filePath, backupPath);
   return backupPath;
 }
 function readJsonObject(filePath) {
-  if (!import_node_fs9.default.existsSync(filePath)) {
+  if (!import_node_fs10.default.existsSync(filePath)) {
     return {};
   }
-  const text = import_node_fs9.default.readFileSync(filePath, "utf8").trim();
+  const text = import_node_fs10.default.readFileSync(filePath, "utf8").trim();
   if (!text)
     return {};
   const parsed = JSON.parse(text);
@@ -27904,10 +27914,10 @@ function readJsonObject(filePath) {
   return parsed;
 }
 function writeJsonWithBackup(filePath, nextObj, dryRun) {
-  const existed = import_node_fs9.default.existsSync(filePath);
+  const existed = import_node_fs10.default.existsSync(filePath);
   const nextText = JSON.stringify(nextObj, null, 2) + "\n";
   if (existed) {
-    const prevText = import_node_fs9.default.readFileSync(filePath, "utf8");
+    const prevText = import_node_fs10.default.readFileSync(filePath, "utf8");
     if (prevText === nextText) {
       return { filePath, action: "unchanged" };
     }
@@ -27919,11 +27929,11 @@ function writeJsonWithBackup(filePath, nextObj, dryRun) {
   if (existed) {
     backupPath = backupFile(filePath);
   } else {
-    import_node_fs9.default.mkdirSync(import_node_path12.default.dirname(filePath), { recursive: true });
+    import_node_fs10.default.mkdirSync(import_node_path12.default.dirname(filePath), { recursive: true });
   }
   const tmpPath = `${filePath}.tmp.${process.pid}`;
-  import_node_fs9.default.writeFileSync(tmpPath, nextText, "utf8");
-  import_node_fs9.default.renameSync(tmpPath, filePath);
+  import_node_fs10.default.writeFileSync(tmpPath, nextText, "utf8");
+  import_node_fs10.default.renameSync(tmpPath, filePath);
   return { filePath, action: existed ? "updated" : "created", backupPath };
 }
 function isRelaycodeCommand(cmd) {
@@ -27996,8 +28006,8 @@ function escapeTomlString(value) {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 function mergeCodexConfigToml(filePath, invocation, dryRun) {
-  const existed = import_node_fs9.default.existsSync(filePath);
-  const originalText = existed ? import_node_fs9.default.readFileSync(filePath, "utf8") : "";
+  const existed = import_node_fs10.default.existsSync(filePath);
+  const originalText = existed ? import_node_fs10.default.readFileSync(filePath, "utf8") : "";
   if (originalText.trim()) {
     parse3(originalText);
   }
@@ -28039,11 +28049,11 @@ ${managedBlock}
   if (existed) {
     backupPath = backupFile(filePath);
   } else {
-    import_node_fs9.default.mkdirSync(import_node_path12.default.dirname(filePath), { recursive: true });
+    import_node_fs10.default.mkdirSync(import_node_path12.default.dirname(filePath), { recursive: true });
   }
   const tmpPath = `${filePath}.tmp.${process.pid}`;
-  import_node_fs9.default.writeFileSync(tmpPath, nextText, "utf8");
-  import_node_fs9.default.renameSync(tmpPath, filePath);
+  import_node_fs10.default.writeFileSync(tmpPath, nextText, "utf8");
+  import_node_fs10.default.renameSync(tmpPath, filePath);
   return { filePath, action: existed ? "updated" : "created", backupPath };
 }
 function installSkillFiles(sourceSkillDir, targetSkillDir, dryRun) {
@@ -28055,9 +28065,9 @@ function installSkillFiles(sourceSkillDir, targetSkillDir, dryRun) {
   for (const { rel, embedded } of entries) {
     const src = import_node_path12.default.join(sourceSkillDir, rel);
     const dst = import_node_path12.default.join(targetSkillDir, rel);
-    const srcContent = import_node_fs9.default.existsSync(src) ? import_node_fs9.default.readFileSync(src, "utf8") : embedded;
-    const existed = import_node_fs9.default.existsSync(dst);
-    if (existed && import_node_fs9.default.readFileSync(dst, "utf8") === srcContent) {
+    const srcContent = import_node_fs10.default.existsSync(src) ? import_node_fs10.default.readFileSync(src, "utf8") : embedded;
+    const existed = import_node_fs10.default.existsSync(dst);
+    if (existed && import_node_fs10.default.readFileSync(dst, "utf8") === srcContent) {
       results.push({ filePath: dst, action: "unchanged" });
       continue;
     }
@@ -28069,15 +28079,15 @@ function installSkillFiles(sourceSkillDir, targetSkillDir, dryRun) {
     if (existed) {
       backupPath = backupFile(dst);
     } else {
-      import_node_fs9.default.mkdirSync(import_node_path12.default.dirname(dst), { recursive: true });
+      import_node_fs10.default.mkdirSync(import_node_path12.default.dirname(dst), { recursive: true });
     }
-    import_node_fs9.default.writeFileSync(dst, srcContent, "utf8");
+    import_node_fs10.default.writeFileSync(dst, srcContent, "utf8");
     results.push({ filePath: dst, action: existed ? "updated" : "created", backupPath });
   }
   return results;
 }
 function unmergeAntigravityHooks(filePath, dryRun) {
-  if (!import_node_fs9.default.existsSync(filePath)) {
+  if (!import_node_fs10.default.existsSync(filePath)) {
     return { filePath, action: "unchanged" };
   }
   const obj = readJsonObject(filePath);
@@ -28088,7 +28098,7 @@ function unmergeAntigravityHooks(filePath, dryRun) {
   return writeJsonWithBackup(filePath, obj, dryRun);
 }
 function unmergeMcpConfig(filePath, dryRun) {
-  if (!import_node_fs9.default.existsSync(filePath)) {
+  if (!import_node_fs10.default.existsSync(filePath)) {
     return { filePath, action: "unchanged" };
   }
   const obj = readJsonObject(filePath);
@@ -28104,7 +28114,7 @@ function unmergeMcpConfig(filePath, dryRun) {
   return writeJsonWithBackup(filePath, obj, dryRun);
 }
 function unmergeClaudeSettings(filePath, dryRun) {
-  if (!import_node_fs9.default.existsSync(filePath)) {
+  if (!import_node_fs10.default.existsSync(filePath)) {
     return { filePath, action: "unchanged" };
   }
   const obj = readJsonObject(filePath);
@@ -28136,7 +28146,7 @@ function unmergeClaudeSettings(filePath, dryRun) {
   return writeJsonWithBackup(filePath, obj, dryRun);
 }
 function unmergeCodexHooksJson(filePath, dryRun) {
-  if (!import_node_fs9.default.existsSync(filePath)) {
+  if (!import_node_fs10.default.existsSync(filePath)) {
     return { filePath, action: "unchanged" };
   }
   const obj = readJsonObject(filePath);
@@ -28171,10 +28181,10 @@ function unmergeCodexHooksJson(filePath, dryRun) {
   return writeJsonWithBackup(filePath, obj, dryRun);
 }
 function unmergeCodexConfigToml(filePath, dryRun) {
-  if (!import_node_fs9.default.existsSync(filePath)) {
+  if (!import_node_fs10.default.existsSync(filePath)) {
     return { filePath, action: "unchanged" };
   }
-  const originalText = import_node_fs9.default.readFileSync(filePath, "utf8");
+  const originalText = import_node_fs10.default.readFileSync(filePath, "utf8");
   const beginIdx = originalText.indexOf(TOML_BEGIN_MARKER);
   const endIdx = originalText.indexOf(TOML_END_MARKER);
   if (beginIdx === -1 || endIdx === -1 || endIdx <= beginIdx) {
@@ -28193,25 +28203,25 @@ function unmergeCodexConfigToml(filePath, dryRun) {
   }
   const backupPath = backupFile(filePath);
   const tmpPath = `${filePath}.tmp.${process.pid}`;
-  import_node_fs9.default.writeFileSync(tmpPath, nextText, "utf8");
-  import_node_fs9.default.renameSync(tmpPath, filePath);
+  import_node_fs10.default.writeFileSync(tmpPath, nextText, "utf8");
+  import_node_fs10.default.renameSync(tmpPath, filePath);
   return { filePath, action: "updated", backupPath };
 }
 function uninstallSkillFiles(targetSkillDir, dryRun) {
-  if (!import_node_fs9.default.existsSync(targetSkillDir)) {
+  if (!import_node_fs10.default.existsSync(targetSkillDir)) {
     return { filePath: targetSkillDir, action: "unchanged" };
   }
   if (dryRun) {
     return { filePath: targetSkillDir, action: "dry_run" };
   }
-  import_node_fs9.default.rmSync(targetSkillDir, { recursive: true, force: true });
+  import_node_fs10.default.rmSync(targetSkillDir, { recursive: true, force: true });
   return { filePath: targetSkillDir, action: "removed" };
 }
-var import_node_fs9, import_node_path12, TOML_BEGIN_MARKER, TOML_END_MARKER;
+var import_node_fs10, import_node_path12, TOML_BEGIN_MARKER, TOML_END_MARKER;
 var init_merge_configs = __esm({
   "dist/installer/merge-configs.js"() {
     "use strict";
-    import_node_fs9 = __toESM(require("node:fs"), 1);
+    import_node_fs10 = __toESM(require("node:fs"), 1);
     import_node_path12 = __toESM(require("node:path"), 1);
     init_dist();
     init_embedded_skill();
@@ -28263,15 +28273,15 @@ function detectIdeInstallation(agent, homeDir) {
   const programFiles = process.env.ProgramFiles ?? "C:\\Program Files";
   const checkCandidates = (candidates, prefixDirs) => {
     for (const c of candidates) {
-      if (import_node_fs10.default.existsSync(c))
+      if (import_node_fs11.default.existsSync(c))
         return { installed: true, idePath: c };
     }
     if (prefixDirs) {
       for (const { dir, prefix } of prefixDirs) {
-        if (!import_node_fs10.default.existsSync(dir))
+        if (!import_node_fs11.default.existsSync(dir))
           continue;
         try {
-          const hit = import_node_fs10.default.readdirSync(dir).find((entry) => entry.toLowerCase().startsWith(prefix));
+          const hit = import_node_fs11.default.readdirSync(dir).find((entry) => entry.toLowerCase().startsWith(prefix));
           if (hit)
             return { installed: true, idePath: import_node_path13.default.join(dir, hit) };
         } catch {
@@ -28307,9 +28317,9 @@ function detectIdeInstallation(agent, homeDir) {
 }
 function fileMtimeKey(filePath) {
   try {
-    if (!import_node_fs10.default.existsSync(filePath))
+    if (!import_node_fs11.default.existsSync(filePath))
       return "missing";
-    const st = import_node_fs10.default.statSync(filePath);
+    const st = import_node_fs11.default.statSync(filePath);
     return `${st.size}:${Math.round(st.mtimeMs)}`;
   } catch {
     return "err";
@@ -28326,10 +28336,10 @@ async function inspectAgentAccount(agent, homeDir = import_node_os4.default.home
       import_node_path13.default.join(homeDir, ".config", "Antigravity", "app_storage.json")
     ];
     for (const appStoragePath of appStorageCandidates) {
-      if (!import_node_fs10.default.existsSync(appStoragePath))
+      if (!import_node_fs11.default.existsSync(appStoragePath))
         continue;
       try {
-        const parsed = JSON.parse(import_node_fs10.default.readFileSync(appStoragePath, "utf8"));
+        const parsed = JSON.parse(import_node_fs11.default.readFileSync(appStoragePath, "utf8"));
         const liveUser = typeof parsed["agy.onboarding.lastLoginUsername"] === "string" ? parsed["agy.onboarding.lastLoginUsername"].trim() : "";
         if (liveUser) {
           return {
@@ -28344,9 +28354,9 @@ async function inspectAgentAccount(agent, homeDir = import_node_os4.default.home
       }
     }
     const accountsFile = import_node_path13.default.join(homeDir, ".gemini", "google_accounts.json");
-    if (import_node_fs10.default.existsSync(accountsFile)) {
+    if (import_node_fs11.default.existsSync(accountsFile)) {
       try {
-        const parsed = JSON.parse(import_node_fs10.default.readFileSync(accountsFile, "utf8"));
+        const parsed = JSON.parse(import_node_fs11.default.readFileSync(accountsFile, "utf8"));
         const active = typeof parsed.active === "string" ? parsed.active.trim() : "";
         if (active) {
           return {
@@ -28372,7 +28382,7 @@ async function inspectAgentAccount(agent, homeDir = import_node_os4.default.home
       };
     }
     const agyDir = import_node_path13.default.join(homeDir, ".gemini", "antigravity");
-    if (import_node_fs10.default.existsSync(agyDir)) {
+    if (import_node_fs11.default.existsSync(agyDir)) {
       return {
         loggedIn: "unknown",
         authMethod: "ide_session",
@@ -28400,9 +28410,9 @@ async function inspectAgentAccount(agent, homeDir = import_node_os4.default.home
     let oauthEmail = "";
     let oauthUuid = "";
     let userId = "";
-    if (import_node_fs10.default.existsSync(claudeJson)) {
+    if (import_node_fs11.default.existsSync(claudeJson)) {
       try {
-        const parsed = JSON.parse(import_node_fs10.default.readFileSync(claudeJson, "utf8"));
+        const parsed = JSON.parse(import_node_fs11.default.readFileSync(claudeJson, "utf8"));
         if (typeof parsed.userID === "string")
           userId = parsed.userID;
         if (parsed.oauthAccount && typeof parsed.oauthAccount === "object") {
@@ -28479,10 +28489,10 @@ async function inspectAgentAccount(agent, homeDir = import_node_os4.default.home
       };
     } else {
       status2 = {
-        loggedIn: import_node_fs10.default.existsSync(credJson) ? true : false,
-        authMethod: import_node_fs10.default.existsSync(credJson) ? "credentials_file" : "none",
-        accountLabel: import_node_fs10.default.existsSync(credJson) ? "Credentials present" : "Not signed in",
-        accountFingerprint: import_node_fs10.default.existsSync(credJson) ? shortHash(import_node_fs10.default.readFileSync(credJson)) : null,
+        loggedIn: import_node_fs11.default.existsSync(credJson) ? true : false,
+        authMethod: import_node_fs11.default.existsSync(credJson) ? "credentials_file" : "none",
+        accountLabel: import_node_fs11.default.existsSync(credJson) ? "Credentials present" : "Not signed in",
+        accountFingerprint: import_node_fs11.default.existsSync(credJson) ? shortHash(import_node_fs11.default.readFileSync(credJson)) : null,
         checkedAt
       };
     }
@@ -28500,9 +28510,9 @@ async function inspectAgentAccount(agent, homeDir = import_node_os4.default.home
   let jwtSub;
   let hasApiKeyInAuthFile = false;
   let hasTokensInAuthFile = false;
-  if (import_node_fs10.default.existsSync(authFile)) {
+  if (import_node_fs11.default.existsSync(authFile)) {
     try {
-      const rawBuf = import_node_fs10.default.readFileSync(authFile);
+      const rawBuf = import_node_fs11.default.readFileSync(authFile);
       authFileHash = shortHash(rawBuf);
       const parsed = JSON.parse(rawBuf.toString("utf8"));
       if (typeof parsed.OPENAI_API_KEY === "string" && parsed.OPENAI_API_KEY.trim()) {
@@ -28569,10 +28579,10 @@ async function inspectAgentAccount(agent, homeDir = import_node_os4.default.home
   return status;
 }
 function checkAntigravityHooksFile(filePath) {
-  if (!import_node_fs10.default.existsSync(filePath))
+  if (!import_node_fs11.default.existsSync(filePath))
     return false;
   try {
-    const obj = JSON.parse(import_node_fs10.default.readFileSync(filePath, "utf8"));
+    const obj = JSON.parse(import_node_fs11.default.readFileSync(filePath, "utf8"));
     const rc = obj.relaycode;
     if (!rc || typeof rc !== "object" || rc.enabled === false)
       return false;
@@ -28582,10 +28592,10 @@ function checkAntigravityHooksFile(filePath) {
   }
 }
 function checkMcpConfigFile(filePath) {
-  if (!import_node_fs10.default.existsSync(filePath))
+  if (!import_node_fs11.default.existsSync(filePath))
     return false;
   try {
-    const obj = JSON.parse(import_node_fs10.default.readFileSync(filePath, "utf8"));
+    const obj = JSON.parse(import_node_fs11.default.readFileSync(filePath, "utf8"));
     const servers = obj.mcpServers;
     return Boolean(servers && typeof servers === "object" && servers.relaycode);
   } catch {
@@ -28593,10 +28603,10 @@ function checkMcpConfigFile(filePath) {
   }
 }
 function checkClaudeHooksFile(filePath) {
-  if (!import_node_fs10.default.existsSync(filePath))
+  if (!import_node_fs11.default.existsSync(filePath))
     return false;
   try {
-    const obj = JSON.parse(import_node_fs10.default.readFileSync(filePath, "utf8"));
+    const obj = JSON.parse(import_node_fs11.default.readFileSync(filePath, "utf8"));
     const hooks = obj.hooks;
     if (!hooks || !Array.isArray(hooks.StopFailure))
       return false;
@@ -28611,10 +28621,10 @@ function checkClaudeHooksFile(filePath) {
   }
 }
 function checkCodexHooksFile(filePath) {
-  if (!import_node_fs10.default.existsSync(filePath))
+  if (!import_node_fs11.default.existsSync(filePath))
     return false;
   try {
-    const obj = JSON.parse(import_node_fs10.default.readFileSync(filePath, "utf8"));
+    const obj = JSON.parse(import_node_fs11.default.readFileSync(filePath, "utf8"));
     const hooks = obj.hooks;
     if (!hooks || !Array.isArray(hooks.Stop))
       return false;
@@ -28629,10 +28639,10 @@ function checkCodexHooksFile(filePath) {
   }
 }
 function checkCodexTomlFile(filePath) {
-  if (!import_node_fs10.default.existsSync(filePath))
+  if (!import_node_fs11.default.existsSync(filePath))
     return { mcp: false, hook: false };
   try {
-    const text = import_node_fs10.default.readFileSync(filePath, "utf8");
+    const text = import_node_fs11.default.readFileSync(filePath, "utf8");
     const parsed = parse3(text);
     const servers = parsed.mcp_servers;
     const mcp = Boolean(servers && typeof servers === "object" && servers.relaycode);
@@ -28656,7 +28666,7 @@ function inspectScopeFiles(agent, scope, projectDir, homeDir) {
   const adapter = getAdapter(agent);
   const paths = adapter.getConfigPaths(scope, projectDir, homeDir);
   const skillMd = import_node_path13.default.join(paths.skillDir, "SKILL.md");
-  const skillExists = import_node_fs10.default.existsSync(skillMd);
+  const skillExists = import_node_fs11.default.existsSync(skillMd);
   if (agent === "antigravity") {
     const hooksPath2 = paths.hooksFile;
     const mcpPath = paths.mcpConfigFile;
@@ -28668,8 +28678,8 @@ function inspectScopeFiles(agent, scope, projectDir, homeDir) {
       mcpConnected: mcpOk,
       skillConnected: skillExists,
       files: [
-        { kind: "hooks", label: "Lifecycle Hooks", filePath: hooksPath2, exists: import_node_fs10.default.existsSync(hooksPath2), connected: hooksOk },
-        { kind: "mcp", label: "MCP Server", filePath: mcpPath, exists: import_node_fs10.default.existsSync(mcpPath), connected: mcpOk },
+        { kind: "hooks", label: "Lifecycle Hooks", filePath: hooksPath2, exists: import_node_fs11.default.existsSync(hooksPath2), connected: hooksOk },
+        { kind: "mcp", label: "MCP Server", filePath: mcpPath, exists: import_node_fs11.default.existsSync(mcpPath), connected: mcpOk },
         { kind: "skill", label: "RelayCode Skill", filePath: skillMd, exists: skillExists, connected: skillExists }
       ]
     };
@@ -28689,8 +28699,8 @@ function inspectScopeFiles(agent, scope, projectDir, homeDir) {
         mcpConnected: mcpOk2,
         skillConnected: skillExists,
         files: [
-          { kind: "hooks", label: "StopFailure Hook", filePath: hooksPath2, exists: import_node_fs10.default.existsSync(hooksPath2), connected: hooksOk },
-          { kind: "mcp", label: "User MCP (~/.claude.json)", filePath: userClaudeJson, exists: import_node_fs10.default.existsSync(userClaudeJson), connected: userJsonMcpOk },
+          { kind: "hooks", label: "StopFailure Hook", filePath: hooksPath2, exists: import_node_fs11.default.existsSync(hooksPath2), connected: hooksOk },
+          { kind: "mcp", label: "User MCP (~/.claude.json)", filePath: userClaudeJson, exists: import_node_fs11.default.existsSync(userClaudeJson), connected: userJsonMcpOk },
           { kind: "skill", label: "RelayCode Skill", filePath: skillMd, exists: skillExists, connected: skillExists }
         ]
       };
@@ -28703,8 +28713,8 @@ function inspectScopeFiles(agent, scope, projectDir, homeDir) {
       mcpConnected: mcpOk,
       skillConnected: skillExists,
       files: [
-        { kind: "hooks", label: "StopFailure Hook", filePath: hooksPath2, exists: import_node_fs10.default.existsSync(hooksPath2), connected: hooksOk },
-        { kind: "mcp", label: "Project MCP (.mcp.json)", filePath: mcpPath, exists: import_node_fs10.default.existsSync(mcpPath), connected: mcpOk },
+        { kind: "hooks", label: "StopFailure Hook", filePath: hooksPath2, exists: import_node_fs11.default.existsSync(hooksPath2), connected: hooksOk },
+        { kind: "mcp", label: "Project MCP (.mcp.json)", filePath: mcpPath, exists: import_node_fs11.default.existsSync(mcpPath), connected: mcpOk },
         { kind: "skill", label: "RelayCode Skill", filePath: skillMd, exists: skillExists, connected: skillExists }
       ]
     };
@@ -28722,8 +28732,8 @@ function inspectScopeFiles(agent, scope, projectDir, homeDir) {
       mcpConnected: mcpOk,
       skillConnected: skillExists,
       files: [
-        { kind: "hooks", label: "Stop Hook", filePath: hooksPath, exists: import_node_fs10.default.existsSync(hooksPath), connected: hooksJsonOk },
-        { kind: "mcp", label: "Codex TOML (MCP + Stop)", filePath: tomlPath, exists: import_node_fs10.default.existsSync(tomlPath), connected: mcpOk && tomlState.hook },
+        { kind: "hooks", label: "Stop Hook", filePath: hooksPath, exists: import_node_fs11.default.existsSync(hooksPath), connected: hooksJsonOk },
+        { kind: "mcp", label: "Codex TOML (MCP + Stop)", filePath: tomlPath, exists: import_node_fs11.default.existsSync(tomlPath), connected: mcpOk && tomlState.hook },
         { kind: "skill", label: "RelayCode Skill", filePath: skillMd, exists: skillExists, connected: skillExists }
       ]
     };
@@ -28734,7 +28744,7 @@ function inspectScopeFiles(agent, scope, projectDir, homeDir) {
     mcpConnected: true,
     skillConnected: skillExists,
     files: [
-      { kind: "hooks", label: "Project Stop Hook", filePath: hooksPath, exists: import_node_fs10.default.existsSync(hooksPath), connected: hooksJsonOk },
+      { kind: "hooks", label: "Project Stop Hook", filePath: hooksPath, exists: import_node_fs11.default.existsSync(hooksPath), connected: hooksJsonOk },
       { kind: "skill", label: "Project Skill", filePath: skillMd, exists: skillExists, connected: skillExists }
     ]
   };
@@ -28859,13 +28869,13 @@ function disconnectAgents(opts) {
   }
   return results;
 }
-var import_node_child_process9, import_node_crypto6, import_node_fs10, import_node_os4, import_node_path13, import_node_util6, execFileAsync6, accountStatusCache;
+var import_node_child_process9, import_node_crypto6, import_node_fs11, import_node_os4, import_node_path13, import_node_util6, execFileAsync6, accountStatusCache;
 var init_connections = __esm({
   "dist/installer/connections.js"() {
     "use strict";
     import_node_child_process9 = require("node:child_process");
     import_node_crypto6 = __toESM(require("node:crypto"), 1);
-    import_node_fs10 = __toESM(require("node:fs"), 1);
+    import_node_fs11 = __toESM(require("node:fs"), 1);
     import_node_os4 = __toESM(require("node:os"), 1);
     import_node_path13 = __toESM(require("node:path"), 1);
     import_node_util6 = require("node:util");
@@ -29005,17 +29015,17 @@ ${combined.slice(-1e3)}` });
   });
 }
 function resolveSpawnInvocation(spec) {
-  if (/\.(mjs|cjs|js)$/i.test(spec.command) && import_node_fs11.default.existsSync(spec.command)) {
+  if (/\.(mjs|cjs|js)$/i.test(spec.command) && import_node_fs12.default.existsSync(spec.command)) {
     return { command: process.execPath, args: [spec.command, ...spec.args], shell: false };
   }
   if (process.platform === "win32" && /\.(cmd|bat)$/i.test(spec.command)) {
     try {
-      if (import_node_fs11.default.existsSync(spec.command)) {
-        const content = import_node_fs11.default.readFileSync(spec.command, "utf8");
+      if (import_node_fs12.default.existsSync(spec.command)) {
+        const content = import_node_fs12.default.readFileSync(spec.command, "utf8");
         const shimMatch = /"([^"]+\.(?:mjs|cjs|js))"/i.exec(content);
         if (shimMatch?.[1]) {
           const resolvedScript = import_node_path14.default.isAbsolute(shimMatch[1]) ? shimMatch[1] : import_node_path14.default.resolve(import_node_path14.default.dirname(spec.command), shimMatch[1]);
-          if (import_node_fs11.default.existsSync(resolvedScript)) {
+          if (import_node_fs12.default.existsSync(resolvedScript)) {
             return {
               command: process.execPath,
               args: [resolvedScript, ...spec.args],
@@ -29030,12 +29040,12 @@ function resolveSpawnInvocation(spec) {
   }
   return { command: spec.command, args: spec.args, shell: false };
 }
-var import_node_child_process10, import_node_fs11, import_node_http2, import_node_os5, import_node_path14, import_node_util7, execFileAsync7, EVENTS_OFFSET_KEY, DaemonRunner, DaemonServiceManager;
+var import_node_child_process10, import_node_fs12, import_node_http2, import_node_os5, import_node_path14, import_node_util7, execFileAsync7, EVENTS_OFFSET_KEY, DaemonRunner, DaemonServiceManager;
 var init_runner = __esm({
   "dist/daemon/runner.js"() {
     "use strict";
     import_node_child_process10 = require("node:child_process");
-    import_node_fs11 = __toESM(require("node:fs"), 1);
+    import_node_fs12 = __toESM(require("node:fs"), 1);
     import_node_http2 = __toESM(require("node:http"), 1);
     import_node_os5 = __toESM(require("node:os"), 1);
     import_node_path14 = __toESM(require("node:path"), 1);
@@ -29104,9 +29114,9 @@ var init_runner = __esm({
       writeDaemonLog(level, message) {
         try {
           const logFile = getDaemonLogPath();
-          import_node_fs11.default.mkdirSync(import_node_path14.default.dirname(logFile), { recursive: true });
+          import_node_fs12.default.mkdirSync(import_node_path14.default.dirname(logFile), { recursive: true });
           const safe = redactTextSecrets(message, this.config);
-          import_node_fs11.default.appendFileSync(logFile, `[${(/* @__PURE__ */ new Date()).toISOString()}] [${level}] ${safe}
+          import_node_fs12.default.appendFileSync(logFile, `[${(/* @__PURE__ */ new Date()).toISOString()}] [${level}] ${safe}
 `, "utf8");
         } catch {
         }
@@ -29115,19 +29125,19 @@ var init_runner = __esm({
         if (this.running)
           return;
         this.running = true;
-        import_node_fs11.default.mkdirSync(getRelaycodeHome2(), { recursive: true });
-        import_node_fs11.default.mkdirSync(getLogsDir(), { recursive: true });
+        import_node_fs12.default.mkdirSync(getRelaycodeHome2(), { recursive: true });
+        import_node_fs12.default.mkdirSync(getLogsDir(), { recursive: true });
         await this.ensureDb();
         if (!this.opts.skipPidFile) {
           const pidFile = getPidPath();
-          if (import_node_fs11.default.existsSync(pidFile)) {
-            const existingPid = Number(import_node_fs11.default.readFileSync(pidFile, "utf8").trim());
+          if (import_node_fs12.default.existsSync(pidFile)) {
+            const existingPid = Number(import_node_fs12.default.readFileSync(pidFile, "utf8").trim());
             if (existingPid !== process.pid && isProcessAlive(existingPid)) {
               this.running = false;
               throw new Error(`RelayCode daemon is already running (PID ${existingPid})`);
             }
           }
-          import_node_fs11.default.writeFileSync(pidFile, `${process.pid}
+          import_node_fs12.default.writeFileSync(pidFile, `${process.pid}
 `, "utf8");
         }
         if (!this.opts.skipIpcServer) {
@@ -29153,20 +29163,20 @@ var init_runner = __esm({
         }
         if (!this.opts.skipIpcServer) {
           const portFile = getIpcPortPath();
-          if (import_node_fs11.default.existsSync(portFile)) {
+          if (import_node_fs12.default.existsSync(portFile)) {
             try {
-              import_node_fs11.default.unlinkSync(portFile);
+              import_node_fs12.default.unlinkSync(portFile);
             } catch {
             }
           }
         }
         if (!this.opts.skipPidFile) {
           const pidFile = getPidPath();
-          if (import_node_fs11.default.existsSync(pidFile)) {
+          if (import_node_fs12.default.existsSync(pidFile)) {
             try {
-              const current = Number(import_node_fs11.default.readFileSync(pidFile, "utf8").trim());
+              const current = Number(import_node_fs12.default.readFileSync(pidFile, "utf8").trim());
               if (current === process.pid) {
-                import_node_fs11.default.unlinkSync(pidFile);
+                import_node_fs12.default.unlinkSync(pidFile);
               }
             } catch {
             }
@@ -29208,7 +29218,7 @@ var init_runner = __esm({
           server.listen(port, "127.0.0.1", () => {
             const addr = server.address();
             if (addr && typeof addr === "object") {
-              import_node_fs11.default.writeFileSync(getIpcPortPath(), `${addr.port}
+              import_node_fs12.default.writeFileSync(getIpcPortPath(), `${addr.port}
 `, "utf8");
             }
             resolve();
@@ -29300,11 +29310,11 @@ var init_runner = __esm({
       }
       async tailEventsFile() {
         const eventsFile = getEventsPath();
-        if (!import_node_fs11.default.existsSync(eventsFile)) {
+        if (!import_node_fs12.default.existsSync(eventsFile)) {
           return 0;
         }
         const db = await this.ensureDb();
-        const stat = import_node_fs11.default.statSync(eventsFile);
+        const stat = import_node_fs12.default.statSync(eventsFile);
         let offset = Number(db.getState(EVENTS_OFFSET_KEY) ?? "0");
         if (!Number.isFinite(offset) || offset < 0 || offset > stat.size) {
           offset = 0;
@@ -29312,14 +29322,14 @@ var init_runner = __esm({
         if (stat.size === offset) {
           return 0;
         }
-        const fd = import_node_fs11.default.openSync(eventsFile, "r");
+        const fd = import_node_fs12.default.openSync(eventsFile, "r");
         let chunk;
         try {
           const length = stat.size - offset;
           chunk = Buffer.alloc(length);
-          import_node_fs11.default.readSync(fd, chunk, 0, length, offset);
+          import_node_fs12.default.readSync(fd, chunk, 0, length, offset);
         } finally {
-          import_node_fs11.default.closeSync(fd);
+          import_node_fs12.default.closeSync(fd);
         }
         const lastNewline = chunk.lastIndexOf(10);
         if (lastNewline < 0) {
@@ -29346,7 +29356,7 @@ var init_runner = __esm({
       async handleRateLimitEvent(event) {
         const db = await this.ensureDb();
         const rawCwd = event.cwd ? import_node_path14.default.resolve(event.cwd) : process.cwd();
-        const inGit = import_node_fs11.default.existsSync(rawCwd) ? await isGitRepo(rawCwd) : false;
+        const inGit = import_node_fs12.default.existsSync(rawCwd) ? await isGitRepo(rawCwd) : false;
         const repoPath = inGit ? await getRepoRoot(rawCwd) ?? rawCwd : rawCwd;
         const existing = db.findActiveJobForRepo(repoPath);
         if (existing) {
@@ -29388,7 +29398,7 @@ var init_runner = __esm({
         }
         const scheduled = computeScheduledResume(parsedReset, 0, this.config);
         const checkpoint = readCheckpoint(repoPath);
-        const repoConfig = import_node_fs11.default.existsSync(repoPath) ? loadRepoConfig(repoPath) : {};
+        const repoConfig = import_node_fs12.default.existsSync(repoPath) ? loadRepoConfig(repoPath) : {};
         const verificationCommand = checkpoint?.verification_command ?? repoConfig.verification_command ?? null;
         const ckptPath = checkpoint ? getCheckpointPath(repoPath) : null;
         const job = db.createJob({
@@ -29452,10 +29462,10 @@ var init_runner = __esm({
         this.activeJobIds.add(jobId);
         const force = Boolean(options.force);
         const adapter = getAdapter(job.agent);
-        const repoConfig = import_node_fs11.default.existsSync(job.repo_path) ? loadRepoConfig(job.repo_path) : {};
+        const repoConfig = import_node_fs12.default.existsSync(job.repo_path) ? loadRepoConfig(job.repo_path) : {};
         const limits = mergeEffectiveLimits(this.config, repoConfig);
         try {
-          const inGit = import_node_fs11.default.existsSync(job.repo_path) ? await isGitRepo(job.repo_path) : false;
+          const inGit = import_node_fs12.default.existsSync(job.repo_path) ? await isGitRepo(job.repo_path) : false;
           if (!force && inGit && job.fingerprint_json) {
             const baseline = JSON.parse(job.fingerprint_json);
             const check2 = await detectManualEdits(job.repo_path, baseline);
@@ -29531,8 +29541,8 @@ var init_runner = __esm({
           const attempt = runs.length + 1;
           const runId = generateId("run");
           const logPath = getRunLogPath(job.id, attempt);
-          import_node_fs11.default.mkdirSync(import_node_path14.default.dirname(logPath), { recursive: true });
-          const logStream = import_node_fs11.default.createWriteStream(logPath, { flags: "a" });
+          import_node_fs12.default.mkdirSync(import_node_path14.default.dirname(logPath), { recursive: true });
+          const logStream = import_node_fs12.default.createWriteStream(logPath, { flags: "a" });
           db.updateJob(job.id, {
             status: "running",
             worktree_path: worktreePath,
@@ -29949,16 +29959,16 @@ var init_runner = __esm({
         const portFile = getIpcPortPath();
         let pid = null;
         let running = false;
-        if (import_node_fs11.default.existsSync(pidFile)) {
-          const parsed = Number(import_node_fs11.default.readFileSync(pidFile, "utf8").trim());
+        if (import_node_fs12.default.existsSync(pidFile)) {
+          const parsed = Number(import_node_fs12.default.readFileSync(pidFile, "utf8").trim());
           if (Number.isInteger(parsed) && parsed > 0 && isProcessAlive(parsed)) {
             pid = parsed;
             running = true;
           }
         }
         let port = null;
-        if (running && import_node_fs11.default.existsSync(portFile)) {
-          const p = Number(import_node_fs11.default.readFileSync(portFile, "utf8").trim());
+        if (running && import_node_fs12.default.existsSync(portFile)) {
+          const p = Number(import_node_fs12.default.readFileSync(portFile, "utf8").trim());
           if (Number.isInteger(p) && p > 0) {
             port = p;
           }
@@ -29970,7 +29980,7 @@ var init_runner = __esm({
         if (status.running) {
           return { started: false, pid: status.pid, alreadyRunning: true };
         }
-        import_node_fs11.default.mkdirSync(getRelaycodeHome2(), { recursive: true });
+        import_node_fs12.default.mkdirSync(getRelaycodeHome2(), { recursive: true });
         const isSelfExe = import_node_path14.default.resolve(entryScriptPath).toLowerCase() === import_node_path14.default.resolve(process.execPath).toLowerCase();
         const spawnArgs = isSelfExe ? ["daemon", "run"] : [entryScriptPath, "daemon", "run"];
         const child = (0, import_node_child_process10.spawn)(process.execPath, spawnArgs, {
@@ -29986,9 +29996,9 @@ var init_runner = __esm({
         const status = this.getStatus();
         if (!status.running || !status.pid) {
           for (const f of [getPidPath(), getIpcPortPath()]) {
-            if (import_node_fs11.default.existsSync(f)) {
+            if (import_node_fs12.default.existsSync(f)) {
               try {
-                import_node_fs11.default.unlinkSync(f);
+                import_node_fs12.default.unlinkSync(f);
               } catch {
               }
             }
@@ -30028,9 +30038,9 @@ var init_runner = __esm({
         await new Promise((r) => setTimeout(r, 150));
         if (!isProcessAlive(status.pid)) {
           for (const f of [getPidPath(), getIpcPortPath()]) {
-            if (import_node_fs11.default.existsSync(f)) {
+            if (import_node_fs12.default.existsSync(f)) {
               try {
-                import_node_fs11.default.unlinkSync(f);
+                import_node_fs12.default.unlinkSync(f);
               } catch {
               }
             }
@@ -30049,7 +30059,7 @@ var init_runner = __esm({
         }
         if (process.platform === "darwin") {
           const plistDir = import_node_path14.default.join(import_node_os5.default.homedir(), "Library", "LaunchAgents");
-          import_node_fs11.default.mkdirSync(plistDir, { recursive: true });
+          import_node_fs12.default.mkdirSync(plistDir, { recursive: true });
           const plistPath = import_node_path14.default.join(plistDir, "dev.relaycode.daemon.plist");
           const plist = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -30070,12 +30080,12 @@ var init_runner = __esm({
 </dict>
 </plist>
 `;
-          import_node_fs11.default.writeFileSync(plistPath, plist, "utf8");
+          import_node_fs12.default.writeFileSync(plistPath, plist, "utf8");
           await execFileAsync7("launchctl", ["load", plistPath]);
           return { installed: true, platform: "darwin", detail: `LaunchAgent installed at ${plistPath}` };
         }
         const unitDir = import_node_path14.default.join(import_node_os5.default.homedir(), ".config", "systemd", "user");
-        import_node_fs11.default.mkdirSync(unitDir, { recursive: true });
+        import_node_fs12.default.mkdirSync(unitDir, { recursive: true });
         const unitPath = import_node_path14.default.join(unitDir, "relaycode-daemon.service");
         const unit = `[Unit]
 Description=RelayCode Background Auto-Resume Daemon
@@ -30089,7 +30099,7 @@ RestartSec=10
 [Install]
 WantedBy=default.target
 `;
-        import_node_fs11.default.writeFileSync(unitPath, unit, "utf8");
+        import_node_fs12.default.writeFileSync(unitPath, unit, "utf8");
         await execFileAsync7("systemctl", ["--user", "daemon-reload"]);
         await execFileAsync7("systemctl", ["--user", "enable", "--now", "relaycode-daemon.service"]);
         return { installed: true, platform: "linux", detail: `systemd user unit installed at ${unitPath}` };
@@ -30103,12 +30113,12 @@ WantedBy=default.target
         }
         if (process.platform === "darwin") {
           const plistPath = import_node_path14.default.join(import_node_os5.default.homedir(), "Library", "LaunchAgents", "dev.relaycode.daemon.plist");
-          if (import_node_fs11.default.existsSync(plistPath)) {
+          if (import_node_fs12.default.existsSync(plistPath)) {
             try {
               await execFileAsync7("launchctl", ["unload", plistPath]);
             } catch {
             }
-            import_node_fs11.default.unlinkSync(plistPath);
+            import_node_fs12.default.unlinkSync(plistPath);
           }
           return { uninstalled: true, platform: "darwin", detail: `Removed ${plistPath}` };
         }
@@ -30117,8 +30127,8 @@ WantedBy=default.target
           await execFileAsync7("systemctl", ["--user", "disable", "--now", "relaycode-daemon.service"]);
         } catch {
         }
-        if (import_node_fs11.default.existsSync(unitPath)) {
-          import_node_fs11.default.unlinkSync(unitPath);
+        if (import_node_fs12.default.existsSync(unitPath)) {
+          import_node_fs12.default.unlinkSync(unitPath);
         }
         return { uninstalled: true, platform: "linux", detail: `Removed ${unitPath}` };
       }
@@ -30133,10 +30143,10 @@ WantedBy=default.target
           }
           if (process.platform === "darwin") {
             const plistPath = import_node_path14.default.join(import_node_os5.default.homedir(), "Library", "LaunchAgents", "dev.relaycode.daemon.plist");
-            return import_node_fs11.default.existsSync(plistPath);
+            return import_node_fs12.default.existsSync(plistPath);
           }
           const unitPath = import_node_path14.default.join(import_node_os5.default.homedir(), ".config", "systemd", "user", "relaycode-daemon.service");
-          return import_node_fs11.default.existsSync(unitPath);
+          return import_node_fs12.default.existsSync(unitPath);
         } catch {
           return false;
         }
@@ -45868,12 +45878,12 @@ var require_dist = __commonJS({
         throw new Error(`Unknown format "${name}"`);
       return f;
     };
-    function addFormats(ajv, list, fs17, exportName) {
+    function addFormats(ajv, list, fs18, exportName) {
       var _a3;
       var _b;
       (_a3 = (_b = ajv.opts.code).formats) !== null && _a3 !== void 0 ? _a3 : _b.formats = (0, codegen_1._)`require("ajv-formats/dist/formats").${exportName}`;
       for (const f of list)
-        ajv.addFormat(f, fs17[f]);
+        ajv.addFormat(f, fs18[f]);
     }
     module2.exports = exports2 = formatsPlugin;
     Object.defineProperty(exports2, "__esModule", { value: true });
@@ -47696,10 +47706,10 @@ function isProcessAlive2(pid) {
 }
 function getDaemonAliveStatus() {
   const pidFile = getPidPath();
-  if (!import_node_fs12.default.existsSync(pidFile)) {
+  if (!import_node_fs13.default.existsSync(pidFile)) {
     return { running: false, pid: null };
   }
-  const raw = import_node_fs12.default.readFileSync(pidFile, "utf8").trim();
+  const raw = import_node_fs13.default.readFileSync(pidFile, "utf8").trim();
   const pid = Number(raw);
   if (Number.isInteger(pid) && pid > 0 && isProcessAlive2(pid)) {
     return { running: true, pid };
@@ -47857,11 +47867,11 @@ async function startMcpServer() {
   const transport = new StdioServerTransport();
   await server.connect(transport);
 }
-var import_node_fs12, import_node_path15;
+var import_node_fs13, import_node_path15;
 var init_server3 = __esm({
   "dist/mcp/server.js"() {
     "use strict";
-    import_node_fs12 = __toESM(require("node:fs"), 1);
+    import_node_fs13 = __toESM(require("node:fs"), 1);
     import_node_path15 = __toESM(require("node:path"), 1);
     init_mcp();
     init_stdio2();
@@ -47924,11 +47934,11 @@ function parseWorkspaceUri(uri) {
 }
 function isPresenceLocked(presenceDir, conversationId) {
   const lockFile = import_node_path16.default.join(presenceDir, `${conversationId}.lock`);
-  if (!import_node_fs13.default.existsSync(lockFile))
+  if (!import_node_fs14.default.existsSync(lockFile))
     return false;
   try {
-    const fd = import_node_fs13.default.openSync(lockFile, "r+");
-    import_node_fs13.default.closeSync(fd);
+    const fd = import_node_fs14.default.openSync(lockFile, "r+");
+    import_node_fs14.default.closeSync(fd);
     return false;
   } catch (err) {
     const code = err.code;
@@ -47951,7 +47961,7 @@ async function discoverIdeProjects(homeDir = import_node_os6.default.homedir(), 
   const upsertRunner = (rawPath, runner) => {
     if (!rawPath || isIgnoredSystemPath(rawPath))
       return;
-    if (!import_node_fs13.default.existsSync(rawPath))
+    if (!import_node_fs14.default.existsSync(rawPath))
       return;
     const resolved = process.platform === "win32" && /^[a-z]:/.test(import_node_path16.default.resolve(rawPath)) ? import_node_path16.default.resolve(rawPath).charAt(0).toUpperCase() + import_node_path16.default.resolve(rawPath).slice(1) : import_node_path16.default.resolve(rawPath);
     const key = normalizePathKey(resolved);
@@ -47986,7 +47996,7 @@ async function discoverIdeProjects(homeDir = import_node_os6.default.homedir(), 
   };
   const convDbPath = import_node_path16.default.join(homeDir, ".gemini", "antigravity", "conversation_summaries.db");
   const presenceDir = import_node_path16.default.join(homeDir, ".gemini", "antigravity", "presence");
-  if (import_node_fs13.default.existsSync(convDbPath)) {
+  if (import_node_fs14.default.existsSync(convDbPath)) {
     try {
       const { DatabaseSync } = await loadReadOnlySqlite();
       const db = new DatabaseSync(convDbPath, { readOnly: true });
@@ -48042,14 +48052,14 @@ async function discoverIdeProjects(homeDir = import_node_os6.default.homedir(), 
     }
   }
   const claudeSessDir = import_node_path16.default.join(homeDir, ".claude", "sessions");
-  if (import_node_fs13.default.existsSync(claudeSessDir)) {
+  if (import_node_fs14.default.existsSync(claudeSessDir)) {
     try {
-      for (const file2 of import_node_fs13.default.readdirSync(claudeSessDir)) {
+      for (const file2 of import_node_fs14.default.readdirSync(claudeSessDir)) {
         if (!file2.endsWith(".json"))
           continue;
         const full = import_node_path16.default.join(claudeSessDir, file2);
-        const st = import_node_fs13.default.statSync(full);
-        const parsed = JSON.parse(import_node_fs13.default.readFileSync(full, "utf8"));
+        const st = import_node_fs14.default.statSync(full);
+        const parsed = JSON.parse(import_node_fs14.default.readFileSync(full, "utf8"));
         const cwd = typeof parsed.cwd === "string" ? parsed.cwd : void 0;
         const pid = typeof parsed.pid === "number" ? parsed.pid : void 0;
         let alive = false;
@@ -48074,10 +48084,10 @@ async function discoverIdeProjects(homeDir = import_node_os6.default.homedir(), 
     }
   }
   const claudeJsonPath = import_node_path16.default.join(homeDir, ".claude.json");
-  if (import_node_fs13.default.existsSync(claudeJsonPath)) {
+  if (import_node_fs14.default.existsSync(claudeJsonPath)) {
     try {
-      const st = import_node_fs13.default.statSync(claudeJsonPath);
-      const parsed = JSON.parse(import_node_fs13.default.readFileSync(claudeJsonPath, "utf8"));
+      const st = import_node_fs14.default.statSync(claudeJsonPath);
+      const parsed = JSON.parse(import_node_fs14.default.readFileSync(claudeJsonPath, "utf8"));
       if (parsed.projects && typeof parsed.projects === "object") {
         for (const projPath of Object.keys(parsed.projects)) {
           upsertRunner(projPath, {
@@ -48092,9 +48102,9 @@ async function discoverIdeProjects(homeDir = import_node_os6.default.homedir(), 
     }
   }
   const codexStatePath = import_node_path16.default.join(homeDir, ".codex", ".codex-global-state.json");
-  if (import_node_fs13.default.existsSync(codexStatePath)) {
+  if (import_node_fs14.default.existsSync(codexStatePath)) {
     try {
-      const parsed = JSON.parse(import_node_fs13.default.readFileSync(codexStatePath, "utf8"));
+      const parsed = JSON.parse(import_node_fs14.default.readFileSync(codexStatePath, "utf8"));
       const localProjects = parsed["local-projects"];
       const selectedObj = parsed["electron-owner-value:selected-project:signed-out"];
       if (localProjects && typeof localProjects === "object") {
@@ -48128,11 +48138,11 @@ async function discoverIdeProjects(homeDir = import_node_os6.default.homedir(), 
     return parseTimestampMs(b.lastSeenAt) - parseTimestampMs(a.lastSeenAt);
   });
 }
-var import_node_fs13, import_node_os6, import_node_path16, import_node_url, cachedSqlite;
+var import_node_fs14, import_node_os6, import_node_path16, import_node_url, cachedSqlite;
 var init_discover_projects = __esm({
   "dist/installer/discover-projects.js"() {
     "use strict";
-    import_node_fs13 = __toESM(require("node:fs"), 1);
+    import_node_fs14 = __toESM(require("node:fs"), 1);
     import_node_os6 = __toESM(require("node:os"), 1);
     import_node_path16 = __toESM(require("node:path"), 1);
     import_node_url = require("node:url");
@@ -48164,9 +48174,9 @@ function deriveStableInstallId(seed) {
 }
 function getOrCreateInstallId() {
   const filePath = getInstallIdentityPath();
-  if (import_node_fs14.default.existsSync(filePath)) {
+  if (import_node_fs15.default.existsSync(filePath)) {
     try {
-      const parsed = JSON.parse(import_node_fs14.default.readFileSync(filePath, "utf8"));
+      const parsed = JSON.parse(import_node_fs15.default.readFileSync(filePath, "utf8"));
       if (typeof parsed.installId === "string" && /^[a-f0-9]{16,64}$/i.test(parsed.installId)) {
         return parsed.installId.toLowerCase();
       }
@@ -48175,19 +48185,19 @@ function getOrCreateInstallId() {
   }
   const installId = deriveStableInstallId();
   try {
-    import_node_fs14.default.mkdirSync(import_node_path17.default.dirname(filePath), { recursive: true });
+    import_node_fs15.default.mkdirSync(import_node_path17.default.dirname(filePath), { recursive: true });
     const data = { installId, createdAt: (/* @__PURE__ */ new Date()).toISOString() };
-    import_node_fs14.default.writeFileSync(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
+    import_node_fs15.default.writeFileSync(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
   } catch {
   }
   return installId;
 }
 function readLastPingMs() {
   const filePath = getInstallIdentityPath();
-  if (!import_node_fs14.default.existsSync(filePath))
+  if (!import_node_fs15.default.existsSync(filePath))
     return 0;
   try {
-    const parsed = JSON.parse(import_node_fs14.default.readFileSync(filePath, "utf8"));
+    const parsed = JSON.parse(import_node_fs15.default.readFileSync(filePath, "utf8"));
     const ms = parsed.lastPingAt ? Date.parse(parsed.lastPingAt) : 0;
     return Number.isFinite(ms) ? ms : 0;
   } catch {
@@ -48198,13 +48208,13 @@ function writeLastPingNow(installId) {
   const filePath = getInstallIdentityPath();
   try {
     let createdAt = (/* @__PURE__ */ new Date()).toISOString();
-    if (import_node_fs14.default.existsSync(filePath)) {
-      const prev = JSON.parse(import_node_fs14.default.readFileSync(filePath, "utf8"));
+    if (import_node_fs15.default.existsSync(filePath)) {
+      const prev = JSON.parse(import_node_fs15.default.readFileSync(filePath, "utf8"));
       if (prev.createdAt)
         createdAt = prev.createdAt;
     }
-    import_node_fs14.default.mkdirSync(import_node_path17.default.dirname(filePath), { recursive: true });
-    import_node_fs14.default.writeFileSync(filePath, JSON.stringify({ installId, createdAt, lastPingAt: (/* @__PURE__ */ new Date()).toISOString() }, null, 2) + "\n", "utf8");
+    import_node_fs15.default.mkdirSync(import_node_path17.default.dirname(filePath), { recursive: true });
+    import_node_fs15.default.writeFileSync(filePath, JSON.stringify({ installId, createdAt, lastPingAt: (/* @__PURE__ */ new Date()).toISOString() }, null, 2) + "\n", "utf8");
   } catch {
   }
 }
@@ -48264,12 +48274,12 @@ async function sendTelemetryPing(opts = {}) {
     clearTimeout(timer);
   }
 }
-var import_node_crypto7, import_node_fs14, import_node_os7, import_node_path17, DEFAULT_TELEMETRY_API_BASE, APP_VERSION, PING_INTERVAL_MS;
+var import_node_crypto7, import_node_fs15, import_node_os7, import_node_path17, DEFAULT_TELEMETRY_API_BASE, APP_VERSION, PING_INTERVAL_MS;
 var init_telemetry = __esm({
   "dist/storage/telemetry.js"() {
     "use strict";
     import_node_crypto7 = __toESM(require("node:crypto"), 1);
-    import_node_fs14 = __toESM(require("node:fs"), 1);
+    import_node_fs15 = __toESM(require("node:fs"), 1);
     import_node_os7 = __toESM(require("node:os"), 1);
     import_node_path17 = __toESM(require("node:path"), 1);
     init_config();
@@ -49209,6 +49219,195 @@ function getDashboardHtml() {
   .feedback-status.err { color: var(--text); }
 
   /* =========================================================================
+     PAY-WHAT-YOU-WANT SUPPORT MODAL (ZERO-GRADIENT DARK & WHITE)
+     ========================================================================= */
+  .support-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.8);
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms ease;
+  }
+  .support-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .support-modal {
+    position: relative;
+    width: min(26.5rem, 100%);
+    max-height: calc(100dvh - 2rem);
+    overflow: auto;
+    background: #0d0d10;
+    border: 1px solid var(--border-strong);
+    border-radius: 16px;
+    box-shadow: 0 28px 80px rgba(0, 0, 0, 0.88);
+    transform: translate3d(0, 12px, 0) scale(0.98);
+    transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .support-backdrop.open .support-modal {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  .support-hero {
+    position: relative;
+    background: #09090b;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .support-hero img {
+    display: block;
+    width: 100%;
+    height: 10.25rem;
+    object-fit: cover;
+    object-position: center;
+  }
+  .support-close {
+    position: absolute;
+    top: 0.7rem;
+    right: 0.7rem;
+    width: 2rem;
+    height: 2rem;
+    min-height: 2rem;
+    padding: 0;
+    border-radius: 999px;
+    background: rgba(9, 9, 11, 0.86);
+    border: 1px solid var(--border-strong);
+    color: var(--text-secondary);
+    cursor: pointer;
+    z-index: 2;
+  }
+  .support-close:hover:not(:disabled) {
+    background: #1c1c22;
+    color: #ffffff;
+    border-color: #ffffff;
+  }
+  .support-body {
+    padding: 1.25rem;
+  }
+  .support-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 0.35rem;
+  }
+  .support-title {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .support-sub {
+    margin: 0 0 1rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  .support-currency {
+    display: inline-flex;
+    background: var(--recessed);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 2px;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  button.support-cur-btn {
+    min-height: 1.5rem;
+    padding: 0.12rem 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.6875rem;
+    border: 1px solid transparent;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--muted);
+  }
+  button.support-cur-btn.active,
+  button.support-cur-btn.active:hover:not(:disabled) {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+    font-weight: 600;
+  }
+  .support-presets {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-bottom: 0.65rem;
+  }
+  button.support-pill {
+    min-height: 2.375rem;
+    padding: 0.35rem 0.5rem;
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text-secondary);
+  }
+  button.support-pill.active,
+  button.support-pill.active:hover:not(:disabled) {
+    background: var(--accent-surface);
+    border-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+  .support-custom {
+    position: relative;
+    margin-bottom: 0.9rem;
+  }
+  .support-custom-prefix {
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    font-size: 0.8125rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .support-custom input {
+    padding-left: 1.75rem;
+    min-height: 2.5rem;
+    font-size: 0.875rem;
+  }
+  .support-actions {
+    display: grid;
+    gap: 0.5rem;
+  }
+  .support-note {
+    display: none;
+    margin-top: 0.75rem;
+    padding: 0.7rem 0.8rem;
+    border-radius: 8px;
+    background: var(--recessed);
+    border: 1px solid var(--border-strong);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+  .support-note.show { display: block; }
+  .support-foot {
+    margin-top: 0.85rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    font-size: 0.71875rem;
+    color: var(--muted);
+  }
+
+  /* =========================================================================
      SLIDE-OVER JOB INSPECTOR DRAWER (SOLID DARK SURFACE, ZERO BLUR/GRADIENT)
      ========================================================================= */
   .sheet-scrim {
@@ -49420,6 +49619,10 @@ function getDashboardHtml() {
 
     <div class="sidebar-footer">
       <button type="button" class="primary full small" id="btnDaemonToggle">Start Daemon</button>
+      <button type="button" class="ghost full small" id="btnOpenSupport">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Support RelayCode</span>
+      </button>
     </div>
   </aside>
 
@@ -49947,6 +50150,49 @@ function getDashboardHtml() {
     <pre class="log-box" id="detailLogs" style="max-height:none; flex:1;">No logs yet.</pre>
   </div>
 </aside>
+
+<div class="support-backdrop" id="supportBackdrop" aria-hidden="true">
+  <div class="support-modal" role="dialog" aria-modal="true" aria-labelledby="supportTitle">
+    <div class="support-hero">
+      <img src="/support-hero.jpg" alt="Support RelayCode" />
+      <button type="button" class="support-close" id="btnCloseSupport" aria-label="Close support dialog">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="support-body">
+      <div class="support-head-row">
+        <h2 class="support-title" id="supportTitle">Support RelayCode</h2>
+        <div class="support-currency" role="group" aria-label="Currency">
+          <button type="button" class="support-cur-btn active" data-cur="INR">\u20B9 INR</button>
+          <button type="button" class="support-cur-btn" data-cur="USD">$ USD</button>
+        </div>
+      </div>
+      <p class="support-sub">RelayCode is <strong>100% free forever</strong> \u2014 whether you chip in or not, every feature stays unlocked. If it saves you time, pay whatever feels right.</p>
+
+      <div class="support-presets" id="supportPresets"></div>
+
+      <div class="support-custom">
+        <span class="support-custom-prefix" id="supportCurPrefix">\u20B9</span>
+        <input type="number" id="supportCustomAmt" min="0" step="1" inputmode="numeric" placeholder="Custom amount (0 for free)" aria-label="Custom support amount" />
+      </div>
+
+      <div class="support-actions">
+        <button type="button" class="primary full" id="btnSupportAction">Continue free (\u20B90)</button>
+        <a class="btn-link full" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer" style="width:100%;">Star on GitHub</a>
+      </div>
+
+      <div class="support-note" id="supportNote" role="status"></div>
+
+      <div class="support-foot">
+        <label class="switch" style="min-height:auto; font-size:0.71875rem; color:var(--muted);">
+          <input type="checkbox" id="chkSupportNever" />
+          <span>Don't show again</span>
+        </label>
+        <button type="button" class="ghost small" id="btnSupportSkip">Continue free</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -51058,6 +51304,132 @@ function getDashboardHtml() {
     }
   }, 4000);
 
+  const SUPPORT_CONFIG = {
+    upiId: '',
+    buyMeACoffeeUrl: '',
+    kofiUrl: '',
+    githubSponsorsUrl: '',
+    repoUrl: 'https://github.com/Dharunroshan10/relaycode',
+  };
+  const SUPPORT_PRESETS = {
+    INR: [50, 100, 250, 500],
+    USD: [2, 5, 10, 25],
+  };
+  const supportState = { cur: 'INR', amount: 100 };
+  const supportBackdrop = document.getElementById('supportBackdrop');
+  const supportPresetsEl = document.getElementById('supportPresets');
+  const supportCustomEl = document.getElementById('supportCustomAmt');
+  const supportPrefixEl = document.getElementById('supportCurPrefix');
+  const supportActionBtn = document.getElementById('btnSupportAction');
+  const supportNoteEl = document.getElementById('supportNote');
+  let supportOpenerEl = null;
+
+  function curSymbol() { return supportState.cur === 'USD' ? '$' : '\u20B9'; }
+
+  function updateSupportCta() {
+    const sym = curSymbol();
+    const amt = Math.max(0, Number(supportState.amount) || 0);
+    supportPrefixEl.textContent = sym;
+    supportActionBtn.textContent = amt > 0 ? ('Support with ' + sym + amt) : ('Continue free (' + sym + '0)');
+  }
+
+  function renderSupportPresets() {
+    const sym = curSymbol();
+    const list = SUPPORT_PRESETS[supportState.cur] || SUPPORT_PRESETS.INR;
+    supportPresetsEl.innerHTML = list.map((val) => {
+      const act = !supportCustomEl.value && supportState.amount === val ? ' active' : '';
+      return '<button type="button" class="support-pill' + act + '" data-amt="' + val + '">' + sym + val + '</button>';
+    }).join('');
+    supportPresetsEl.querySelectorAll('button[data-amt]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        supportCustomEl.value = '';
+        supportState.amount = Number(btn.dataset.amt);
+        renderSupportPresets();
+        updateSupportCta();
+        supportNoteEl.className = 'support-note';
+      });
+    });
+    updateSupportCta();
+  }
+
+  function openSupportModal(opener) {
+    supportOpenerEl = opener || document.activeElement;
+    supportNoteEl.className = 'support-note';
+    renderSupportPresets();
+    supportBackdrop.classList.add('open');
+    supportBackdrop.setAttribute('aria-hidden', 'false');
+    setTimeout(() => document.getElementById('btnCloseSupport').focus(), 40);
+  }
+
+  function closeSupportModal() {
+    if (document.getElementById('chkSupportNever').checked) {
+      try { localStorage.setItem('rc_support_dismissed', '1'); } catch {}
+    }
+    supportBackdrop.classList.remove('open');
+    supportBackdrop.setAttribute('aria-hidden', 'true');
+    if (supportOpenerEl && typeof supportOpenerEl.focus === 'function') supportOpenerEl.focus();
+  }
+
+  document.getElementById('btnOpenSupport').addEventListener('click', (e) => openSupportModal(e.currentTarget));
+  document.getElementById('btnCloseSupport').addEventListener('click', closeSupportModal);
+  document.getElementById('btnSupportSkip').addEventListener('click', closeSupportModal);
+  supportBackdrop.addEventListener('click', (e) => { if (e.target === supportBackdrop) closeSupportModal(); });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && supportBackdrop.classList.contains('open')) closeSupportModal();
+  });
+
+  document.querySelectorAll('.support-cur-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      supportState.cur = btn.dataset.cur === 'USD' ? 'USD' : 'INR';
+      supportCustomEl.value = '';
+      supportState.amount = supportState.cur === 'USD' ? 5 : 100;
+      document.querySelectorAll('.support-cur-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      supportNoteEl.className = 'support-note';
+      renderSupportPresets();
+    });
+  });
+
+  supportCustomEl.addEventListener('input', () => {
+    const val = Number(supportCustomEl.value);
+    supportState.amount = Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+    renderSupportPresets();
+  });
+
+  supportActionBtn.addEventListener('click', () => {
+    const amt = Math.max(0, Number(supportState.amount) || 0);
+    if (amt === 0) {
+      closeSupportModal();
+      showToast('Enjoy RelayCode \u2014 free forever');
+      return;
+    }
+    if (supportState.cur === 'INR' && SUPPORT_CONFIG.upiId) {
+      const upiUrl = 'upi://pay?pa=' + encodeURIComponent(SUPPORT_CONFIG.upiId) +
+        '&pn=RelayCode&cu=INR&am=' + encodeURIComponent(String(amt)) +
+        '&tn=' + encodeURIComponent('Support RelayCode');
+      window.open(upiUrl, '_blank', 'noopener,noreferrer');
+      supportNoteEl.textContent = 'UPI ID: ' + SUPPORT_CONFIG.upiId + ' (\u20B9' + amt + '). Thank you for supporting RelayCode!';
+      supportNoteEl.className = 'support-note show';
+      return;
+    }
+    const extUrl = SUPPORT_CONFIG.buyMeACoffeeUrl || SUPPORT_CONFIG.kofiUrl || SUPPORT_CONFIG.githubSponsorsUrl;
+    if (extUrl) {
+      window.open(extUrl, '_blank', 'noopener,noreferrer');
+      supportNoteEl.textContent = 'Opened payment page in a new tab. Thank you!';
+      supportNoteEl.className = 'support-note show';
+      return;
+    }
+    supportNoteEl.textContent = 'Direct payment link is being set up \u2014 RelayCode stays 100% free either way. You can star the repo on GitHub or email support@relaycode.dev to sponsor.';
+    supportNoteEl.className = 'support-note show';
+  });
+
+  try {
+    if (!localStorage.getItem('rc_support_dismissed')) {
+      setTimeout(() => {
+        if (!supportBackdrop.classList.contains('open') && !sheetOpen) openSupportModal();
+      }, 2800);
+    }
+  } catch {}
+
   const initialActive = document.querySelector('.menu-btn.active');
   if (initialActive) positionNavPill(initialActive, true);
   void refreshAll();
@@ -51073,6 +51445,15 @@ var init_html = __esm({
   }
 });
 
+// dist/ui/support-art.js
+var SUPPORT_HERO_JPEG_BASE64;
+var init_support_art = __esm({
+  "dist/ui/support-art.js"() {
+    "use strict";
+    SUPPORT_HERO_JPEG_BASE64 = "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";
+  }
+});
+
 // dist/ui/server.js
 var server_exports2 = {};
 __export(server_exports2, {
@@ -51084,13 +51465,13 @@ function defaultPackageSkillDir() {
     if (import_meta.url) {
       const thisFile = (0, import_node_url2.fileURLToPath)(import_meta.url);
       const candidate = import_node_path18.default.resolve(import_node_path18.default.dirname(thisFile), "..", "..", "skill");
-      if (import_node_fs15.default.existsSync(candidate))
+      if (import_node_fs16.default.existsSync(candidate))
         return candidate;
     }
   } catch {
   }
   const nearExe = import_node_path18.default.resolve(import_node_path18.default.dirname(process.execPath), "skill");
-  if (import_node_fs15.default.existsSync(nearExe))
+  if (import_node_fs16.default.existsSync(nearExe))
     return nearExe;
   return import_node_path18.default.resolve(process.cwd(), "skill");
 }
@@ -51193,7 +51574,7 @@ function parseRequestedAgents(raw, available) {
 }
 async function inspectProjectSummary(projectPath, homeDir) {
   const resolved = import_node_path18.default.resolve(projectPath);
-  const exists = import_node_fs15.default.existsSync(resolved);
+  const exists = import_node_fs16.default.existsSync(resolved);
   const isGit = exists ? await isGitRepo(resolved) : false;
   const branch = isGit ? await getCurrentBranch(resolved) : null;
   let dirtyCount = 0;
@@ -51223,7 +51604,7 @@ async function inspectProjectSummary(projectPath, homeDir) {
   };
 }
 async function buildUnifiedProjectsList(db, defaultRepoPath, homeDir, skipDefaultRepoUpsert) {
-  if (!skipDefaultRepoUpsert && import_node_fs15.default.existsSync(defaultRepoPath)) {
+  if (!skipDefaultRepoUpsert && import_node_fs16.default.existsSync(defaultRepoPath)) {
     db.upsertProject(defaultRepoPath);
   }
   const registeredRows = db.listProjects();
@@ -51301,7 +51682,7 @@ async function startDashboardServer(opts) {
   const homeDir = import_node_path18.default.resolve(opts.homeDir ?? import_node_os8.default.homedir());
   const sourceSkillDir = import_node_path18.default.resolve(opts.sourceSkillDir ?? defaultPackageSkillDir());
   const rawRepoDir = opts.repoDir ?? process.cwd();
-  const inGit = import_node_fs15.default.existsSync(rawRepoDir) ? await isGitRepo(rawRepoDir) : false;
+  const inGit = import_node_fs16.default.existsSync(rawRepoDir) ? await isGitRepo(rawRepoDir) : false;
   const repoPath = inGit ? await getRepoRoot(rawRepoDir) ?? rawRepoDir : import_node_path18.default.resolve(rawRepoDir);
   const withDb = async (fn) => {
     if (opts.db) {
@@ -51315,7 +51696,7 @@ async function startDashboardServer(opts) {
     }
   };
   await withDb((db) => {
-    if (!opts.skipInitialRepoUpsert && import_node_fs15.default.existsSync(repoPath)) {
+    if (!opts.skipInitialRepoUpsert && import_node_fs16.default.existsSync(repoPath)) {
       db.upsertProject(repoPath);
     }
   });
@@ -51336,6 +51717,15 @@ async function startDashboardServer(opts) {
         res.end(getDashboardHtml());
         return;
       }
+      if (method === "GET" && pathname === "/support-hero.jpg") {
+        res.writeHead(200, {
+          "Content-Type": "image/jpeg",
+          "Cache-Control": "public, max-age=86400",
+          "X-Content-Type-Options": "nosniff"
+        });
+        res.end(Buffer.from(SUPPORT_HERO_JPEG_BASE64, "base64"));
+        return;
+      }
       if (method === "GET" && (pathname === "/favicon.svg" || pathname === "/favicon.ico")) {
         const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none"><rect width="100" height="100" rx="22" fill="#09090b"/><path fill="#FFFFFF" d="M22 22H72.5L82 31.5V78H67.5V56.5L72.5 51.5V39.5L32 80L20 68L60.5 27.5H47.5L42.5 32.5H22V22Z"/></svg>';
         res.writeHead(200, {
@@ -51350,7 +51740,7 @@ async function startDashboardServer(opts) {
         const cfg = loadGlobalConfig();
         const redacted = redactConfigSecrets(cfg);
         const daemon = DaemonServiceManager.getStatus();
-        const checkpoint = import_node_fs15.default.existsSync(selectedProject) ? readCheckpoint(selectedProject) : null;
+        const checkpoint = import_node_fs16.default.existsSync(selectedProject) ? readCheckpoint(selectedProject) : null;
         const connections = await inspectAllConnections({
           projectDir: selectedProject,
           homeDir,
@@ -51421,7 +51811,7 @@ async function startDashboardServer(opts) {
         const body = await readJsonBody(req);
         const scope = body.scope === "project" ? "project" : "global";
         const projectDir = typeof body.projectPath === "string" && body.projectPath.trim() ? import_node_path18.default.resolve(body.projectPath.trim()) : repoPath;
-        if (scope === "project" && !import_node_fs15.default.existsSync(projectDir)) {
+        if (scope === "project" && !import_node_fs16.default.existsSync(projectDir)) {
           sendJson(res, 400, { error: `Project directory does not exist: ${projectDir}` });
           return;
         }
@@ -51481,7 +51871,7 @@ async function startDashboardServer(opts) {
           return;
         }
         const resolved = import_node_path18.default.resolve(rawPath);
-        if (!import_node_fs15.default.existsSync(resolved) || !import_node_fs15.default.statSync(resolved).isDirectory()) {
+        if (!import_node_fs16.default.existsSync(resolved) || !import_node_fs16.default.statSync(resolved).isDirectory()) {
           sendJson(res, 400, { error: `Directory not found: ${resolved}` });
           return;
         }
@@ -51766,7 +52156,7 @@ async function startDashboardServer(opts) {
           const job = db.getJob(jobId);
           if (!job)
             return null;
-          const checkpoint = (job.worktree_path && import_node_fs15.default.existsSync(job.worktree_path) ? readCheckpoint(job.worktree_path) : null) ?? (import_node_fs15.default.existsSync(job.repo_path) ? readCheckpoint(job.repo_path) : null);
+          const checkpoint = (job.worktree_path && import_node_fs16.default.existsSync(job.worktree_path) ? readCheckpoint(job.worktree_path) : null) ?? (import_node_fs16.default.existsSync(job.repo_path) ? readCheckpoint(job.repo_path) : null);
           const auditLogs = db.listAuditLogs({ jobId, limit: 50 }).reverse().map((a) => ({
             ...a,
             message: redactTextSecrets(a.message, cfg)
@@ -51777,8 +52167,8 @@ async function startDashboardServer(opts) {
           }));
           const runs = db.listRuns(jobId).map((r) => {
             let logTail = "";
-            if (r.log_path && import_node_fs15.default.existsSync(r.log_path)) {
-              const lines = import_node_fs15.default.readFileSync(r.log_path, "utf8").split(/\r?\n/).slice(-80);
+            if (r.log_path && import_node_fs16.default.existsSync(r.log_path)) {
+              const lines = import_node_fs16.default.readFileSync(r.log_path, "utf8").split(/\r?\n/).slice(-80);
               logTail = redactTextSecrets(lines.join("\n"), cfg);
             }
             return { ...r, logTail };
@@ -52019,18 +52409,18 @@ async function startDashboardServer(opts) {
         return;
       }
       if (method === "POST" && pathname === "/api/diagnostics/self-test") {
-        const tmpRoot = import_node_fs15.default.mkdtempSync(import_node_path18.default.join(import_node_os8.default.tmpdir(), "relaycode-selftest-"));
+        const tmpRoot = import_node_fs16.default.mkdtempSync(import_node_path18.default.join(import_node_os8.default.tmpdir(), "relaycode-selftest-"));
         const testRepo = import_node_path18.default.join(tmpRoot, "sandbox-repo");
-        import_node_fs15.default.mkdirSync(testRepo, { recursive: true });
+        import_node_fs16.default.mkdirSync(testRepo, { recursive: true });
         try {
           (0, import_node_child_process11.execFileSync)("git", ["init", "-b", "main"], { cwd: testRepo, windowsHide: true });
           (0, import_node_child_process11.execFileSync)("git", ["config", "user.name", "RelayCode Self-Test"], { cwd: testRepo, windowsHide: true });
           (0, import_node_child_process11.execFileSync)("git", ["config", "user.email", "selftest@localhost"], { cwd: testRepo, windowsHide: true });
-          import_node_fs15.default.writeFileSync(import_node_path18.default.join(testRepo, "app.js"), 'export const status = "interrupted";\n', "utf8");
+          import_node_fs16.default.writeFileSync(import_node_path18.default.join(testRepo, "app.js"), 'export const status = "interrupted";\n', "utf8");
           (0, import_node_child_process11.execFileSync)("git", ["add", "app.js"], { cwd: testRepo, windowsHide: true });
           (0, import_node_child_process11.execFileSync)("git", ["commit", "-m", "initial commit"], { cwd: testRepo, windowsHide: true });
-          import_node_fs15.default.writeFileSync(import_node_path18.default.join(testRepo, "app.js"), 'export const status = "step-1";\n', "utf8");
-          import_node_fs15.default.writeFileSync(import_node_path18.default.join(testRepo, "notes.md"), "Self-test untracked file\n", "utf8");
+          import_node_fs16.default.writeFileSync(import_node_path18.default.join(testRepo, "app.js"), 'export const status = "step-1";\n', "utf8");
+          import_node_fs16.default.writeFileSync(import_node_path18.default.join(testRepo, "notes.md"), "Self-test untracked file\n", "utf8");
           writeCheckpoint({
             repoPath: testRepo,
             goal: "[Self-Test] Verify snapshot, isolated git worktree resume, verification command, and notifications",
@@ -52042,7 +52432,7 @@ async function startDashboardServer(opts) {
             active_branch: "main"
           });
           const agentScript = import_node_path18.default.join(tmpRoot, "selftest-agent.mjs");
-          import_node_fs15.default.writeFileSync(agentScript, [
+          import_node_fs16.default.writeFileSync(agentScript, [
             'import fs from "node:fs";',
             'import path from "node:path";',
             'console.log(JSON.stringify({ type: "system", subtype: "init", session_id: "selftest" }));',
@@ -52081,7 +52471,7 @@ async function startDashboardServer(opts) {
           });
           sendJson(res, 200, { ok: finishedJob?.status === "completed", job: finishedJob });
         } finally {
-          import_node_fs15.default.rmSync(tmpRoot, { recursive: true, force: true });
+          import_node_fs16.default.rmSync(tmpRoot, { recursive: true, force: true });
         }
         return;
       }
@@ -52112,12 +52502,12 @@ async function startDashboardServer(opts) {
     close: () => new Promise((resolve) => server.close(() => resolve()))
   };
 }
-var import_node_child_process11, import_node_fs15, import_node_http3, import_node_os8, import_node_path18, import_node_url2, import_meta, SECURITY_HEADERS, MAX_BODY_BYTES;
+var import_node_child_process11, import_node_fs16, import_node_http3, import_node_os8, import_node_path18, import_node_url2, import_meta, SECURITY_HEADERS, MAX_BODY_BYTES;
 var init_server4 = __esm({
   "dist/ui/server.js"() {
     "use strict";
     import_node_child_process11 = require("node:child_process");
-    import_node_fs15 = __toESM(require("node:fs"), 1);
+    import_node_fs16 = __toESM(require("node:fs"), 1);
     import_node_http3 = __toESM(require("node:http"), 1);
     import_node_os8 = __toESM(require("node:os"), 1);
     import_node_path18 = __toESM(require("node:path"), 1);
@@ -52136,6 +52526,7 @@ var init_server4 = __esm({
     init_paths();
     init_telemetry();
     init_html();
+    init_support_art();
     import_meta = {};
     SECURITY_HEADERS = {
       "Cache-Control": "no-store",
@@ -52148,7 +52539,7 @@ var init_server4 = __esm({
 });
 
 // dist/index.js
-var import_node_fs16 = __toESM(require("node:fs"), 1);
+var import_node_fs17 = __toESM(require("node:fs"), 1);
 var import_node_http4 = __toESM(require("node:http"), 1);
 var import_node_os9 = __toESM(require("node:os"), 1);
 var import_node_path19 = __toESM(require("node:path"), 1);
@@ -52178,13 +52569,13 @@ function getPackageSkillDir() {
     if (import_meta2.url) {
       const thisFile = (0, import_node_url3.fileURLToPath)(import_meta2.url);
       const candidate = import_node_path19.default.resolve(import_node_path19.default.dirname(thisFile), "..", "skill");
-      if (import_node_fs16.default.existsSync(candidate))
+      if (import_node_fs17.default.existsSync(candidate))
         return candidate;
     }
   } catch {
   }
   const nearExe = import_node_path19.default.resolve(import_node_path19.default.dirname(process.execPath), "skill");
-  if (import_node_fs16.default.existsSync(nearExe))
+  if (import_node_fs17.default.existsSync(nearExe))
     return nearExe;
   return import_node_path19.default.resolve(process.cwd(), "skill");
 }
@@ -52196,7 +52587,7 @@ function getEntryScriptPath() {
   } catch {
   }
   const argScript = process.argv[1];
-  if (argScript && /\.(c|m)?js$/i.test(argScript) && import_node_fs16.default.existsSync(argScript)) {
+  if (argScript && /\.(c|m)?js$/i.test(argScript) && import_node_fs17.default.existsSync(argScript)) {
     return import_node_path19.default.resolve(argScript);
   }
   return process.execPath;
@@ -52229,9 +52620,9 @@ async function probeRelaycodeDashboard(port) {
   });
 }
 function isLikelyProjectWorkspace(dirPath) {
-  if (!import_node_fs16.default.existsSync(dirPath))
+  if (!import_node_fs17.default.existsSync(dirPath))
     return false;
-  return [".git", ".relaycode", ".agents", ".claude", ".codex"].some((marker) => import_node_fs16.default.existsSync(import_node_path19.default.join(dirPath, marker)));
+  return [".git", ".relaycode", ".agents", ".claude", ".codex"].some((marker) => import_node_fs17.default.existsSync(import_node_path19.default.join(dirPath, marker)));
 }
 async function runMainCli() {
   const { Command: Command2 } = await Promise.resolve().then(() => (init_esm(), esm_exports));
@@ -52460,19 +52851,19 @@ async function runMainCli() {
       if (jobId) {
         const runs = db.listRuns(jobId);
         for (const run of runs) {
-          if (run.log_path && import_node_fs16.default.existsSync(run.log_path)) {
+          if (run.log_path && import_node_fs17.default.existsSync(run.log_path)) {
             console.log(`
 === Run #${run.attempt} (${run.status}) ===`);
-            const text = import_node_fs16.default.readFileSync(run.log_path, "utf8");
+            const text = import_node_fs17.default.readFileSync(run.log_path, "utf8");
             const lines = text.split(/\r?\n/).slice(-limit);
             console.log(redactTextSecrets2(lines.join("\n"), cfg));
           }
         }
       } else {
         const daemonLog = getDaemonLogPath2();
-        if (import_node_fs16.default.existsSync(daemonLog)) {
+        if (import_node_fs17.default.existsSync(daemonLog)) {
           console.log("\n=== Daemon Log ===");
-          const lines = import_node_fs16.default.readFileSync(daemonLog, "utf8").split(/\r?\n/).slice(-limit);
+          const lines = import_node_fs17.default.readFileSync(daemonLog, "utf8").split(/\r?\n/).slice(-limit);
           console.log(redactTextSecrets2(lines.join("\n"), cfg));
         }
       }
@@ -52511,7 +52902,7 @@ async function runMainCli() {
       gitVersion: env.gitVersion,
       relaycodeHome: getRelaycodeHome3(),
       globalConfigPath: cfgPath,
-      globalConfigExists: import_node_fs16.default.existsSync(cfgPath),
+      globalConfigExists: import_node_fs17.default.existsSync(cfgPath),
       globalConfigValid: configValid,
       globalConfigError: configError,
       relaycodeOnPath: env.relaycodeOnPath,
