@@ -9,6 +9,7 @@
   <meta property="og:description" content="Auto-resume Google Antigravity, Claude Code, and OpenAI Codex after 5-hour rate limits. Local-first, MIT licensed." />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#0a0a0a" />
+  <meta name="color-scheme" content="dark" />
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="alternate icon" type="image/x-icon" href="/favicon.ico" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1544,6 +1545,231 @@
       .reveal { opacity: 1; transform: none; transition: none; }
       .btn, details.faq-item summary svg { transition: none; }
     }
+
+    /* =========================================================================
+       PAY-WHAT-YOU-WANT SUPPORT MODAL
+       ========================================================================= */
+    .support-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms var(--ease-out);
+    }
+    .support-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .support-modal {
+      position: relative;
+      width: min(440px, 100%);
+      max-height: calc(100dvh - 32px);
+      overflow: auto;
+      border-radius: 18px;
+      background: #0d0d10;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85);
+      transform: translateY(14px) scale(0.97);
+      transition: transform 260ms var(--ease-out);
+    }
+    .support-backdrop.open .support-modal {
+      transform: translateY(0) scale(1);
+    }
+    .support-hero {
+      position: relative;
+      background: #09090b;
+      border-bottom: 1px solid var(--border-soft);
+      overflow: hidden;
+    }
+    .support-hero img {
+      display: block;
+      width: 100%;
+      height: 176px;
+      object-fit: cover;
+      object-position: center;
+    }
+    .support-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(9, 9, 11, 0.8);
+      color: var(--fg-muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+    .support-close:hover {
+      color: var(--fg);
+      border-color: rgba(255, 255, 255, 0.42);
+      background: rgba(24, 24, 28, 0.95);
+    }
+    .support-body { padding: 20px 22px 22px; }
+    .support-head-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+    }
+    .support-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      color: var(--fg);
+    }
+    .support-sub {
+      margin: 0 0 18px;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--fg-muted);
+    }
+    .support-currency {
+      display: inline-flex;
+      background: #070709;
+      border: 1px solid var(--border-soft);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .support-cur-btn {
+      border: none;
+      background: transparent;
+      color: var(--fg-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .support-cur-btn.active {
+      background: var(--fg);
+      color: var(--bg);
+      font-weight: 600;
+    }
+    .support-presets {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .support-pill {
+      height: 40px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #141418;
+      color: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+    }
+    .support-pill:hover { border-color: rgba(255, 255, 255, 0.28); }
+    .support-pill.active {
+      background: rgba(0, 202, 82, 0.12);
+      border-color: #22c55e;
+      color: #5ce690;
+      font-weight: 600;
+    }
+    .support-custom {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .support-custom-prefix {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--fg-muted);
+      pointer-events: none;
+    }
+    .support-custom input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px 0 30px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #09090b;
+      color: var(--fg);
+      font-family: var(--font-mono);
+      font-size: 14px;
+    }
+    .support-custom input:focus { border-color: #22c55e; }
+    .support-actions {
+      display: grid;
+      gap: 8px;
+    }
+    .support-note {
+      display: none;
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: 9px;
+      background: #08080a;
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #d4d4d8;
+    }
+    .support-note.show { display: block; }
+    .support-foot {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--fg-subtle);
+    }
+    .support-never {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+    .support-never input { accent-color: var(--fg); cursor: pointer; }
+    .support-skip-btn {
+      border: none;
+      background: transparent;
+      color: var(--fg-muted);
+      font-size: 12.5px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+    .support-skip-btn:hover { color: var(--fg); }
+    .nav button.nav-support-btn {
+      border: none;
+      background: transparent;
+      color: var(--fg-muted);
+      font-size: 14px;
+      font-weight: 450;
+      padding: 0;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: color 200ms ease;
+    }
+    .nav button.nav-support-btn:hover { color: var(--fg); }
   </style>
 </head>
 <body>
@@ -1565,6 +1791,10 @@
           <a href="#pricing">Pricing</a>
           <a href="#faq">FAQ</a>
           <a href="#support">Contact</a>
+          <button type="button" class="nav-support-btn" id="btnNavSupport">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            <span>Support</span>
+          </button>
         </nav>
       </div>
       <div class="header-right">
@@ -1581,6 +1811,7 @@
     <a href="#integrations">Integrations</a>
     <a href="#faq">FAQ</a>
     <a href="#support">Contact</a>
+    <a href="#top" id="btnMobileSupport">Support RelayCode</a>
     <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">GitHub</a>
   </nav>
 
@@ -2322,6 +2553,7 @@
           <a href="#integrations">CLI Reference</a>
           <a href="#faq">FAQ</a>
           <a href="#support">Feedback &amp; Contact</a>
+          <a href="#top" id="btnFooterSupport">Support (Free Forever)</a>
         </div>
         <div class="footer-col">
           <h4>Agents</h4>
@@ -2359,6 +2591,50 @@
       <span class="word-band top">RelayCode</span>
     </div>
   </footer>
+
+  <!-- Pay-What-You-Want Support Modal -->
+  <div class="support-backdrop" id="supportBackdrop" aria-hidden="true">
+    <div class="support-modal" role="dialog" aria-modal="true" aria-labelledby="supportTitle">
+      <div class="support-hero">
+        <img src="/support-hero.jpg" alt="Support RelayCode" />
+        <button type="button" class="support-close" id="btnCloseSupport" aria-label="Close support dialog">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="support-body">
+        <div class="support-head-row">
+          <h2 class="support-title" id="supportTitle">Support RelayCode</h2>
+          <div class="support-currency" role="group" aria-label="Currency">
+            <button type="button" class="support-cur-btn active" data-cur="INR">₹ INR</button>
+            <button type="button" class="support-cur-btn" data-cur="USD">$ USD</button>
+          </div>
+        </div>
+        <p class="support-sub">RelayCode is <strong style="color:#ededed;">100% free &amp; open source forever</strong>. Pay whatever feels right to help me maintain it as a student — even ₹0 / $0 keeps every feature unlocked.</p>
+
+        <div class="support-presets" id="supportPresets"></div>
+
+        <div class="support-custom">
+          <span class="support-custom-prefix" id="supportCurPrefix">₹</span>
+          <input type="number" id="supportCustomAmt" min="0" step="1" inputmode="numeric" placeholder="Custom amount (0 for free)" aria-label="Custom support amount" />
+        </div>
+
+        <div class="support-actions">
+          <button type="button" class="btn primary" id="btnSupportAction" style="width:100%;">Support with ₹100</button>
+          <a class="btn" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer" style="width:100%;">Star on GitHub</a>
+        </div>
+
+        <div class="support-note" id="supportNote" role="status"></div>
+
+        <div class="support-foot">
+          <label class="support-never">
+            <input type="checkbox" id="chkSupportNever" />
+            <span>Don't show again</span>
+          </label>
+          <button type="button" class="support-skip-btn" id="btnSupportSkip">Continue free →</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     // Mobile menu toggle
@@ -2820,6 +3096,135 @@ relaycode watch codex`,
       if (freeCopyBtn) {
         freeCopyBtn.addEventListener('click', () => copyInstallCommand(freeCopyBtn, null, 'Copy PowerShell Install'));
       }
+    })();
+
+    // Pay-What-You-Want Support Modal
+    (() => {
+      const SUPPORT_CONFIG = {
+        upiId: '',
+        buyMeACoffeeUrl: '',
+        kofiUrl: '',
+        githubSponsorsUrl: '',
+        repoUrl: 'https://github.com/Dharunroshan10/relaycode',
+      };
+      const SUPPORT_PRESETS = {
+        INR: [50, 100, 250, 500],
+        USD: [2, 5, 10, 25],
+      };
+      const state = { cur: 'INR', amount: 100 };
+      const backdrop = document.getElementById('supportBackdrop');
+      const presetsEl = document.getElementById('supportPresets');
+      const customEl = document.getElementById('supportCustomAmt');
+      const prefixEl = document.getElementById('supportCurPrefix');
+      const actionBtn = document.getElementById('btnSupportAction');
+      const noteEl = document.getElementById('supportNote');
+      let openerEl = null;
+
+      const curSymbol = () => (state.cur === 'USD' ? '$' : '₹');
+      function updateCta() {
+        const sym = curSymbol();
+        const amt = Math.max(0, Number(state.amount) || 0);
+        prefixEl.textContent = sym;
+        actionBtn.textContent = amt > 0 ? ('Support with ' + sym + amt) : ('Continue free (' + sym + '0)');
+      }
+      function renderPresets() {
+        const sym = curSymbol();
+        const list = SUPPORT_PRESETS[state.cur];
+        presetsEl.innerHTML = list.map((val) => {
+          const act = !customEl.value && state.amount === val ? ' active' : '';
+          return '<button type="button" class="support-pill' + act + '" data-amt="' + val + '">' + sym + val + '</button>';
+        }).join('');
+        presetsEl.querySelectorAll('button[data-amt]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            customEl.value = '';
+            state.amount = Number(btn.dataset.amt);
+            renderPresets();
+            noteEl.className = 'support-note';
+          });
+        });
+        updateCta();
+      }
+      function openModal(opener) {
+        openerEl = opener || document.activeElement;
+        noteEl.className = 'support-note';
+        renderPresets();
+        backdrop.classList.add('open');
+        backdrop.setAttribute('aria-hidden', 'false');
+        setTimeout(() => document.getElementById('btnCloseSupport').focus(), 40);
+      }
+      function closeModal() {
+        if (document.getElementById('chkSupportNever').checked) {
+          try { localStorage.setItem('rc_support_dismissed', '1'); } catch {}
+        }
+        backdrop.classList.remove('open');
+        backdrop.setAttribute('aria-hidden', 'true');
+        if (openerEl && typeof openerEl.focus === 'function') openerEl.focus();
+      }
+
+      const navBtn = document.getElementById('btnNavSupport');
+      const mobBtn = document.getElementById('btnMobileSupport');
+      const footBtn = document.getElementById('btnFooterSupport');
+      if (navBtn) navBtn.addEventListener('click', (e) => openModal(e.currentTarget));
+      if (mobBtn) mobBtn.addEventListener('click', (e) => { e.preventDefault(); mobileDrawer.classList.remove('open'); openModal(e.currentTarget); });
+      if (footBtn) footBtn.addEventListener('click', (e) => { e.preventDefault(); openModal(e.currentTarget); });
+      document.getElementById('btnCloseSupport').addEventListener('click', closeModal);
+      document.getElementById('btnSupportSkip').addEventListener('click', closeModal);
+      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && backdrop.classList.contains('open')) closeModal();
+      });
+
+      document.querySelectorAll('.support-cur-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.cur = btn.dataset.cur === 'USD' ? 'USD' : 'INR';
+          customEl.value = '';
+          state.amount = state.cur === 'USD' ? 5 : 100;
+          document.querySelectorAll('.support-cur-btn').forEach((b) => b.classList.toggle('active', b === btn));
+          noteEl.className = 'support-note';
+          renderPresets();
+        });
+      });
+
+      customEl.addEventListener('input', () => {
+        const val = Number(customEl.value);
+        state.amount = Number.isFinite(val) && val >= 0 ? Math.floor(val) : 0;
+        renderPresets();
+      });
+
+      actionBtn.addEventListener('click', () => {
+        const amt = Math.max(0, Number(state.amount) || 0);
+        if (amt === 0) {
+          closeModal();
+          return;
+        }
+        if (state.cur === 'INR' && SUPPORT_CONFIG.upiId) {
+          const upiUrl = 'upi://pay?pa=' + encodeURIComponent(SUPPORT_CONFIG.upiId) +
+            '&pn=RelayCode&cu=INR&am=' + encodeURIComponent(String(amt)) +
+            '&tn=' + encodeURIComponent('Support RelayCode');
+          window.open(upiUrl, '_blank', 'noopener,noreferrer');
+          noteEl.textContent = 'UPI ID: ' + SUPPORT_CONFIG.upiId + ' (₹' + amt + '). Thank you for supporting RelayCode!';
+          noteEl.className = 'support-note show';
+          return;
+        }
+        const extUrl = SUPPORT_CONFIG.buyMeACoffeeUrl || SUPPORT_CONFIG.kofiUrl || SUPPORT_CONFIG.githubSponsorsUrl;
+        if (extUrl) {
+          window.open(extUrl, '_blank', 'noopener,noreferrer');
+          noteEl.textContent = 'Opened payment page in a new tab. Thank you!';
+          noteEl.className = 'support-note show';
+          return;
+        }
+        noteEl.textContent = 'Direct payment link is being finalized — RelayCode stays 100% free either way. You can star the repo on GitHub or email support@relaycode.dev to sponsor.';
+        noteEl.className = 'support-note show';
+      });
+
+      // Gentle auto-popup once per visitor (dismissible forever via "Don't show again")
+      try {
+        if (!localStorage.getItem('rc_support_dismissed')) {
+          setTimeout(() => {
+            if (!backdrop.classList.contains('open')) openModal();
+          }, 2600);
+        }
+      } catch {}
     })();
   </script>
 </body>

@@ -41,6 +41,7 @@ import { RelayCodeDB } from '../storage/db.js';
 import { getDbPath, getGlobalConfigPath, getRelaycodeHome } from '../storage/paths.js';
 import { getTelemetryApiBase, sendTelemetryPing } from '../storage/telemetry.js';
 import { getDashboardHtml } from './html.js';
+import { SUPPORT_HERO_JPEG_BASE64 } from './support-art.js';
 
 export interface DashboardServerOptions {
   port?: number;
@@ -381,6 +382,16 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
           ...SECURITY_HEADERS,
         });
         res.end(getDashboardHtml());
+        return;
+      }
+
+      if (method === 'GET' && pathname === '/support-hero.jpg') {
+        res.writeHead(200, {
+          'Content-Type': 'image/jpeg',
+          'Cache-Control': 'public, max-age=86400',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        res.end(Buffer.from(SUPPORT_HERO_JPEG_BASE64, 'base64'));
         return;
       }
 
