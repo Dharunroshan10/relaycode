@@ -1,10 +1,9 @@
 param(
   [string]$InstallDir = "$env:LOCALAPPDATA\RelayCode",
-  [string]$DownloadBaseUrl = "https://github.com/Dharunroshan10/relaycode/releases/latest/download",
+  [string]$DownloadBaseUrl = "https://relaycode-pi.vercel.app/downloads",
   [switch]$NoLaunch,
   [switch]$SkipShortcuts,
-  [switch]$SkipPath,
-  [switch]$ForceExe
+  [switch]$SkipPath
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,7 +13,10 @@ $ProgressPreference = 'SilentlyContinue'
 
 $BaseUrl = $DownloadBaseUrl.TrimEnd('/')
 $ChecksumUrl = "$BaseUrl/checksums.txt"
+$ArtifactName = 'relaycode.cjs'
 $TmpChecksum = Join-Path $InstallDir 'checksums.txt.tmp'
+$TmpTarget = Join-Path $InstallDir "$ArtifactName.tmp"
+$FinalFile = Join-Path $InstallDir $ArtifactName
 $CmdShim = Join-Path $InstallDir 'relaycode.cmd'
 $CurlCmd = Get-Command curl.exe -ErrorAction SilentlyContinue
 
@@ -39,13 +41,19 @@ Write-Host "===========================" -ForegroundColor Cyan
 Write-Host "Install folder: $InstallDir"
 Write-Host ""
 
+$NodeExe = Test-CompatibleNode
+if (-not $NodeExe) {
+  Write-Host "Node.js >= 22.13.0 is required." -ForegroundColor Yellow
+  Write-Host "Install Node.js LTS with:" -ForegroundColor Yellow
+  Write-Host "  winget install OpenJS.NodeJS.LTS" -ForegroundColor White
+  Write-Host "Then open a new PowerShell window and re-run:" -ForegroundColor Yellow
+  Write-Host "  irm https://relaycode-pi.vercel.app/i | iex" -ForegroundColor White
+  exit 1
+}
+
 if (-not (Test-Path -LiteralPath $InstallDir)) {
   New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 }
-
-$TmpTarget = $null
-$LaunchExe = $null
-$LaunchArgs = $null
 
 try {
   Write-Host "[1/4] Downloading checksums.txt..."
@@ -56,7 +64,7 @@ try {
     Invoke-WebRequest -Uri $ChecksumUrl -OutFile $TmpChecksum -UseBasicParsing
   }
 
-  $Checksums = @{}
+  $ExpectedHash = $null
   foreach ($line in (Get-Content -LiteralPath $TmpChecksum)) {
     $trimmed = $line.Trim()
     if (-not $trimmed) { continue }
@@ -64,33 +72,19 @@ try {
     if ($parts.Length -ge 2) {
       $hashVal = $parts[0].Trim().ToLower()
       $filePart = $parts[$parts.Length - 1].TrimStart('*').Trim()
-      if ($hashVal -match '^[0-9a-f]{64}$') {
-        $Checksums[$filePart] = $hashVal
+      if ($filePart -eq $ArtifactName -and $hashVal -match '^[0-9a-f]{64}$') {
+        $ExpectedHash = $hashVal
+        break
       }
     }
   }
 
-  $NodeExe = if (-not $ForceExe) { Test-CompatibleNode } else { $null }
-  $UseFastBundle = ($null -ne $NodeExe) -and $Checksums.ContainsKey('relaycode.cjs')
-
-  if ($UseFastBundle) {
-    $ArtifactName = 'relaycode.cjs'
-    $SizeLabel = '~1.9 MB (fast Node.js runtime detected)'
-  } else {
-    $ArtifactName = 'RelayCode-Windows.exe'
-    $SizeLabel = '~88 MB (standalone Windows runtime)'
-  }
-
-  if (-not $Checksums.ContainsKey($ArtifactName)) {
+  if (-not $ExpectedHash) {
     throw "Could not find a valid SHA-256 entry for $ArtifactName in checksums.txt."
   }
 
-  $ExpectedHash = $Checksums[$ArtifactName]
   $DownloadUrl = "$BaseUrl/$ArtifactName"
-  $FinalFile = Join-Path $InstallDir $ArtifactName
-  $TmpTarget = Join-Path $InstallDir "$ArtifactName.tmp"
-
-  Write-Host "[2/4] Downloading $ArtifactName $SizeLabel..."
+  Write-Host "[2/4] Downloading $ArtifactName (~2 MB)..."
   if ($CurlCmd) {
     & $CurlCmd.Source -fL --retry 5 --retry-delay 2 --progress-bar $DownloadUrl -o $TmpTarget
     if ($LASTEXITCODE -ne 0) { throw "Failed to download $ArtifactName (curl exit $LASTEXITCODE)." }
@@ -114,21 +108,15 @@ try {
 
   Write-Host "[4/4] Creating CLI shim, PATH entry, and shortcuts..."
   $Utf8NoBom = New-Object System.Text.UTF8Encoding $false
-  if ($UseFastBundle) {
-    [System.IO.File]::WriteAllText($CmdShim, "@`"$NodeExe`" `"%~dp0$ArtifactName`" %*`r`n", $Utf8NoBom)
-    $LaunchExe = $NodeExe
-    $LaunchArgs = "`"$FinalFile`""
-  } else {
-    [System.IO.File]::WriteAllText($CmdShim, "@`"%~dp0$ArtifactName`" %*`r`n", $Utf8NoBom)
-    $LaunchExe = $FinalFile
-    $LaunchArgs = $null
-  }
+  [System.IO.File]::WriteAllText($CmdShim, "@`"$NodeExe`" `"%~dp0$ArtifactName`" %*`r`n", $Utf8NoBom)
+  $LaunchExe = $NodeExe
+  $LaunchArgs = "`"$FinalFile`""
 } finally {
   $ProgressPreference = $PrevProgressPreference
   if (Test-Path -LiteralPath $TmpChecksum) {
     Remove-Item -LiteralPath $TmpChecksum -Force -ErrorAction SilentlyContinue
   }
-  if ($TmpTarget -and (Test-Path -LiteralPath $TmpTarget)) {
+  if (Test-Path -LiteralPath $TmpTarget) {
     Remove-Item -LiteralPath $TmpTarget -Force -ErrorAction SilentlyContinue
   }
 }
@@ -167,7 +155,7 @@ if (-not $SkipShortcuts) {
     $DesktopLnk = Join-Path $DesktopDir 'RelayCode.lnk'
     $sc = $WshShell.CreateShortcut($DesktopLnk)
     $sc.TargetPath = $LaunchExe
-    if ($LaunchArgs) { $sc.Arguments = $LaunchArgs }
+    $sc.Arguments = $LaunchArgs
     $sc.WorkingDirectory = $InstallDir
     $sc.Description = 'RelayCode Desktop Control Center'
     $sc.Save()
@@ -180,7 +168,7 @@ if (-not $SkipShortcuts) {
     $StartLnk = Join-Path $ProgramsDir 'RelayCode.lnk'
     $sc2 = $WshShell.CreateShortcut($StartLnk)
     $sc2.TargetPath = $LaunchExe
-    if ($LaunchArgs) { $sc2.Arguments = $LaunchArgs }
+    $sc2.Arguments = $LaunchArgs
     $sc2.WorkingDirectory = $InstallDir
     $sc2.Description = 'RelayCode Desktop Control Center'
     $sc2.Save()
@@ -201,22 +189,14 @@ Write-Host ""
 if (-not $NoLaunch) {
   Write-Host "[5/5] Starting RelayCode background service..."
   try {
-    if ($LaunchArgs) {
-      & $LaunchExe $FinalFile daemon start | Out-Null
-    } else {
-      & $LaunchExe daemon start | Out-Null
-    }
+    & $LaunchExe $FinalFile daemon start | Out-Null
     Write-Host "  Background auto-resume daemon: RUNNING" -ForegroundColor Green
   } catch {
     Write-Host "  Background daemon start warning: $($_.Exception.Message)" -ForegroundColor Yellow
   }
 
   try {
-    if ($LaunchArgs) {
-      & $LaunchExe $FinalFile daemon service install | Out-Null
-    } else {
-      & $LaunchExe daemon service install | Out-Null
-    }
+    & $LaunchExe $FinalFile daemon service install | Out-Null
     Write-Host "  Auto-start on Windows login: ENABLED" -ForegroundColor Green
   } catch {
     Write-Host "  Login auto-start skipped (you can enable it anytime in the Control Center)." -ForegroundColor Yellow
@@ -229,11 +209,7 @@ if (-not $NoLaunch) {
   } catch { }
 
   if (-not $UiAlreadyUp) {
-    if ($LaunchArgs) {
-      Start-Process -FilePath $LaunchExe -ArgumentList @("`"$FinalFile`"", 'ui', '--port', '4321', '--no-open') -WorkingDirectory $InstallDir -WindowStyle Hidden
-    } else {
-      Start-Process -FilePath $LaunchExe -ArgumentList @('ui', '--port', '4321', '--no-open') -WorkingDirectory $InstallDir -WindowStyle Hidden
-    }
+    Start-Process -FilePath $LaunchExe -ArgumentList @("`"$FinalFile`"", 'ui', '--port', '4321', '--no-open') -WorkingDirectory $InstallDir -WindowStyle Hidden
     Start-Sleep -Milliseconds 1200
   }
   Start-Process 'http://127.0.0.1:4321'

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: RelayCode Website & Setup Guide
+    url: https://relaycode-pi.vercel.app/
+    about: Interactive setup guide and Telegram Bot walkthrough
+  - name: Report a Security Vulnerability
+    url: https://github.com/Dharunroshan10/relaycode/security/policy
+    about: Please disclose security issues privately instead of opening a public issue

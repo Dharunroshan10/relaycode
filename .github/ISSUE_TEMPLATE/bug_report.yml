@@ -1,0 +1,51 @@
+name: Bug Report
+description: Report a crash, hook mismatch, worktree issue, or unexpected behavior
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Please **never paste API keys, bot tokens, or personal credentials**.
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Affected Agent
+      options:
+        - Google Antigravity (IDE / agy CLI)
+        - Claude Code (IDE / claude CLI)
+        - OpenAI Codex (IDE / codex CLI)
+        - Control Center Dashboard / Installer
+        - Other / Multiple
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: OS, Node.js version, and RelayCode version
+      placeholder: "Windows 11 / Node 24.0.0 / RelayCode 0.1.0"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected instead
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Run '...'
+        2. Hit rate limit or trigger '...'
+        3. Observe error
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted output (relaycode doctor / relaycode logs)
+      render: text

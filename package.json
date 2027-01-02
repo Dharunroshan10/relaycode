@@ -24,15 +24,33 @@
     "test:watch": "vitest",
     "prepublishOnly": "npm run typecheck && npm run build && npm test"
   },
+  "homepage": "https://relaycode-pi.vercel.app/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Dharunroshan10/relaycode.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Dharunroshan10/relaycode/issues"
+  },
   "keywords": [
     "relaycode",
+    "ai-coding-agent",
+    "ai-agents",
     "antigravity",
+    "google-antigravity",
     "claude-code",
+    "openai-codex",
     "codex",
     "mcp",
+    "model-context-protocol",
+    "agent-skills",
     "rate-limit",
     "auto-resume",
-    "git-worktree"
+    "git-worktree",
+    "developer-tools",
+    "cli",
+    "telegram-bot",
+    "notifications"
   ],
   "license": "MIT",
   "dependencies": {
