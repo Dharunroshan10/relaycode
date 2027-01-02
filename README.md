@@ -8,26 +8,24 @@
 
 # RelayCode
 
-**Never lose momentum to 5-hour AI coding agent rate limits again.**
-
-Open-source TypeScript CLI, MCP server, sleep/wake-resilient daemon, and local Control Center dashboard that **checkpoints**, **detects quota caps**, **alerts your devices**, and **auto-resumes work headlessly inside an isolated git worktree** across both IDEs and CLIs.
+**Local-first auto-resume, quota tracking, and alerts for AI coding agents.**
 
 <p>
-  <a href="https://relaycode-pi.vercel.app/"><img src="https://img.shields.io/badge/Website-relaycode--pi.vercel.app-09090b?style=flat-square&logo=vercel&logoColor=white" alt="Live Website" /></a>
-  <a href=".github/workflows/ci.yml"><img src="https://github.com/Dharunroshan10/relaycode/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
-  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-%E2%89%A522.13-22c55e?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js >= 22.13" /></a>
+  <a href="https://github.com/Dharunroshan10/relaycode/actions/workflows/ci.yml"><img src="https://github.com/Dharunroshan10/relaycode/actions/workflows/ci.yml/badge.svg" alt="CI Status" /></a>
+  <a href="https://nodejs.org/"><img src="https://img.shields.io/badge/Node.js-%E2%89%A522.13-22c55e?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js >= 22.13 (node:sqlite)" /></a>
   <a href="https://www.typescriptlang.org/"><img src="https://img.shields.io/badge/TypeScript-5.8-3178c6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.8" /></a>
   <a href="https://modelcontextprotocol.io/"><img src="https://img.shields.io/badge/MCP-Ready-111114?style=flat-square" alt="MCP Ready" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-09090b?style=flat-square" alt="MIT License" /></a>
+  <a href="https://relaycode-pi.vercel.app/"><img src="https://img.shields.io/badge/Website-relaycode--pi.vercel.app-09090b?style=flat-square&logo=vercel&logoColor=white" alt="Live Website" /></a>
 </p>
 
 <p>
-  <a href="#quickstart">Quickstart</a> ·
+  <a href="#30-second-quickstart">Quickstart</a> ·
+  <a href="#architecture">Architecture</a> ·
+  <a href="#why-its-safe">Why It's Safe</a> ·
   <a href="#screenshots">Screenshots</a> ·
-  <a href="docs/architecture.md">Architecture</a> ·
-  <a href="docs/platforms.md">Platform Matrix</a> ·
-  <a href="docs/notifications.md">Alerts</a> ·
-  <a href="docs/security.md">Security</a> ·
+  <a href="#roadmap">Roadmap</a> ·
+  <a href="docs/architecture.md">Docs</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
@@ -35,32 +33,39 @@ Open-source TypeScript CLI, MCP server, sleep/wake-resilient daemon, and local C
 
 ---
 
-## Why RelayCode?
+## The Problem
 
-When an AI coding agent hits a 5-hour quota cap or rate limit mid-build and you step away:
-
-- **Without RelayCode:** Your agent stalls, uncommitted edits sit untouched, and you babysit reset timers and re-explain context hours later.
-- **With RelayCode:** Your agent saves a structured checkpoint via MCP, a sub-150ms lifecycle hook queues recovery in `node:sqlite`, a local daemon waits across laptop sleep/wake (or wakes early if you switch accounts), sends alerts to your phone or desktop, verifies no manual edits occurred, and resumes work headlessly in an isolated `relaycode/<job-id>` git worktree.
-
-Supported across **both IDEs and CLIs** for:
-
-1. **Google Antigravity** (IDE, App & `agy` CLI)
-2. **Claude Code** (IDE extension & `claude` CLI)
-3. **OpenAI Codex** (IDE extension & `codex` CLI)
+Five-hour credit quotas and rate limits stall **Google Antigravity**, **Claude Code**, and **OpenAI Codex** right in the middle of multi-file builds, leaving uncommitted edits parked until you manually check reset timers and rebuild context. **RelayCode** checkpoints your task state via MCP, tracks waits in `node:sqlite`, alerts you across `ntfy.sh`, desktop, or messaging gateways, and resumes work headlessly in an isolated git worktree once your quota resets.
 
 ---
 
-## Quickstart
+## Architecture
+
+```mermaid
+flowchart LR
+  A["Antigravity / Claude Code / Codex<br/>(IDE &amp; CLI Sessions)"] -->|"MCP Checkpoint + Hook (&lt;150ms)"| B["RelayCode Checkpoint<br/>(node:sqlite + Isolated Git Worktree)"]
+  B -->|"Quota Reset / Account Switch"| C["Alert Dispatcher<br/>(ntfy.sh / Desktop / Telegram / Discord / SMS / WhatsApp)"]
+  B -->|"Manual-Edit Guard Passed"| D["Auto-Resume on Quota Reset<br/>(Headless CLI in relaycode/&lt;job-id&gt;)"]
+  D -->|"verify_command"| E["Branch Commit or [WIP]<br/>(main Never Mutated)"]
+```
+
+- **Local-first storage:** Job queues, run attempts, audit logs, and sleep/wake-resilient `resume_at_utc` timers live in built-in `node:sqlite` (`~/.relaycode/`).
+- **Zero GUI macros:** Interactive IDE and CLI agents write checkpoints through one shared `SKILL.md` + stdio MCP server (`relaycode mcp`); headless recovery uses official CLIs (`agy`, `claude`, `codex`).
+- Read the deep dive in [docs/architecture.md](docs/architecture.md).
+
+---
+
+## 30-Second Quickstart
 
 ### Prerequisites
 
-- **Node.js `>= 22.13.0`** (uses built-in `node:sqlite` — zero native addons)
+- **Node.js `>= 22.13.0`** (required for built-in `node:sqlite` — zero native addons)
 - **Git** installed on `PATH`
 - At least one supported coding agent (`agy`, `claude`, or `codex`)
 
-### Windows One-Line Installer
+### Windows One-Line Install
 
-Installs the SHA-256-verified `relaycode.cjs` bundle (~2 MB), adds `relaycode` to `PATH`, creates shortcuts, enables login autostart, starts the background daemon, and opens the local Control Center:
+Installs the SHA-256-verified `relaycode.cjs` bundle (~2 MB), adds `relaycode` to `PATH`, enables login autostart, starts the background daemon, and opens the local Control Center:
 
 ```powershell
 irm https://relaycode-pi.vercel.app/i | iex
@@ -68,29 +73,41 @@ irm https://relaycode-pi.vercel.app/i | iex
 
 *(Install Node.js LTS first if needed: `winget install OpenJS.NodeJS.LTS`.)*
 
-### Cross-Platform (Source)
+### From Source (macOS / Linux / Windows)
+
+Exact commands matching `package.json` scripts:
 
 ```bash
+# 1. Install
 git clone https://github.com/Dharunroshan10/relaycode.git
 cd relaycode
 npm ci
+npm run typecheck
 npm run build
 npm test
 npm link
-```
 
-### Launch the Control Center or Initialize via CLI
-
-```bash
-# Open the local Control Center at http://127.0.0.1:4321
-relaycode ui
-
-# Or set up everything from the terminal
+# 2. Configure (non-destructive merge + automatic backups)
 relaycode init --global --dry-run   # preview changes safely
 relaycode init --global             # install hooks, MCP server & SKILL.md
+
+# 3. Run
+relaycode ui                        # open Control Center at http://127.0.0.1:4321
 relaycode daemon start              # start background recovery daemon
 relaycode doctor                    # verify Node, Git, CLIs & config
 ```
+
+---
+
+## Why It's Safe
+
+- **Isolated git worktrees — `main` is never mutated:** Every resumed job runs inside `.relaycode/worktrees/<job-id>` on its own `relaycode/<job-id>` branch, with your paused diff and non-ignored untracked files restored cleanly. Passing runs commit to that branch; failures or circuit-breaker trips commit `[WIP]` so nothing is lost.
+- **Manual-Edit Guard:** SHA-256 fingerprints cover `git rev-parse HEAD`, `git status --porcelain`, staged/unstaged diffs, and non-ignored untracked files. If you edit code while away, RelayCode aborts auto-resume (`aborted_manual_edit`) and notifies you instead of overwriting your work (`relaycode resume-now --force` overrides intentionally).
+- **Exact `node:sqlite` runtime requirement:** Requires **Node.js `>= 22.13.0`** (CI tests Node **22** and **24**). Because `node:sqlite` ships inside Node.js, RelayCode installs with **zero native C++ compilation or addons**.
+- **Circuit breakers & localhost-only UI:** Jobs stop safely on max runtime (default 20 min), max turns (25), 3 identical consecutive errors, or repeated rate limits (`maxRequeues: 2`). `relaycode ui` binds strictly to `127.0.0.1`, blocks cross-origin requests (`403`), and masks secrets in logs and API responses.
+- **Non-destructive config merging & privacy:** Existing editor/CLI configs are backed up before adding only RelayCode-owned entries. Optional anonymous install counting uses a one-way SHA-256 machine hash (no code, paths, or IDE emails) and can be disabled in Settings or with `RELAYCODE_NO_TELEMETRY=1`.
+
+See [docs/security.md](docs/security.md) for the full threat model.
 
 ---
 
@@ -121,35 +138,6 @@ relaycode doctor                    # verify Node, Git, CLIs & config
 
 ---
 
-## Architecture
-
-```mermaid
-flowchart LR
-  A["IDE / CLI Agent<br/>(Antigravity, Claude Code, Codex)"] -->|"MCP: save_checkpoint"| B[".relaycode/checkpoint.json"]
-  A -->|"Native Hook (&lt;150ms) / watch"| C["~/.relaycode/events.jsonl"]
-  C --> D["RelayCode Daemon<br/>(node:sqlite + 15s heartbeat)"]
-  D -->|"Quota Probe / Account Switch"| D
-  D -->|"OS / Telegram / Discord / SMS / WhatsApp / Webhook"| E["Developer Alerts"]
-  D -->|"Manual-Edit Guard + Worktree Snapshot"| F["git worktree<br/>relaycode/&lt;job-id&gt;"]
-  F -->|"Headless CLI Resume + Verify"| G["Clean Branch Commit or [WIP]"]
-```
-
-Read the full breakdown in [docs/architecture.md](docs/architecture.md).
-
----
-
-## Key Features
-
-- **Minimalist Local Control Center (`relaycode ui`):** Pure dark-mode interface bound strictly to `127.0.0.1` with zero login friction and six focused sections: **Overview**, **Apps**, **Projects**, **Alerts**, **Feedback**, and **Settings**.
-- **IDE-to-CLI Handoff via MCP:** Interactive IDE and CLI sessions share one `SKILL.md` and stdio MCP server (`relaycode mcp`); recovery runs through official CLIs (`agy`, `claude`, `codex`) without fragile GUI macros.
-- **Manual-Edit Guard + Untracked File Snapshots:** Computes SHA-256 fingerprints across `HEAD`, staged/unstaged diffs, and non-ignored untracked files. Aborts safely (`aborted_manual_edit`) if you edited files while away.
-- **Isolated Git Worktrees:** Never mutates `main` or a dirty working tree unattended. Executes inside `.relaycode/worktrees/<job-id>`, runs `verification_command`, and commits clean results or `[WIP]`.
-- **Sleep/Wake Resilience & Account-Switch Wake:** Persists `resume_at_utc` in `node:sqlite`, checks overdue jobs on a 15s heartbeat upon OS wake, and wakes waiting jobs early when you switch IDE/CLI accounts.
-- **Multi-Channel Notifications:** Native OS desktop banners, **free Telegram Bot** (4-step `@BotFather` guide), **ntfy** mobile push, **Discord**, **Twilio SMS**, **WhatsApp** (Twilio or Meta Cloud API), and generic JSON webhooks with `${ENV_VAR}` interpolation and secret redaction.
-- **Non-Destructive Config Merging:** Backs up `.agents/`, `.claude/`, `.codex/`, `.mcp.json`, and `~/.gemini/config/` before merging only RelayCode-owned entries.
-
----
-
 ## Platform Integration Matrix
 
 | Capability | Google Antigravity | Claude Code | OpenAI Codex |
@@ -160,7 +148,7 @@ Read the full breakdown in [docs/architecture.md](docs/architecture.md).
 | **MCP Config** | `.agents/mcp_config.json` / `~/.gemini/config/mcp_config.json` | `.mcp.json` / `--mcp-config` | `codex mcp add` / `[mcp_servers.relaycode]` |
 | **Headless Resume** | `agy -p "<prompt>" --output-format stream-json` | `claude -p ... --permission-mode dontAsk` | `codex exec --sandbox workspace-write --json -C <worktree>` |
 
-See [docs/platforms.md](docs/platforms.md) for manual MCP config snippets and tool descriptions.
+See [docs/platforms.md](docs/platforms.md) for manual MCP config snippets and [docs/notifications.md](docs/notifications.md) for `ntfy.sh`, desktop, Telegram, Discord, SMS, WhatsApp, and webhook setup.
 
 ---
 
@@ -184,16 +172,17 @@ See [docs/platforms.md](docs/platforms.md) for manual MCP config snippets and to
 
 ---
 
-## Documentation
+## Roadmap
 
-| Guide | What it covers |
-| :--- | :--- |
-| [docs/architecture.md](docs/architecture.md) | IDE-to-CLI handoff lifecycle, module map, and `node:sqlite` design |
-| [docs/platforms.md](docs/platforms.md) | Antigravity, Claude Code, and Codex hook/MCP paths and config examples |
-| [docs/notifications.md](docs/notifications.md) | 4-step Telegram Bot setup, ntfy, Discord, SMS, WhatsApp, and `${ENV_VAR}` secrets |
-| [docs/security.md](docs/security.md) | Manual-Edit Guard, worktree isolation, circuit breakers, localhost security, and privacy |
-| [AGENTS.md](AGENTS.md) / [CLAUDE.md](CLAUDE.md) | Engineering spec and AI contributor guidelines |
-| [CHANGELOG.md](CHANGELOG.md) | Release history |
+- [x] Universal MCP server + `SKILL.md` for Antigravity, Claude Code, and Codex
+- [x] `node:sqlite` daemon with sleep/wake recovery and account-switch wake
+- [x] Manual-Edit Guard with untracked file snapshots and isolated git worktree resume
+- [x] Multi-channel alerts (`ntfy.sh`, desktop, Telegram Bot, Discord, SMS, WhatsApp, webhook)
+- [x] Local Control Center (`relaycode ui`) with built-in Feedback tab
+- [ ] Rebase/diff preview workflow when resuming after `aborted_manual_edit`
+- [ ] Dedicated ESLint check script wired into CI
+- [ ] Homebrew / `winget` package manifests and signed release binaries
+- [ ] Plugin adapters for additional AI coding CLIs
 
 ---
 
@@ -220,13 +209,13 @@ relaycode/
 
 ---
 
-## Contributing & Community
+## Contributing
 
-Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_OF_CONDUCT.md) before opening a pull request.
+Contributions are welcome! Check [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions, branch/commit conventions, and verification steps, and review our [Code of Conduct](CODE_OF_CONDUCT.md) and [AGENTS.md](AGENTS.md).
 
-- **Security issues:** See [SECURITY.md](SECURITY.md) (email `support@relaycode.dev` privately).
-- **Bug reports & ideas:** Open an issue using our [structured templates](.github/ISSUE_TEMPLATE).
+- **Security vulnerabilities:** Please report privately per [SECURITY.md](SECURITY.md) (`support@relaycode.dev`).
+- **Bugs & ideas:** Open an issue using our [structured templates](.github/ISSUE_TEMPLATE).
 
 ## License
 
-Released under the [MIT License](LICENSE).
+This project is licensed under the [MIT License](LICENSE).

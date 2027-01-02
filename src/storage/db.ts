@@ -10,7 +10,7 @@ import type {
   ProjectRecord,
   RunRecord,
 } from '../types/checkpoint.js';
-import { getDbPath } from './paths.js';
+import { canonicalizePath, getDbPath } from './paths.js';
 
 type SqliteStatement = {
   run(...params: unknown[]): { changes: number | bigint; lastInsertRowid: number | bigint };
@@ -276,7 +276,7 @@ export class RelayCodeDB {
         verification_command, diff_summary, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `);
-    const resolvedRepo = path.resolve(input.repo_path);
+    const resolvedRepo = canonicalizePath(input.repo_path);
     stmt.run(
       input.id,
       resolvedRepo,
@@ -320,7 +320,7 @@ export class RelayCodeDB {
     }
     if (opts?.repoPath) {
       conditions.push('repo_path = ?');
-      params.push(path.resolve(opts.repoPath));
+      params.push(canonicalizePath(opts.repoPath));
     }
 
     const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
@@ -363,7 +363,7 @@ export class RelayCodeDB {
   }
 
   findActiveJobForRepo(repoPath: string): JobRecord | null {
-    const resolved = path.resolve(repoPath);
+    const resolved = canonicalizePath(repoPath);
     const row = this.db
       .prepare(
         `SELECT * FROM jobs WHERE repo_path = ? AND status IN ('pending', 'waiting', 'running') ORDER BY created_at DESC LIMIT 1`,
@@ -466,7 +466,7 @@ export class RelayCodeDB {
   }
 
   upsertProject(repoPath: string, name?: string): ProjectRecord {
-    const resolved = path.resolve(repoPath);
+    const resolved = canonicalizePath(repoPath);
     const displayName = name?.trim() || path.basename(resolved) || resolved;
     const now = new Date().toISOString();
     this.db
@@ -483,7 +483,7 @@ export class RelayCodeDB {
   }
 
   removeProject(repoPath: string): boolean {
-    const resolved = path.resolve(repoPath);
+    const resolved = canonicalizePath(repoPath);
     const res = this.db.prepare('DELETE FROM projects WHERE path = ?').run(resolved);
     return Number(res.changes) > 0;
   }

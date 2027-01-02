@@ -1,5 +1,15 @@
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+
+export function canonicalizePath(targetPath: string): string {
+  const resolved = path.resolve(targetPath);
+  try {
+    return fs.realpathSync.native(resolved);
+  } catch {
+    return resolved;
+  }
+}
 
 export function getRelaycodeHome(): string {
   const envHome = process.env.RELAYCODE_HOME?.trim();

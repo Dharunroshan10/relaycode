@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import type { GitFingerprint } from '../types/checkpoint.js';
-import { getSnapshotDir, getWorktreePath } from '../storage/paths.js';
+import { canonicalizePath, getSnapshotDir, getWorktreePath } from '../storage/paths.js';
 
 const execFileAsync = promisify(execFile);
 
@@ -82,7 +82,7 @@ export async function getRepoRoot(cwd: string): Promise<string | null> {
   });
   if (res.exitCode !== 0) return null;
   const trimmed = res.stdout.trim();
-  return trimmed ? path.resolve(trimmed) : null;
+  return trimmed ? canonicalizePath(trimmed) : null;
 }
 
 export async function getCurrentBranch(repoPath: string): Promise<string | null> {

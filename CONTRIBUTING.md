@@ -22,6 +22,8 @@ npm test
 
 All tests run inside isolated temporary directories (`RELAYCODE_HOME` and temp git repos) and never modify your real `~/.gemini`, `~/.claude`, `~/.codex`, or `~/.relaycode` directories.
 
+*(Note: there is currently no separate `lint` script in `package.json`; strict TypeScript checks run via `npm run typecheck`.)*
+
 ## Strict Engineering Guidelines
 
 Before submitting a PR, please check [AGENTS.md](AGENTS.md) for the full architecture spec. The key invariants are:
