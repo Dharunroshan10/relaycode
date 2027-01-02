@@ -28,9 +28,9 @@
       --fg-subtle: #878787;
       --border: rgba(255, 255, 255, 0.14);
       --border-soft: rgba(255, 255, 255, 0.08);
-      --green: #00ca52;
-      --green-bg: rgba(0, 202, 82, 0.12);
-      --green-border: rgba(0, 202, 82, 0.28);
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.12);
+      --green-border: rgba(34, 197, 94, 0.34);
       --blue: #50a8ff;
       --amber: #ffb200;
       --amber-bg: rgba(255, 178, 0, 0.1);
@@ -160,7 +160,9 @@
       display: grid;
       place-items: center;
       box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      transition: border-color 180ms ease;
     }
+    .brand:hover .brand-box { border-color: rgba(34, 197, 94, 0.48); }
     .brand-box svg { width: 14px; height: 14px; display: block; }
     .nav {
       display: flex;
@@ -315,6 +317,11 @@
       line-height: 1.58;
       color: var(--fg-muted);
     }
+    .hero-sub code {
+      border-color: rgba(34, 197, 94, 0.34);
+      background: rgba(34, 197, 94, 0.1);
+      color: #4ade80;
+    }
     .hero-ctas {
       display: flex;
       align-items: center;
@@ -386,7 +393,7 @@
       padding-bottom: 2px;
     }
     .install-cmd .cmd-prompt {
-      color: #5ce690;
+      color: #4ade80;
       user-select: none;
       margin-right: 8px;
     }
@@ -408,9 +415,9 @@
     .install-copy-btn:hover { background: #ffffff; }
     .install-copy-btn:active { transform: scale(0.97); }
     .install-copy-btn.copied {
-      background: #00ca52;
-      border-color: #00ca52;
-      color: #041209;
+      background: #22c55e;
+      border-color: #22c55e;
+      color: #052e16;
     }
     .install-hint {
       margin: 0 auto 22px;
@@ -755,7 +762,7 @@
       overflow: hidden;
       transition: border-color 220ms ease;
     }
-    .bento-card:hover { border-color: #3f3f46; }
+    .bento-card:hover { border-color: rgba(34, 197, 94, 0.34); }
     .col-7 { grid-column: span 7; }
     .col-5 { grid-column: span 5; }
     .col-12 { grid-column: span 12; }
@@ -1681,9 +1688,9 @@
     }
     .support-pill:hover { border-color: rgba(255, 255, 255, 0.28); }
     .support-pill.active {
-      background: rgba(0, 202, 82, 0.12);
+      background: rgba(34, 197, 94, 0.12);
       border-color: #22c55e;
-      color: #5ce690;
+      color: #4ade80;
       font-weight: 600;
     }
     .support-custom {
@@ -1745,7 +1752,7 @@
       gap: 7px;
       cursor: pointer;
     }
-    .support-never input { accent-color: var(--fg); cursor: pointer; }
+    .support-never input { accent-color: #22c55e; cursor: pointer; }
     .support-skip-btn {
       border: none;
       background: transparent;
@@ -1769,6 +1776,7 @@
       gap: 6px;
       transition: color 200ms ease;
     }
+    .nav button.nav-support-btn svg { color: #4ade80; }
     .nav button.nav-support-btn:hover { color: var(--fg); }
   </style>
 </head>

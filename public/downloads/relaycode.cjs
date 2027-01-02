@@ -48444,7 +48444,8 @@ function getDashboardHtml() {
     height: 2.375rem;
     border-radius: 8px;
     background: var(--surface-elevated);
-    border: 1px solid var(--border-strong);
+    border: 1px solid var(--accent-border);
+    box-shadow: inset 2.5px 0 0 var(--accent);
     pointer-events: none;
     opacity: 0;
     will-change: transform, opacity;
@@ -48485,7 +48486,7 @@ function getDashboardHtml() {
     flex-shrink: 0;
     opacity: 0.78;
   }
-  .menu-btn.active svg { opacity: 1; }
+  .menu-btn.active svg { opacity: 1; color: var(--accent-text); }
   .menu-count {
     font-family: var(--mono);
     font-size: 0.6875rem;
@@ -48497,9 +48498,11 @@ function getDashboardHtml() {
     font-variant-numeric: tabular-nums;
   }
   .menu-btn.active .menu-count {
-    color: var(--text);
-    border-color: var(--border-strong);
+    color: var(--accent-text);
+    border-color: var(--accent-border);
+    background: var(--accent-surface);
   }
+  #btnOpenSupport svg { color: var(--accent-text); }
 
   .sidebar-footer {
     margin-top: auto;
@@ -48673,9 +48676,10 @@ function getDashboardHtml() {
     transition: border-color 150ms ease, background 150ms ease;
   }
   .kpi-card:hover {
-    border-color: var(--border-strong);
+    border-color: var(--accent-border);
     background: var(--surface-hover);
   }
+  .kpi-card:hover .kpi-top svg { color: var(--accent-text); }
   .kpi-top {
     display: flex;
     align-items: center;
@@ -49119,7 +49123,7 @@ function getDashboardHtml() {
   textarea { min-height: 3.5rem; }
   input:focus, select:focus, textarea:focus {
     outline: none;
-    border-color: #ffffff;
+    border-color: var(--accent);
   }
   .switch {
     display: inline-flex;
@@ -49132,7 +49136,7 @@ function getDashboardHtml() {
     min-height: 2rem;
   }
   .switch input {
-    accent-color: #ffffff;
+    accent-color: var(--accent);
     width: 0.95rem;
     height: 0.95rem;
     cursor: pointer;
