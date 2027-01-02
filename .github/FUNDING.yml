@@ -1,0 +1,4 @@
+# GitHub Sponsors funding configuration
+# Clicking "Sponsor" opens the RelayCode pay-what-you-want support modal (UPI + free forever).
+# Replace or add github/buy_me_a_coffee/ko_fi handles anytime you enroll.
+custom: ["https://relaycode-pi.vercel.app/#donate"]

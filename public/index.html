@@ -1735,6 +1735,54 @@
       color: #d4d4d8;
     }
     .support-note.show { display: block; }
+    .support-upi-box {
+      display: none;
+      margin-top: 12px;
+      padding: 14px;
+      border-radius: 12px;
+      background: #08080a;
+      border: 1px solid rgba(34, 197, 94, 0.34);
+      text-align: center;
+    }
+    .support-upi-box.show { display: block; }
+    .support-qr-wrap {
+      display: inline-block;
+      background: #ffffff;
+      padding: 7px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .support-qr-wrap img {
+      display: block;
+      width: 152px;
+      height: 152px;
+    }
+    .support-upi-id-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      margin: 8px 0 10px;
+      border-radius: 8px;
+      background: #111114;
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--fg);
+    }
+    .support-upi-id-row span { overflow-wrap: anywhere; text-align: left; }
+    .support-upi-copy {
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      background: #1c1c22;
+      color: var(--fg);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    .support-upi-copy:hover { border-color: #22c55e; color: #4ade80; }
     .support-foot {
       margin-top: 16px;
       padding-top: 14px;
@@ -2633,6 +2681,18 @@
 
         <div class="support-note" id="supportNote" role="status"></div>
 
+        <div class="support-upi-box" id="supportUpiBox" aria-live="polite">
+          <div class="support-qr-wrap">
+            <img src="/upi-qr.png" alt="UPI QR code for dharunroshan68@oksbi" width="152" height="152" />
+          </div>
+          <div style="font-size:12px; color:#a1a1a1;">Scan with GPay, PhonePe, Paytm, or BHIM (any amount)</div>
+          <div class="support-upi-id-row">
+            <span id="supportUpiIdText">dharunroshan68@oksbi</span>
+            <button type="button" class="support-upi-copy" id="btnCopyUpiId">Copy</button>
+          </div>
+          <a class="btn primary sm" id="supportUpiDeepLink" href="upi://pay?pa=dharunroshan68%40oksbi&pn=RelayCode&cu=INR&tn=Support%20RelayCode" style="width:100%;">Open UPI App</a>
+        </div>
+
         <div class="support-foot">
           <label class="support-never">
             <input type="checkbox" id="chkSupportNever" />
@@ -3109,7 +3169,7 @@ relaycode watch codex`,
     // Pay-What-You-Want Support Modal
     (() => {
       const SUPPORT_CONFIG = {
-        upiId: '',
+        upiId: 'dharunroshan68@oksbi',
         buyMeACoffeeUrl: '',
         kofiUrl: '',
         githubSponsorsUrl: '',
@@ -3126,7 +3186,21 @@ relaycode watch codex`,
       const prefixEl = document.getElementById('supportCurPrefix');
       const actionBtn = document.getElementById('btnSupportAction');
       const noteEl = document.getElementById('supportNote');
+      const upiBoxEl = document.getElementById('supportUpiBox');
+      const upiLinkEl = document.getElementById('supportUpiDeepLink');
       let openerEl = null;
+
+      function buildUpiUri(amt) {
+        let u = 'upi://pay?pa=' + encodeURIComponent(SUPPORT_CONFIG.upiId) + '&pn=RelayCode&cu=INR';
+        if (amt > 0) u += '&am=' + encodeURIComponent(String(amt));
+        u += '&tn=' + encodeURIComponent('Support RelayCode');
+        return u;
+      }
+      function refreshUpiPanel(amt) {
+        if (!SUPPORT_CONFIG.upiId) return;
+        upiLinkEl.href = buildUpiUri(amt);
+        upiLinkEl.textContent = amt > 0 ? ('Open UPI App (₹' + amt + ')') : 'Open UPI App';
+      }
 
       const curSymbol = () => (state.cur === 'USD' ? '$' : '₹');
       function updateCta() {
@@ -3148,13 +3222,16 @@ relaycode watch codex`,
             state.amount = Number(btn.dataset.amt);
             renderPresets();
             noteEl.className = 'support-note';
+            refreshUpiPanel(state.amount);
           });
         });
         updateCta();
+        refreshUpiPanel(state.amount);
       }
       function openModal(opener) {
         openerEl = opener || document.activeElement;
         noteEl.className = 'support-note';
+        upiBoxEl.className = 'support-upi-box';
         renderPresets();
         backdrop.classList.add('open');
         backdrop.setAttribute('aria-hidden', 'false');
@@ -3189,6 +3266,7 @@ relaycode watch codex`,
           state.amount = state.cur === 'USD' ? 5 : 100;
           document.querySelectorAll('.support-cur-btn').forEach((b) => b.classList.toggle('active', b === btn));
           noteEl.className = 'support-note';
+          upiBoxEl.className = 'support-upi-box';
           renderPresets();
         });
       });
@@ -3206,12 +3284,9 @@ relaycode watch codex`,
           return;
         }
         if (state.cur === 'INR' && SUPPORT_CONFIG.upiId) {
-          const upiUrl = 'upi://pay?pa=' + encodeURIComponent(SUPPORT_CONFIG.upiId) +
-            '&pn=RelayCode&cu=INR&am=' + encodeURIComponent(String(amt)) +
-            '&tn=' + encodeURIComponent('Support RelayCode');
-          window.open(upiUrl, '_blank', 'noopener,noreferrer');
-          noteEl.textContent = 'UPI ID: ' + SUPPORT_CONFIG.upiId + ' (₹' + amt + '). Thank you for supporting RelayCode!';
-          noteEl.className = 'support-note show';
+          refreshUpiPanel(amt);
+          upiBoxEl.className = 'support-upi-box show';
+          noteEl.className = 'support-note';
           return;
         }
         const extUrl = SUPPORT_CONFIG.buyMeACoffeeUrl || SUPPORT_CONFIG.kofiUrl || SUPPORT_CONFIG.githubSponsorsUrl;
@@ -3221,18 +3296,42 @@ relaycode watch codex`,
           noteEl.className = 'support-note show';
           return;
         }
+        if (SUPPORT_CONFIG.upiId) {
+          refreshUpiPanel(0);
+          upiBoxEl.className = 'support-upi-box show';
+          noteEl.textContent = 'International card link is coming soon — you can pay via UPI below or star RelayCode on GitHub!';
+          noteEl.className = 'support-note show';
+          return;
+        }
         noteEl.textContent = 'Direct payment link is being finalized — RelayCode stays 100% free either way. You can star the repo on GitHub or email support@relaycode.dev to sponsor.';
         noteEl.className = 'support-note show';
       });
 
-      // Gentle auto-popup once per visitor (dismissible forever via "Don't show again")
-      try {
-        if (!localStorage.getItem('rc_support_dismissed')) {
-          setTimeout(() => {
-            if (!backdrop.classList.contains('open')) openModal();
-          }, 2600);
+      document.getElementById('btnCopyUpiId').addEventListener('click', async (e) => {
+        const btn = e.currentTarget;
+        try {
+          await navigator.clipboard.writeText(SUPPORT_CONFIG.upiId);
+        } catch {
+          // ignore
         }
-      } catch {}
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
+      });
+
+      // Open immediately when linked from GitHub Sponsors (#donate); otherwise gentle once-only popup
+      if (window.location.hash === '#donate' || window.location.hash === '#sponsor') {
+        openModal();
+        refreshUpiPanel(state.amount);
+        upiBoxEl.className = 'support-upi-box show';
+      } else {
+        try {
+          if (!localStorage.getItem('rc_support_dismissed')) {
+            setTimeout(() => {
+              if (!backdrop.classList.contains('open')) openModal();
+            }, 2600);
+          }
+        } catch {}
+      }
     })();
   </script>
 </body>

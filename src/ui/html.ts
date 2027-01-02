@@ -1105,6 +1105,43 @@ export function getDashboardHtml(): string {
     color: var(--text-secondary);
   }
   .support-note.show { display: block; }
+  .support-upi-box {
+    display: none;
+    margin-top: 0.85rem;
+    padding: 0.9rem;
+    border-radius: 11px;
+    background: var(--recessed);
+    border: 1px solid var(--accent-border);
+    text-align: center;
+  }
+  .support-upi-box.show { display: block; }
+  .support-qr-wrap {
+    display: inline-block;
+    background: #ffffff;
+    padding: 6px;
+    border-radius: 10px;
+    margin-bottom: 0.55rem;
+  }
+  .support-qr-wrap img {
+    display: block;
+    width: 148px;
+    height: 148px;
+  }
+  .support-upi-id-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.42rem 0.55rem;
+    margin: 0.5rem 0 0.6rem;
+    border-radius: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--text);
+  }
+  .support-upi-id-row span { overflow-wrap: anywhere; text-align: left; }
   .support-foot {
     margin-top: 0.85rem;
     padding-top: 0.75rem;
@@ -1893,6 +1930,18 @@ export function getDashboardHtml(): string {
       </div>
 
       <div class="support-note" id="supportNote" role="status"></div>
+
+      <div class="support-upi-box" id="supportUpiBox" aria-live="polite">
+        <div class="support-qr-wrap">
+          <img src="/upi-qr.png" alt="UPI QR code for dharunroshan68@oksbi" width="148" height="148" />
+        </div>
+        <div style="font-size:0.75rem; color:var(--muted);">Scan with GPay, PhonePe, Paytm, or BHIM (enter any amount)</div>
+        <div class="support-upi-id-row">
+          <span id="supportUpiIdText">dharunroshan68@oksbi</span>
+          <button type="button" class="small" id="btnCopyUpiId">Copy</button>
+        </div>
+        <a class="btn-link small" id="supportUpiDeepLink" href="upi://pay?pa=dharunroshan68%40oksbi&pn=RelayCode&cu=INR&tn=Support%20RelayCode" style="width:100%;">Open UPI App</a>
+      </div>
 
       <div class="support-foot">
         <label class="switch" style="min-height:auto; font-size:0.71875rem; color:var(--muted);">
@@ -3016,7 +3065,7 @@ export function getDashboardHtml(): string {
   }, 4000);
 
   const SUPPORT_CONFIG = {
-    upiId: '',
+    upiId: 'dharunroshan68@oksbi',
     buyMeACoffeeUrl: '',
     kofiUrl: '',
     githubSponsorsUrl: '',
@@ -3033,7 +3082,22 @@ export function getDashboardHtml(): string {
   const supportPrefixEl = document.getElementById('supportCurPrefix');
   const supportActionBtn = document.getElementById('btnSupportAction');
   const supportNoteEl = document.getElementById('supportNote');
+  const supportUpiBoxEl = document.getElementById('supportUpiBox');
+  const supportUpiLinkEl = document.getElementById('supportUpiDeepLink');
   let supportOpenerEl = null;
+
+  function buildUpiUri(amt) {
+    let u = 'upi://pay?pa=' + encodeURIComponent(SUPPORT_CONFIG.upiId) + '&pn=RelayCode&cu=INR';
+    if (amt > 0) u += '&am=' + encodeURIComponent(String(amt));
+    u += '&tn=' + encodeURIComponent('Support RelayCode');
+    return u;
+  }
+
+  function refreshUpiPanel(amt) {
+    if (!SUPPORT_CONFIG.upiId) return;
+    supportUpiLinkEl.href = buildUpiUri(amt);
+    supportUpiLinkEl.textContent = amt > 0 ? ('Open UPI App (₹' + amt + ')') : 'Open UPI App';
+  }
 
   function curSymbol() { return supportState.cur === 'USD' ? '$' : '₹'; }
 
@@ -3058,14 +3122,17 @@ export function getDashboardHtml(): string {
         renderSupportPresets();
         updateSupportCta();
         supportNoteEl.className = 'support-note';
+        refreshUpiPanel(supportState.amount);
       });
     });
     updateSupportCta();
+    refreshUpiPanel(supportState.amount);
   }
 
   function openSupportModal(opener) {
     supportOpenerEl = opener || document.activeElement;
     supportNoteEl.className = 'support-note';
+    supportUpiBoxEl.className = 'support-upi-box';
     renderSupportPresets();
     supportBackdrop.classList.add('open');
     supportBackdrop.setAttribute('aria-hidden', 'false');
@@ -3096,6 +3163,7 @@ export function getDashboardHtml(): string {
       supportState.amount = supportState.cur === 'USD' ? 5 : 100;
       document.querySelectorAll('.support-cur-btn').forEach((b) => b.classList.toggle('active', b === btn));
       supportNoteEl.className = 'support-note';
+      supportUpiBoxEl.className = 'support-upi-box';
       renderSupportPresets();
     });
   });
@@ -3114,12 +3182,9 @@ export function getDashboardHtml(): string {
       return;
     }
     if (supportState.cur === 'INR' && SUPPORT_CONFIG.upiId) {
-      const upiUrl = 'upi://pay?pa=' + encodeURIComponent(SUPPORT_CONFIG.upiId) +
-        '&pn=RelayCode&cu=INR&am=' + encodeURIComponent(String(amt)) +
-        '&tn=' + encodeURIComponent('Support RelayCode');
-      window.open(upiUrl, '_blank', 'noopener,noreferrer');
-      supportNoteEl.textContent = 'UPI ID: ' + SUPPORT_CONFIG.upiId + ' (₹' + amt + '). Thank you for supporting RelayCode!';
-      supportNoteEl.className = 'support-note show';
+      refreshUpiPanel(amt);
+      supportUpiBoxEl.className = 'support-upi-box show';
+      supportNoteEl.className = 'support-note';
       return;
     }
     const extUrl = SUPPORT_CONFIG.buyMeACoffeeUrl || SUPPORT_CONFIG.kofiUrl || SUPPORT_CONFIG.githubSponsorsUrl;
@@ -3129,8 +3194,27 @@ export function getDashboardHtml(): string {
       supportNoteEl.className = 'support-note show';
       return;
     }
+    if (SUPPORT_CONFIG.upiId) {
+      refreshUpiPanel(0);
+      supportUpiBoxEl.className = 'support-upi-box show';
+      supportNoteEl.textContent = 'International card link is coming soon — you can pay via UPI below or star RelayCode on GitHub!';
+      supportNoteEl.className = 'support-note show';
+      return;
+    }
     supportNoteEl.textContent = 'Direct payment link is being set up — RelayCode stays 100% free either way. You can star the repo on GitHub or email support@relaycode.dev to sponsor.';
     supportNoteEl.className = 'support-note show';
+  });
+
+  document.getElementById('btnCopyUpiId').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(SUPPORT_CONFIG.upiId);
+    } catch {
+      // ignore clipboard restriction
+    }
+    btn.textContent = 'Copied!';
+    showToast('Copied UPI ID: ' + SUPPORT_CONFIG.upiId);
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
   });
 
   try {
