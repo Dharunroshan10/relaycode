@@ -1554,7 +1554,7 @@
     }
 
     /* =========================================================================
-       PAY-WHAT-YOU-WANT SUPPORT MODAL
+       PAY-WHAT-YOU-WANT SUPPORT MODAL (CALM TWO-COLUMN STUDIO CARD)
        ========================================================================= */
     .support-backdrop {
       position: fixed;
@@ -1563,13 +1563,13 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 20px;
       background: rgba(0, 0, 0, 0.78);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       opacity: 0;
       pointer-events: none;
-      transition: opacity 200ms var(--ease-out);
+      transition: opacity 220ms var(--ease-out);
     }
     .support-backdrop.open {
       opacity: 1;
@@ -1577,96 +1577,202 @@
     }
     .support-modal {
       position: relative;
-      width: min(440px, 100%);
-      max-height: calc(100dvh - 32px);
-      overflow: auto;
-      border-radius: 18px;
-      background: #0d0d10;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.85);
-      transform: translateY(14px) scale(0.97);
-      transition: transform 260ms var(--ease-out);
+      display: grid;
+      grid-template-columns: 272px 1fr;
+      width: min(688px, 100%);
+      max-height: calc(100dvh - 40px);
+      overflow: hidden;
+      border-radius: 20px;
+      background: #0f0f12;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 36px 100px rgba(0, 0, 0, 0.88);
+      transform: translateY(14px) scale(0.975);
+      transition: transform 280ms var(--ease-out);
     }
     .support-backdrop.open .support-modal {
       transform: translateY(0) scale(1);
     }
-    .support-hero {
+    .support-stage {
       position: relative;
-      background: #09090b;
-      border-bottom: 1px solid var(--border-soft);
-      overflow: hidden;
+      background: #090a0c;
+      border-right: 1px solid rgba(255, 255, 255, 0.07);
+      padding: 28px 22px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 368px;
     }
-    .support-hero img {
+    .support-stage-pane {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: opacity 200ms var(--ease-out);
+    }
+    .support-stage-pane[hidden] { display: none; }
+    .support-art-img {
       display: block;
       width: 100%;
-      height: 176px;
-      object-fit: cover;
-      object-position: center;
+      max-width: 236px;
+      height: auto;
+      border-radius: 12px;
+      margin-bottom: 18px;
+    }
+    .support-stage-title {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: #ededed;
+    }
+    .support-stage-meta {
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: #878787;
+    }
+    .support-qr-frame {
+      background: #ffffff;
+      padding: 9px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+    }
+    .support-qr-frame img {
+      display: block;
+      width: 164px;
+      height: 164px;
+    }
+    .support-upi-line {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 6px 5px 10px;
+      border-radius: 8px;
+      background: #131317;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: #ededed;
+      max-width: 100%;
+    }
+    .support-upi-line span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .support-upi-copy {
+      flex-shrink: 0;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: #ededed;
+      font-size: 11px;
+      font-weight: 500;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .support-upi-copy:hover { background: rgba(34, 197, 94, 0.18); color: #4ade80; }
+    .support-scan-hint {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: #878787;
+      line-height: 1.4;
+    }
+    .support-stage-back {
+      margin-top: 12px;
+      border: none;
+      background: transparent;
+      color: #878787;
+      font-size: 12px;
+      cursor: pointer;
+      padding: 3px 6px;
+    }
+    .support-stage-back:hover { color: #ededed; }
+    .support-panel {
+      position: relative;
+      padding: 28px 28px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: auto;
     }
     .support-close {
       position: absolute;
-      top: 12px;
-      right: 12px;
-      width: 32px;
-      height: 32px;
+      top: 16px;
+      right: 16px;
+      width: 30px;
+      height: 30px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(9, 9, 11, 0.8);
-      color: var(--fg-muted);
+      border: 1px solid transparent;
+      background: transparent;
+      color: #878787;
       display: grid;
       place-items: center;
       cursor: pointer;
-      transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+      transition: color 150ms ease, background 150ms ease;
     }
     .support-close:hover {
-      color: var(--fg);
-      border-color: rgba(255, 255, 255, 0.42);
-      background: rgba(24, 24, 28, 0.95);
+      color: #ededed;
+      background: rgba(255, 255, 255, 0.07);
     }
-    .support-body { padding: 20px 22px 22px; }
     .support-head-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 6px;
+      gap: 10px;
+      padding-right: 34px;
+      margin-bottom: 8px;
     }
     .support-title {
       margin: 0;
-      font-size: 20px;
+      font-size: 21px;
       font-weight: 600;
-      letter-spacing: -0.025em;
-      color: var(--fg);
+      letter-spacing: -0.028em;
+      color: #f4f4f5;
+      line-height: 1.15;
     }
     .support-sub {
-      margin: 0 0 18px;
+      margin: 0 0 22px;
       font-size: 13.5px;
       line-height: 1.55;
-      color: var(--fg-muted);
+      color: #a1a1aa;
+      max-width: 36ch;
+    }
+    .support-controls-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .support-field-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: #878787;
     }
     .support-currency {
       display: inline-flex;
-      background: #070709;
-      border: 1px solid var(--border-soft);
-      border-radius: 8px;
+      background: #09090b;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 7px;
       padding: 2px;
       gap: 2px;
-      flex-shrink: 0;
     }
     .support-cur-btn {
       border: none;
       background: transparent;
-      color: var(--fg-muted);
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 4px 8px;
-      border-radius: 6px;
+      color: #878787;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 3px 9px;
+      border-radius: 5px;
       cursor: pointer;
+      transition: background 150ms ease, color 150ms ease;
     }
     .support-cur-btn.active {
-      background: var(--fg);
-      color: var(--bg);
-      font-weight: 600;
+      background: #232329;
+      color: #ededed;
     }
     .support-presets {
       display: grid;
@@ -1677,16 +1783,16 @@
     .support-pill {
       height: 40px;
       border-radius: 9px;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       background: #141418;
-      color: var(--fg);
+      color: #d4d4d8;
       font-family: var(--font-mono);
       font-size: 13px;
       font-weight: 500;
       cursor: pointer;
       transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
     }
-    .support-pill:hover { border-color: rgba(255, 255, 255, 0.28); }
+    .support-pill:hover { border-color: rgba(255, 255, 255, 0.25); color: #ffffff; }
     .support-pill.active {
       background: rgba(34, 197, 94, 0.12);
       border-color: #22c55e;
@@ -1695,7 +1801,7 @@
     }
     .support-custom {
       position: relative;
-      margin-bottom: 14px;
+      margin-bottom: 16px;
     }
     .support-custom-prefix {
       position: absolute;
@@ -1704,7 +1810,7 @@
       transform: translateY(-50%);
       font-family: var(--font-mono);
       font-size: 14px;
-      color: var(--fg-muted);
+      color: #71717a;
       pointer-events: none;
     }
     .support-custom input {
@@ -1712,87 +1818,53 @@
       height: 42px;
       padding: 0 12px 0 30px;
       border-radius: 9px;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       background: #09090b;
-      color: var(--fg);
+      color: #f4f4f5;
       font-family: var(--font-mono);
-      font-size: 14px;
+      font-size: 13.5px;
+      transition: border-color 150ms ease;
     }
-    .support-custom input:focus { border-color: #22c55e; }
+    .support-custom input::placeholder { color: #63636b; }
+    .support-custom input:focus { border-color: #22c55e; outline: none; }
     .support-actions {
-      display: grid;
-      gap: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
     }
-    .support-note {
-      display: none;
-      margin-top: 12px;
-      padding: 11px 13px;
-      border-radius: 9px;
-      background: #08080a;
-      border: 1px solid var(--border);
-      font-size: 12.5px;
-      line-height: 1.5;
-      color: #d4d4d8;
-    }
-    .support-note.show { display: block; }
-    .support-upi-box {
-      display: none;
-      margin-top: 12px;
-      padding: 14px;
-      border-radius: 12px;
-      background: #08080a;
-      border: 1px solid rgba(34, 197, 94, 0.34);
-      text-align: center;
-    }
-    .support-upi-box.show { display: block; }
-    .support-qr-wrap {
-      display: inline-block;
-      background: #ffffff;
-      padding: 7px;
-      border-radius: 10px;
-      margin-bottom: 8px;
-    }
-    .support-qr-wrap img {
-      display: block;
-      width: 152px;
-      height: 152px;
-    }
-    .support-upi-id-row {
+    .support-secondary-row {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 10px;
-      margin: 8px 0 10px;
-      border-radius: 8px;
-      background: #111114;
-      border: 1px solid var(--border);
-      font-family: var(--font-mono);
+      justify-content: center;
+      gap: 16px;
       font-size: 12.5px;
-      color: var(--fg);
+      color: #878787;
     }
-    .support-upi-id-row span { overflow-wrap: anywhere; text-align: left; }
-    .support-upi-copy {
-      flex-shrink: 0;
-      border: 1px solid var(--border);
-      background: #1c1c22;
-      color: var(--fg);
+    .support-secondary-row a {
+      text-decoration: none;
+      color: #a1a1aa;
+      transition: color 150ms ease;
+    }
+    .support-secondary-row a:hover { color: #ededed; }
+    .support-note {
+      display: none;
+      margin-top: 10px;
       font-size: 12px;
-      padding: 4px 10px;
-      border-radius: 6px;
-      cursor: pointer;
+      line-height: 1.45;
+      color: #a1a1aa;
+      text-align: center;
     }
-    .support-upi-copy:hover { border-color: #22c55e; color: #4ade80; }
+    .support-note.show { display: block; }
     .support-foot {
-      margin-top: 16px;
+      margin-top: 20px;
       padding-top: 14px;
-      border-top: 1px solid var(--border-soft);
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       font-size: 12px;
-      color: var(--fg-subtle);
+      color: #71717a;
     }
     .support-never {
       display: inline-flex;
@@ -1804,13 +1876,14 @@
     .support-skip-btn {
       border: none;
       background: transparent;
-      color: var(--fg-muted);
+      color: #a1a1aa;
       font-size: 12.5px;
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 3px 6px;
       border-radius: 6px;
+      transition: color 150ms ease;
     }
-    .support-skip-btn:hover { color: var(--fg); }
+    .support-skip-btn:hover { color: #ededed; }
     .nav button.nav-support-btn {
       border: none;
       background: transparent;
@@ -1826,6 +1899,22 @@
     }
     .nav button.nav-support-btn svg { color: #4ade80; }
     .nav button.nav-support-btn:hover { color: var(--fg); }
+    @media (max-width: 680px) {
+      .support-modal {
+        grid-template-columns: 1fr;
+        max-width: 420px;
+        overflow-y: auto;
+      }
+      .support-stage {
+        min-height: 0;
+        border-right: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        padding: 20px 18px 18px;
+      }
+      .support-art-img { max-width: 170px; margin-bottom: 10px; }
+      .support-qr-frame img { width: 144px; height: 144px; }
+      .support-panel { padding: 20px 20px 18px; }
+    }
   </style>
 </head>
 <body>
@@ -2651,46 +2740,60 @@
   <!-- Pay-What-You-Want Support Modal -->
   <div class="support-backdrop" id="supportBackdrop" aria-hidden="true">
     <div class="support-modal" role="dialog" aria-modal="true" aria-labelledby="supportTitle">
-      <div class="support-hero">
-        <img src="/support-hero.jpg" alt="Support RelayCode" />
-        <button type="button" class="support-close" id="btnCloseSupport" aria-label="Close support dialog">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="support-body">
-        <div class="support-head-row">
-          <h2 class="support-title" id="supportTitle">Support RelayCode</h2>
-          <div class="support-currency" role="group" aria-label="Currency">
-            <button type="button" class="support-cur-btn active" data-cur="INR">₹ INR</button>
-            <button type="button" class="support-cur-btn" data-cur="USD">$ USD</button>
+      <div class="support-stage">
+        <div class="support-stage-pane" id="supportArtPane">
+          <img class="support-art-img" src="/support-hero.jpg" alt="RelayCode obsidian heart emblem" />
+          <div class="support-stage-title">RelayCode</div>
+          <div class="support-stage-meta">Open source · Free forever</div>
+        </div>
+        <div class="support-stage-pane" id="supportQrPane" hidden>
+          <div class="support-qr-frame">
+            <img src="/upi-qr.png" alt="UPI QR code for dharunroshan68@oksbi" width="164" height="164" />
           </div>
-        </div>
-        <p class="support-sub">RelayCode is <strong style="color:#ededed;">100% free &amp; open source forever</strong>. Pay whatever feels right to help me maintain it as a student — even ₹0 / $0 keeps every feature unlocked.</p>
-
-        <div class="support-presets" id="supportPresets"></div>
-
-        <div class="support-custom">
-          <span class="support-custom-prefix" id="supportCurPrefix">₹</span>
-          <input type="number" id="supportCustomAmt" min="0" step="1" inputmode="numeric" placeholder="Custom amount (0 for free)" aria-label="Custom support amount" />
-        </div>
-
-        <div class="support-actions">
-          <button type="button" class="btn primary" id="btnSupportAction" style="width:100%;">Support with ₹100</button>
-          <a class="btn" href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer" style="width:100%;">Star on GitHub</a>
-        </div>
-
-        <div class="support-note" id="supportNote" role="status"></div>
-
-        <div class="support-upi-box" id="supportUpiBox" aria-live="polite">
-          <div class="support-qr-wrap">
-            <img src="/upi-qr.png" alt="UPI QR code for dharunroshan68@oksbi" width="152" height="152" />
-          </div>
-          <div style="font-size:12px; color:#a1a1a1;">Scan with GPay, PhonePe, Paytm, or BHIM (any amount)</div>
-          <div class="support-upi-id-row">
+          <div class="support-upi-line">
             <span id="supportUpiIdText">dharunroshan68@oksbi</span>
             <button type="button" class="support-upi-copy" id="btnCopyUpiId">Copy</button>
           </div>
-          <a class="btn primary sm" id="supportUpiDeepLink" href="upi://pay?pa=dharunroshan68%40oksbi&pn=RelayCode&cu=INR&tn=Support%20RelayCode" style="width:100%;">Open UPI App</a>
+          <div class="support-scan-hint">GPay, PhonePe, Paytm, or BHIM</div>
+          <button type="button" class="support-stage-back" id="btnStageBack">← Back</button>
+        </div>
+      </div>
+
+      <div class="support-panel">
+        <button type="button" class="support-close" id="btnCloseSupport" aria-label="Close support dialog">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+
+        <div>
+          <div class="support-head-row">
+            <h2 class="support-title" id="supportTitle">Keep RelayCode free</h2>
+          </div>
+          <p class="support-sub">Built by a student. Pay whatever feels right — even ₹0 keeps every feature unlocked.</p>
+
+          <div class="support-controls-top">
+            <span class="support-field-label">Choose an amount</span>
+            <div class="support-currency" role="group" aria-label="Currency">
+              <button type="button" class="support-cur-btn active" data-cur="INR">INR</button>
+              <button type="button" class="support-cur-btn" data-cur="USD">USD</button>
+            </div>
+          </div>
+
+          <div class="support-presets" id="supportPresets"></div>
+
+          <div class="support-custom">
+            <span class="support-custom-prefix" id="supportCurPrefix">₹</span>
+            <input type="number" id="supportCustomAmt" min="0" step="1" inputmode="numeric" placeholder="Any amount (0 for free)" aria-label="Custom support amount" />
+          </div>
+
+          <div class="support-actions">
+            <button type="button" class="btn primary" id="btnSupportAction" style="width:100%;">Show UPI QR · ₹100</button>
+            <div class="support-secondary-row">
+              <a href="https://github.com/Dharunroshan10/relaycode" target="_blank" rel="noopener noreferrer">Star on GitHub</a>
+              <a id="supportUpiDeepLink" href="upi://pay?pa=dharunroshan68%40oksbi&pn=RelayCode&cu=INR&tn=Support%20RelayCode">Open UPI app</a>
+            </div>
+          </div>
+
+          <div class="support-note" id="supportNote" role="status"></div>
         </div>
 
         <div class="support-foot">
@@ -2698,7 +2801,7 @@
             <input type="checkbox" id="chkSupportNever" />
             <span>Don't show again</span>
           </label>
-          <button type="button" class="support-skip-btn" id="btnSupportSkip">Continue free →</button>
+          <button type="button" class="support-skip-btn" id="btnSupportSkip">Maybe later</button>
         </div>
       </div>
     </div>
@@ -3173,20 +3276,20 @@ relaycode watch codex`,
         buyMeACoffeeUrl: '',
         kofiUrl: '',
         githubSponsorsUrl: '',
-        repoUrl: 'https://github.com/Dharunroshan10/relaycode',
       };
       const SUPPORT_PRESETS = {
         INR: [50, 100, 250, 500],
         USD: [2, 5, 10, 25],
       };
-      const state = { cur: 'INR', amount: 100 };
+      const state = { cur: 'INR', amount: 100, showQr: false };
       const backdrop = document.getElementById('supportBackdrop');
+      const artPane = document.getElementById('supportArtPane');
+      const qrPane = document.getElementById('supportQrPane');
       const presetsEl = document.getElementById('supportPresets');
       const customEl = document.getElementById('supportCustomAmt');
       const prefixEl = document.getElementById('supportCurPrefix');
       const actionBtn = document.getElementById('btnSupportAction');
       const noteEl = document.getElementById('supportNote');
-      const upiBoxEl = document.getElementById('supportUpiBox');
       const upiLinkEl = document.getElementById('supportUpiDeepLink');
       let openerEl = null;
 
@@ -3196,18 +3299,34 @@ relaycode watch codex`,
         u += '&tn=' + encodeURIComponent('Support RelayCode');
         return u;
       }
+      function setStage(showQr) {
+        state.showQr = showQr;
+        artPane.hidden = showQr;
+        qrPane.hidden = !showQr;
+        if (upiLinkEl) upiLinkEl.hidden = Boolean(showQr && state.cur === 'INR' && state.amount > 0);
+        updateCta();
+      }
+      const curSymbol = () => (state.cur === 'USD' ? '$' : '₹');
       function refreshUpiPanel(amt) {
         if (!SUPPORT_CONFIG.upiId) return;
-        upiLinkEl.href = buildUpiUri(amt);
-        upiLinkEl.textContent = amt > 0 ? ('Open UPI App (₹' + amt + ')') : 'Open UPI App';
+        upiLinkEl.href = buildUpiUri(state.cur === 'INR' ? amt : 0);
       }
-
-      const curSymbol = () => (state.cur === 'USD' ? '$' : '₹');
       function updateCta() {
         const sym = curSymbol();
         const amt = Math.max(0, Number(state.amount) || 0);
         prefixEl.textContent = sym;
-        actionBtn.textContent = amt > 0 ? ('Support with ' + sym + amt) : ('Continue free (' + sym + '0)');
+        if (upiLinkEl) upiLinkEl.hidden = Boolean(state.showQr && state.cur === 'INR' && amt > 0);
+        if (amt === 0) {
+          actionBtn.textContent = 'Continue free';
+          return;
+        }
+        if (state.cur === 'INR' && state.showQr) {
+          actionBtn.textContent = 'Open UPI app · ₹' + amt;
+          return;
+        }
+        actionBtn.textContent = state.cur === 'INR'
+          ? ('Show UPI QR · ₹' + amt)
+          : ('Support · $' + amt);
       }
       function renderPresets() {
         const sym = curSymbol();
@@ -3220,18 +3339,17 @@ relaycode watch codex`,
           btn.addEventListener('click', () => {
             customEl.value = '';
             state.amount = Number(btn.dataset.amt);
-            renderPresets();
             noteEl.className = 'support-note';
-            refreshUpiPanel(state.amount);
+            renderPresets();
           });
         });
         updateCta();
         refreshUpiPanel(state.amount);
       }
-      function openModal(opener) {
+      function openModal(opener, startWithQr = false) {
         openerEl = opener || document.activeElement;
         noteEl.className = 'support-note';
-        upiBoxEl.className = 'support-upi-box';
+        setStage(startWithQr);
         renderPresets();
         backdrop.classList.add('open');
         backdrop.setAttribute('aria-hidden', 'false');
@@ -3249,11 +3367,12 @@ relaycode watch codex`,
       const navBtn = document.getElementById('btnNavSupport');
       const mobBtn = document.getElementById('btnMobileSupport');
       const footBtn = document.getElementById('btnFooterSupport');
-      if (navBtn) navBtn.addEventListener('click', (e) => openModal(e.currentTarget));
-      if (mobBtn) mobBtn.addEventListener('click', (e) => { e.preventDefault(); mobileDrawer.classList.remove('open'); openModal(e.currentTarget); });
-      if (footBtn) footBtn.addEventListener('click', (e) => { e.preventDefault(); openModal(e.currentTarget); });
+      if (navBtn) navBtn.addEventListener('click', (e) => openModal(e.currentTarget, false));
+      if (mobBtn) mobBtn.addEventListener('click', (e) => { e.preventDefault(); mobileDrawer.classList.remove('open'); openModal(e.currentTarget, false); });
+      if (footBtn) footBtn.addEventListener('click', (e) => { e.preventDefault(); openModal(e.currentTarget, false); });
       document.getElementById('btnCloseSupport').addEventListener('click', closeModal);
       document.getElementById('btnSupportSkip').addEventListener('click', closeModal);
+      document.getElementById('btnStageBack').addEventListener('click', () => setStage(false));
       backdrop.addEventListener('click', (e) => { if (e.target === backdrop) closeModal(); });
       window.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && backdrop.classList.contains('open')) closeModal();
@@ -3266,7 +3385,7 @@ relaycode watch codex`,
           state.amount = state.cur === 'USD' ? 5 : 100;
           document.querySelectorAll('.support-cur-btn').forEach((b) => b.classList.toggle('active', b === btn));
           noteEl.className = 'support-note';
-          upiBoxEl.className = 'support-upi-box';
+          setStage(false);
           renderPresets();
         });
       });
@@ -3285,25 +3404,24 @@ relaycode watch codex`,
         }
         if (state.cur === 'INR' && SUPPORT_CONFIG.upiId) {
           refreshUpiPanel(amt);
-          upiBoxEl.className = 'support-upi-box show';
-          noteEl.className = 'support-note';
+          if (state.showQr) {
+            window.location.href = buildUpiUri(amt);
+          } else {
+            setStage(true);
+            noteEl.className = 'support-note';
+          }
           return;
         }
         const extUrl = SUPPORT_CONFIG.buyMeACoffeeUrl || SUPPORT_CONFIG.kofiUrl || SUPPORT_CONFIG.githubSponsorsUrl;
         if (extUrl) {
           window.open(extUrl, '_blank', 'noopener,noreferrer');
-          noteEl.textContent = 'Opened payment page in a new tab. Thank you!';
+          noteEl.textContent = 'Opened payment page in a new tab.';
           noteEl.className = 'support-note show';
           return;
         }
-        if (SUPPORT_CONFIG.upiId) {
-          refreshUpiPanel(0);
-          upiBoxEl.className = 'support-upi-box show';
-          noteEl.textContent = 'International card link is coming soon — you can pay via UPI below or star RelayCode on GitHub!';
-          noteEl.className = 'support-note show';
-          return;
-        }
-        noteEl.textContent = 'Direct payment link is being finalized — RelayCode stays 100% free either way. You can star the repo on GitHub or email support@relaycode.dev to sponsor.';
+        refreshUpiPanel(0);
+        setStage(true);
+        noteEl.textContent = 'Card link coming soon — scan UPI or star on GitHub.';
         noteEl.className = 'support-note show';
       });
 
@@ -3314,20 +3432,17 @@ relaycode watch codex`,
         } catch {
           // ignore
         }
-        btn.textContent = 'Copied!';
+        btn.textContent = 'Copied';
         setTimeout(() => { btn.textContent = 'Copy'; }, 1800);
       });
 
-      // Open immediately when linked from GitHub Sponsors (#donate); otherwise gentle once-only popup
       if (window.location.hash === '#donate' || window.location.hash === '#sponsor') {
-        openModal();
-        refreshUpiPanel(state.amount);
-        upiBoxEl.className = 'support-upi-box show';
+        openModal(null, true);
       } else {
         try {
           if (!localStorage.getItem('rc_support_dismissed')) {
             setTimeout(() => {
-              if (!backdrop.classList.contains('open')) openModal();
+              if (!backdrop.classList.contains('open')) openModal(null, false);
             }, 2600);
           }
         } catch {}
