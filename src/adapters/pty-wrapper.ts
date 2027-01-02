@@ -95,6 +95,7 @@ export async function runWatchedCommand(opts: WatchCommandOptions): Promise<Watc
 
   const checkLine = (line: string) => {
     if (rateLimitDetected) return;
+    // eslint-disable-next-line no-control-regex -- Intentional ANSI escape sequence matching
     const clean = line.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').trim();
     if (!clean) return;
     const res = parseRateLimitText(clean);
