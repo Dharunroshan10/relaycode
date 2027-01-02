@@ -1,0 +1,772 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="dark" />
+  <title>RelayCode Admin</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #111114;
+      --surface-hover: #17171c;
+      --elevated: #1c1c22;
+      --recessed: #050507;
+      --border: #222228;
+      --border-strong: #32323b;
+      --text: #ffffff;
+      --secondary: #d4d4d8;
+      --muted: #a1a1aa;
+      --subtle: #71717a;
+      --accent: #22c55e;
+      --accent-text: #4ade80;
+      --accent-bg: rgba(34, 197, 94, 0.12);
+      --accent-border: rgba(34, 197, 94, 0.34);
+      --mono: "JetBrains Mono", "Cascadia Code", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
+      --sans: "Inter", "Segoe UI Variable Text", "Segoe UI", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    :focus-visible { outline: 2px solid #ffffff; outline-offset: 2px; }
+    code {
+      font-family: var(--mono);
+      font-size: 0.85em;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      padding: 0.1em 0.4em;
+      border-radius: 5px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 60px;
+      background: var(--recessed);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.02em;
+    }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--elevated);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+    }
+    .brand-tag {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 28px 24px 64px;
+    }
+
+    button, .btn {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 500;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      text-decoration: none;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    button:hover:not(:disabled), .btn:hover { background: #27272f; border-color: #52525e; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: #ffffff; border-color: #ffffff; color: #09090b; font-weight: 600; }
+    button.primary:hover:not(:disabled) { background: #e4e4e7; border-color: #e4e4e7; }
+    button.small { min-height: 30px; padding: 0 10px; font-size: 12px; border-radius: 6px; }
+    button.ghost { background: transparent; border-color: transparent; color: var(--muted); }
+    button.ghost:hover { color: var(--text); background: var(--elevated); border-color: var(--border); }
+
+    /* Auth Card */
+    .login-wrap {
+      max-width: 440px;
+      margin: 72px auto 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 28px;
+    }
+    .login-wrap h1 { margin: 0 0 6px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .login-wrap p { margin: 0 0 20px; font-size: 13px; color: var(--muted); }
+
+    .setup-note {
+      background: var(--recessed);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+      font-size: 13px;
+      color: var(--secondary);
+    }
+    .setup-note strong { color: var(--text); }
+    .setup-note ul { margin: 8px 0 0; padding-left: 18px; color: var(--muted); }
+
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12px; font-weight: 500; color: var(--secondary); margin-bottom: 6px; }
+    input[type="text"], input[type="password"], input[type="email"], input[type="search"], textarea, select {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+    textarea { min-height: 140px; font-family: var(--sans); resize: vertical; line-height: 1.5; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: #ffffff; }
+
+    .status-msg {
+      margin-top: 12px;
+      font-size: 13px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      display: none;
+      border: 1px solid var(--border-strong);
+      background: var(--recessed);
+    }
+    .status-msg.show { display: block; }
+    .status-msg.ok { border-color: var(--accent-border); background: var(--accent-bg); color: var(--accent-text); }
+    .status-msg.err { color: #ffffff; border-color: rgba(255, 255, 255, 0.35); }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+    }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 500; }
+    .kpi-val {
+      margin-top: 8px;
+      font-family: var(--mono);
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-sub { margin-top: 4px; font-size: 12px; color: var(--muted); font-family: var(--mono); }
+
+    /* Breakdown Row */
+    .breakdown-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .mini-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+    .mini-title { font-size: 12px; font-weight: 600; color: var(--secondary); margin-bottom: 10px; }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .kv:last-child { border-bottom: none; }
+
+    /* Tabs */
+    .tab-bar {
+      display: inline-flex;
+      gap: 4px;
+      background: var(--recessed);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 4px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      min-height: 32px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 6px;
+      font-size: 13px;
+    }
+    .tab-btn.active { background: #ffffff; color: #09090b; font-weight: 600; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 18px;
+    }
+    .card-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .card-head h2 { margin: 0; font-size: 14px; font-weight: 600; }
+    .card-body { padding: 18px; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 11px 16px; text-align: left; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); background: var(--recessed); }
+    tr:last-child td { border-bottom: none; }
+    .mono { font-family: var(--mono); font-size: 12px; }
+    .muted { color: var(--muted); }
+    .ok-text { color: var(--accent-text); }
+    .empty { padding: 28px 18px; text-align: center; color: var(--muted); font-size: 13px; }
+
+    .mode-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .mode-btn.active { background: #ffffff; border-color: #ffffff; color: #09090b; font-weight: 600; }
+
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .breakdown-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 600px) {
+      .container { padding: 18px 14px 48px; }
+      .kpi-grid { grid-template-columns: 1fr; }
+      .table-wrap { overflow-x: visible; }
+      table thead { display: none; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      tr { padding: 12px 14px; border-bottom: 1px solid var(--border); }
+      td { padding: 3px 0; border: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="14" height="14" viewBox="0 0 100 100" fill="none"><path fill="#FFFFFF" d="M12 12H75.5L88 24.5V88H70.5V58.5L75.5 53.5V36.5L24 88L12 76L63.5 24.5H46.5L41.5 29.5H12V12Z"/></svg>
+        </span>
+        <span>RelayCode</span>
+      </a>
+      <span class="brand-tag">Admin</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button type="button" id="btnRefreshAdmin" style="display:none;">Refresh</button>
+      <button type="button" class="ghost" id="btnLogout" style="display:none;">Sign out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Login View -->
+    <section id="loginView" class="login-wrap" style="display:none;">
+      <h1>Admin Sign In</h1>
+      <p>Private console for unique user analytics, feedback inbox, and email broadcasts.</p>
+
+      <div id="configChecklist" class="setup-note" style="display:none;">
+        <strong>Setup required in Vercel Environment Variables:</strong>
+        <ul id="checklistItems"></ul>
+      </div>
+
+      <form id="loginForm">
+        <div class="field">
+          <label for="adminPassword">Admin Password</label>
+          <input type="password" id="adminPassword" autocomplete="current-password" placeholder="Enter ADMIN_PASSWORD" required />
+        </div>
+        <button type="submit" class="primary" id="btnLogin" style="width:100%;">Sign In</button>
+        <div id="loginStatus" class="status-msg" role="status"></div>
+      </form>
+    </section>
+
+    <!-- Dashboard View -->
+    <section id="adminView" style="display:none;">
+      <div id="runtimeChecklist" class="setup-note" style="display:none;"></div>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="kpi-label">Unique Users (deduped)</div>
+          <div class="kpi-val" id="kpiTotal">0</div>
+          <div class="kpi-sub">1 ID per machine</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Active Today (24h)</div>
+          <div class="kpi-val ok-text" id="kpiToday">0</div>
+          <div class="kpi-sub">last 24 hours</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Active (7 Days)</div>
+          <div class="kpi-val" id="kpiWeek">0</div>
+          <div class="kpi-sub">30d: <span id="kpiMonth">0</span></div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Opted-in Emails</div>
+          <div class="kpi-val" id="kpiEmails">0</div>
+          <div class="kpi-sub">ready for email</div>
+        </div>
+      </div>
+
+      <div class="breakdown-grid">
+        <div class="mini-card">
+          <div class="mini-title">Operating Systems</div>
+          <div id="osBreakdown"><div class="muted mono">No data yet</div></div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-title">App Versions</div>
+          <div id="verBreakdown"><div class="muted mono">No data yet</div></div>
+        </div>
+        <div class="mini-card">
+          <div class="mini-title">Connected Agents</div>
+          <div id="agentBreakdown"><div class="muted mono">No data yet</div></div>
+        </div>
+      </div>
+
+      <div class="tab-bar" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="users">Users (<span id="tabUsersCount">0</span>)</button>
+        <button type="button" class="tab-btn" data-tab="email">Send Email</button>
+        <button type="button" class="tab-btn" data-tab="feedback">Feedback (<span id="tabFeedbackCount">0</span>)</button>
+      </div>
+
+      <!-- USERS TAB -->
+      <div class="tab-pane active" id="pane-users">
+        <div class="card">
+          <div class="card-head">
+            <h2>Unique Installations</h2>
+            <input type="search" id="userSearch" placeholder="Search ID, OS, version, email..." style="max-width:340px;" />
+          </div>
+          <div class="table-wrap" id="usersTableWrap">
+            <div class="empty">No installations recorded yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMAIL TAB -->
+      <div class="tab-pane" id="pane-email">
+        <div class="card">
+          <div class="card-head">
+            <h2>Compose Email</h2>
+            <span class="mono muted" id="emailRecipientCount">0 opted-in recipients</span>
+          </div>
+          <div class="card-body">
+            <div class="mode-row">
+              <button type="button" class="mode-btn active" data-emode="single">Single User</button>
+              <button type="button" class="mode-btn" data-emode="broadcast">Broadcast to All Opted-in Users</button>
+            </div>
+            <form id="emailForm">
+              <div class="field" id="singleToField">
+                <label for="emailTo">Recipient Email</label>
+                <input type="email" id="emailTo" placeholder="user@example.com" />
+              </div>
+              <div class="field">
+                <label for="emailSubject">Subject</label>
+                <input type="text" id="emailSubject" placeholder="RelayCode update — new release available" required />
+              </div>
+              <div class="field">
+                <label for="emailBody">Message</label>
+                <textarea id="emailBody" placeholder="Write your message..." required></textarea>
+              </div>
+              <button type="submit" class="primary" id="btnSendEmail">Send Email</button>
+              <div id="emailStatus" class="status-msg" role="status"></div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2>Sent History</h2></div>
+          <div class="table-wrap" id="campaignsTableWrap">
+            <div class="empty">No emails sent yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FEEDBACK TAB -->
+      <div class="tab-pane" id="pane-feedback">
+        <div class="card">
+          <div class="card-head"><h2>Feedback &amp; Contact Inbox</h2></div>
+          <div class="table-wrap" id="feedbackTableWrap">
+            <div class="empty">No feedback submitted yet.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+  (() => {
+    const state = {
+      users: [],
+      feedback: [],
+      campaigns: [],
+      emailMode: 'single',
+      emailConfigured: false,
+      redisConfigured: false,
+    };
+
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+
+    const fmtDate = (iso) => {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return iso;
+      return d.toISOString().slice(0, 16).replace('T', ' ');
+    };
+
+    function setMsg(el, text, ok = false) {
+      el.textContent = text;
+      el.className = 'status-msg show ' + (ok ? 'ok' : 'err');
+    }
+
+    function clearMsg(el) {
+      el.textContent = '';
+      el.className = 'status-msg';
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
+      document.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('active', p.id === 'pane-' + tab));
+    }
+    document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    function setEmailMode(mode) {
+      state.emailMode = mode;
+      document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.emode === mode));
+      document.getElementById('singleToField').style.display = mode === 'single' ? 'block' : 'none';
+      const opted = getOptedInEmails().length;
+      document.getElementById('btnSendEmail').textContent =
+        mode === 'broadcast' ? ('Send to ' + opted + ' Opted-in Users') : 'Send Email';
+    }
+    document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', () => setEmailMode(b.dataset.emode)));
+
+    function getOptedInEmails() {
+      const s = new Set();
+      for (const u of state.users) {
+        if (u.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(u.email)) s.add(u.email.toLowerCase());
+      }
+      return Array.from(s);
+    }
+
+    function renderKV(elId, obj) {
+      const el = document.getElementById(elId);
+      const entries = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) {
+        el.innerHTML = '<div class="muted mono">No data yet</div>';
+        return;
+      }
+      el.innerHTML = entries
+        .map(([k, v]) => '<div class="kv"><span>' + esc(k) + '</span><span>' + esc(v) + '</span></div>')
+        .join('');
+    }
+
+    function renderUsers() {
+      const q = document.getElementById('userSearch').value.trim().toLowerCase();
+      const filtered = state.users.filter((u) => {
+        if (!q) return true;
+        return [u.installId, u.os, u.arch, u.version, u.email, u.country, (u.agents || []).join(' ')]
+          .join(' ')
+          .toLowerCase()
+          .includes(q);
+      });
+      const wrap = document.getElementById('usersTableWrap');
+      if (!filtered.length) {
+        wrap.innerHTML = '<div class="empty">' + (state.users.length ? 'No matching users.' : 'No installations recorded yet.') + '</div>';
+        return;
+      }
+      const rows = filtered.map((u) => {
+        const agents = (u.agents || []).length ? u.agents.join(', ') : '—';
+        const emailCell = u.email
+          ? '<span class="mono ok-text">' + esc(u.email) + '</span>'
+          : '<span class="muted">anonymous</span>';
+        const actCell = u.email
+          ? '<button type="button" class="small" data-mail-user="' + esc(u.email) + '">Email</button>'
+          : '<span class="muted mono">—</span>';
+        return '<tr>' +
+          '<td class="mono">' + esc(u.installId.slice(0, 12)) + '</td>' +
+          '<td class="mono">' + esc((u.os || 'unknown') + (u.country ? ' · ' + u.country : '')) + '</td>' +
+          '<td class="mono">' + esc(u.version || '—') + '</td>' +
+          '<td class="mono muted">' + esc(agents) + '</td>' +
+          '<td class="mono">' + esc(u.launchCount || 1) + '</td>' +
+          '<td class="mono muted">' + esc(fmtDate(u.lastSeenAt)) + '</td>' +
+          '<td>' + emailCell + '</td>' +
+          '<td>' + actCell + '</td>' +
+        '</tr>';
+      }).join('');
+      wrap.innerHTML =
+        '<table><thead><tr><th>User ID</th><th>OS</th><th>Version</th><th>Agents</th><th>Launches</th><th>Last Seen</th><th>Email</th><th></th></tr></thead><tbody>' +
+        rows + '</tbody></table>';
+
+      wrap.querySelectorAll('button[data-mail-user]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('emailTo').value = btn.dataset.mailUser;
+          setEmailMode('single');
+          switchTab('email');
+          document.getElementById('emailSubject').focus();
+        });
+      });
+    }
+    document.getElementById('userSearch').addEventListener('input', renderUsers);
+
+    function renderCampaigns() {
+      const wrap = document.getElementById('campaignsTableWrap');
+      if (!state.campaigns.length) {
+        wrap.innerHTML = '<div class="empty">No emails sent yet.</div>';
+        return;
+      }
+      const rows = state.campaigns.map((c) =>
+        '<tr>' +
+          '<td class="mono muted">' + esc(fmtDate(c.sentAt)) + '</td>' +
+          '<td class="mono">' + esc(c.mode) + '</td>' +
+          '<td>' + esc(c.subject) + '</td>' +
+          '<td class="mono ok-text">' + esc(c.sentCount) + ' / ' + esc(c.recipientsCount) + '</td>' +
+        '</tr>'
+      ).join('');
+      wrap.innerHTML = '<table><thead><tr><th>Sent At</th><th>Mode</th><th>Subject</th><th>Delivered</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    }
+
+    function renderFeedback() {
+      const wrap = document.getElementById('feedbackTableWrap');
+      if (!state.feedback.length) {
+        wrap.innerHTML = '<div class="empty">No feedback submitted yet.</div>';
+        return;
+      }
+      const rows = state.feedback.map((f) => {
+        const meta = [f.mode, f.topic || f.subject, f.rating ? (f.rating + '/5') : null].filter(Boolean).join(' · ');
+        const replyBtn = f.email
+          ? '<button type="button" class="small" data-reply-fb="' + esc(f.email) + '">Reply</button>'
+          : '';
+        return '<tr>' +
+          '<td class="mono muted">' + esc(fmtDate(f.createdAt)) + '</td>' +
+          '<td class="mono">' + esc(meta) + '</td>' +
+          '<td>' + esc(f.message) + '</td>' +
+          '<td class="mono">' + esc(f.email || '—') + '</td>' +
+          '<td>' + replyBtn + '</td>' +
+        '</tr>';
+      }).join('');
+      wrap.innerHTML = '<table><thead><tr><th>Time</th><th>Type</th><th>Message</th><th>From</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+
+      wrap.querySelectorAll('button[data-reply-fb]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.getElementById('emailTo').value = btn.dataset.replyFb;
+          document.getElementById('emailSubject').value = 'Re: Your RelayCode feedback';
+          setEmailMode('single');
+          switchTab('email');
+          document.getElementById('emailBody').focus();
+        });
+      });
+    }
+
+    async function loadStats() {
+      const r = await fetch('/api/admin/stats', { cache: 'no-store' });
+      const data = await r.json().catch(() => ({}));
+      if (r.status === 401) {
+        showLoginView();
+        return;
+      }
+
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('adminView').style.display = 'block';
+      document.getElementById('btnRefreshAdmin').style.display = 'inline-flex';
+      document.getElementById('btnLogout').style.display = 'inline-flex';
+
+      const notes = [];
+      if (data.redisConfigured === false) {
+        notes.push('Add <code>UPSTASH_REDIS_REST_URL</code> and <code>UPSTASH_REDIS_REST_TOKEN</code> in Vercel Environment Variables to persist unique users.');
+      }
+      if (data.emailConfigured === false) {
+        notes.push('Add <code>RESEND_API_KEY</code> (and optional <code>RESEND_FROM</code>) in Vercel Environment Variables to send single &amp; broadcast emails.');
+      }
+      const rtEl = document.getElementById('runtimeChecklist');
+      if (notes.length) {
+        rtEl.style.display = 'block';
+        rtEl.innerHTML = '<strong>Action needed to activate full admin features:</strong><ul>' + notes.map((n) => '<li>' + n + '</li>').join('') + '</ul>';
+      } else {
+        rtEl.style.display = 'none';
+      }
+
+      if (!r.ok) return;
+
+      const s = data.summary || {};
+      document.getElementById('kpiTotal').textContent = String(s.totalUniqueUsers ?? 0);
+      document.getElementById('kpiToday').textContent = String(s.activeToday ?? 0);
+      document.getElementById('kpiWeek').textContent = String(s.active7d ?? 0);
+      document.getElementById('kpiMonth').textContent = String(s.active30d ?? 0);
+      document.getElementById('kpiEmails').textContent = String(s.optedInEmails ?? 0);
+      document.getElementById('emailRecipientCount').textContent = (s.optedInEmails ?? 0) + ' opted-in recipients';
+
+      state.users = data.users || [];
+      state.feedback = data.feedback || [];
+      state.campaigns = data.campaigns || [];
+      document.getElementById('tabUsersCount').textContent = String(state.users.length);
+      document.getElementById('tabFeedbackCount').textContent = String(state.feedback.length);
+
+      renderKV('osBreakdown', s.byOs);
+      renderKV('verBreakdown', s.byVersion);
+      renderKV('agentBreakdown', s.byAgent);
+      renderUsers();
+      renderCampaigns();
+      renderFeedback();
+      setEmailMode(state.emailMode);
+    }
+
+    function showLoginView(authMeta) {
+      document.getElementById('loginView').style.display = 'block';
+      document.getElementById('adminView').style.display = 'none';
+      document.getElementById('btnRefreshAdmin').style.display = 'none';
+      document.getElementById('btnLogout').style.display = 'none';
+
+      const missing = [];
+      if (authMeta && !authMeta.adminConfigured) missing.push('<code>ADMIN_PASSWORD</code> (min 6 characters) to unlock /admin');
+      if (authMeta && !authMeta.redisConfigured) missing.push('<code>UPSTASH_REDIS_REST_URL</code> &amp; <code>UPSTASH_REDIS_REST_TOKEN</code> for unique user tracking');
+      if (authMeta && !authMeta.emailConfigured) missing.push('<code>RESEND_API_KEY</code> for sending emails to users');
+
+      const box = document.getElementById('configChecklist');
+      if (missing.length) {
+        box.style.display = 'block';
+        document.getElementById('checklistItems').innerHTML = missing.map((m) => '<li>' + m + '</li>').join('');
+      } else {
+        box.style.display = 'none';
+      }
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('loginStatus');
+      clearMsg(statusEl);
+      const password = document.getElementById('adminPassword').value;
+      const btn = document.getElementById('btnLogin');
+      btn.disabled = true;
+      try {
+        const r = await fetch('/api/admin/auth', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password }),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.ok) throw new Error(data.error || 'Sign in failed');
+        document.getElementById('adminPassword').value = '';
+        await loadStats();
+      } catch (err) {
+        setMsg(statusEl, err.message, false);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      await fetch('/api/admin/auth', { method: 'DELETE' });
+      const meta = await fetch('/api/admin/auth').then((r) => r.json()).catch(() => ({}));
+      showLoginView(meta);
+    });
+
+    document.getElementById('btnRefreshAdmin').addEventListener('click', () => void loadStats());
+
+    document.getElementById('emailForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('emailStatus');
+      clearMsg(statusEl);
+      const btn = document.getElementById('btnSendEmail');
+      btn.disabled = true;
+      try {
+        const payload = {
+          mode: state.emailMode,
+          to: document.getElementById('emailTo').value.trim(),
+          subject: document.getElementById('emailSubject').value.trim(),
+          body: document.getElementById('emailBody').value.trim(),
+        };
+        if (payload.mode === 'broadcast') {
+          const count = getOptedInEmails().length;
+          if (!count) throw new Error('No opted-in user emails found yet.');
+          if (!window.confirm('Send this email to ' + count + ' opted-in user(s)?')) {
+            btn.disabled = false;
+            return;
+          }
+        }
+        const r = await fetch('/api/admin/send-email', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await r.json().catch(() => ({}));
+        if (!r.ok || !data.ok) throw new Error(data.error || 'Failed to send email');
+        setMsg(statusEl, 'Sent to ' + data.sentCount + ' recipient(s).', true);
+        document.getElementById('emailSubject').value = '';
+        document.getElementById('emailBody').value = '';
+        await loadStats();
+      } catch (err) {
+        setMsg(statusEl, err.message, false);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    async function boot() {
+      try {
+        const meta = await fetch('/api/admin/auth', { cache: 'no-store' }).then((r) => r.json());
+        if (meta.authenticated) await loadStats();
+        else showLoginView(meta);
+      } catch {
+        showLoginView({});
+      }
+    }
+    void boot();
+  })();
+  </script>
+</body>
+</html>

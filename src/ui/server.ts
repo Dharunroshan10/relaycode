@@ -39,6 +39,7 @@ import {
 } from '../storage/config.js';
 import { RelayCodeDB } from '../storage/db.js';
 import { getDbPath, getGlobalConfigPath, getRelaycodeHome } from '../storage/paths.js';
+import { getTelemetryApiBase, sendTelemetryPing } from '../storage/telemetry.js';
 import { getDashboardHtml } from './html.js';
 
 export interface DashboardServerOptions {
@@ -52,6 +53,8 @@ export interface DashboardServerOptions {
   db?: RelayCodeDB;
   skipAccountCliSubprocess?: boolean;
   skipServiceQuery?: boolean;
+  skipTelemetry?: boolean;
+  telemetryApiBase?: string;
   fetchImpl?: FetchLike;
   desktopSender?: DesktopSender;
 }
@@ -657,6 +660,26 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
           if (typeof d.autoStart === 'boolean') next.daemon.autoStart = d.autoStart;
         }
 
+        if (body.telemetry && typeof body.telemetry === 'object') {
+          const t = body.telemetry as Record<string, unknown>;
+          if (typeof t.enabled === 'boolean') next.telemetry.enabled = t.enabled;
+          if (typeof t.emailOptIn === 'boolean') next.telemetry.emailOptIn = t.emailOptIn;
+          if (typeof t.email === 'string') {
+            const cleanEmail = t.email.trim().slice(0, 180);
+            if (!cleanEmail) delete next.telemetry.email;
+            else if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) next.telemetry.email = cleanEmail;
+            else {
+              sendJson(res, 400, { error: 'Please enter a valid email address.' });
+              return;
+            }
+          }
+          if (typeof t.name === 'string') {
+            const cleanName = t.name.trim().slice(0, 120);
+            if (!cleanName) delete next.telemetry.name;
+            else next.telemetry.name = cleanName;
+          }
+        }
+
         if (body.notifications && typeof body.notifications === 'object') {
           const n = body.notifications as Record<string, unknown>;
           if (typeof n.desktop === 'boolean') {
@@ -1009,6 +1032,138 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
         return;
       }
 
+      if (method === 'POST' && pathname === '/api/feedback') {
+        const body = await readJsonBody(req);
+        const message = typeof body.message === 'string' ? body.message.trim().slice(0, 4000) : '';
+        if (message.length < 4) {
+          sendJson(res, 400, { ok: false, error: 'Please write a short message before sending.' });
+          return;
+        }
+        const topic =
+          typeof body.topic === 'string' && body.topic.trim()
+            ? body.topic.trim().slice(0, 80)
+            : 'General feedback';
+        const name = typeof body.name === 'string' ? body.name.trim().slice(0, 120) : '';
+        const email = typeof body.email === 'string' ? body.email.trim().slice(0, 180) : '';
+        if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          sendJson(res, 400, { ok: false, error: 'Please enter a valid email address.' });
+          return;
+        }
+        const rawRating = Number(body.rating);
+        const rating = Number.isInteger(rawRating) && rawRating >= 1 && rawRating <= 5 ? rawRating : null;
+        const emailOptIn = body.emailOptIn === true && Boolean(email);
+
+        const apiBase = (opts.telemetryApiBase ?? getTelemetryApiBase()).replace(/\/+$/, '');
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 10000);
+        const fetchFn = opts.fetchImpl ?? fetch;
+
+        let upstreamOk = false;
+        let upstreamStatus = 502;
+        let upstreamData: Record<string, unknown> = {};
+        try {
+          const r = await fetchFn(`${apiBase}/api/contact`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              mode: 'feedback',
+              topic,
+              rating,
+              name,
+              email,
+              message,
+            }),
+            signal: controller.signal,
+          });
+          upstreamOk = r.ok;
+          upstreamStatus = r.status;
+          if ('text' in r && typeof r.text === 'function') {
+            const rawText = await r.text().catch(() => '');
+            if (rawText) {
+              try {
+                const parsed: unknown = JSON.parse(rawText);
+                if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+                  upstreamData = parsed as Record<string, unknown>;
+                }
+              } catch {
+                // Non-JSON upstream response
+              }
+            }
+          } else if ('json' in r && typeof r.json === 'function') {
+            const parsed: unknown = await r.json().catch(() => ({}));
+            if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+              upstreamData = parsed as Record<string, unknown>;
+            }
+          }
+        } catch (err) {
+          sendJson(res, 502, {
+            ok: false,
+            error:
+              err instanceof Error && err.name === 'AbortError'
+                ? 'Feedback service timed out. Please try again or email support@relaycode.dev.'
+                : 'Could not reach the feedback server. Check your internet connection or email support@relaycode.dev.',
+          });
+          return;
+        } finally {
+          clearTimeout(timer);
+        }
+
+        if (!upstreamOk) {
+          sendJson(res, upstreamStatus >= 400 && upstreamStatus < 600 ? upstreamStatus : 502, {
+            ok: false,
+            error:
+              typeof upstreamData.error === 'string' && upstreamData.error.trim()
+                ? upstreamData.error
+                : `Feedback delivery failed (HTTP ${upstreamStatus}).`,
+          });
+          return;
+        }
+
+        let emailOptedIn = false;
+        if (emailOptIn && email) {
+          try {
+            const existingCfg = loadRawGlobalConfig();
+            existingCfg.telemetry = {
+              ...existingCfg.telemetry,
+              email,
+              name: name || existingCfg.telemetry.name,
+              emailOptIn: true,
+            };
+            saveGlobalConfig(existingCfg, getGlobalConfigPath());
+          } catch {
+            // Non-fatal
+          }
+          const connectedGlobalAgents: AgentName[] = (['antigravity', 'claude-code', 'codex'] as const).filter(
+            (agent) => inspectScopeFiles(agent, 'global', repoPath, homeDir).status === 'connected',
+          );
+          void sendTelemetryPing({
+            agents: connectedGlobalAgents,
+            email,
+            name,
+            emailOptIn: true,
+            force: true,
+            apiBase,
+            fetchImpl: opts.fetchImpl ? (url, init) => opts.fetchImpl!(url, init) : undefined,
+          });
+          emailOptedIn = true;
+        }
+
+        await withDb((db) => {
+          db.appendAuditLog({
+            level: 'info',
+            event: 'feedback_submitted',
+            message: `Feedback submitted (${topic}${rating ? `, ${rating}/5` : ''})`,
+          });
+        });
+
+        sendJson(res, 200, {
+          ok: true,
+          provider: typeof upstreamData.provider === 'string' ? upstreamData.provider : undefined,
+          emailOptedIn,
+        });
+        return;
+      }
+
       if (method === 'POST' && pathname === '/api/notifications/test') {
         const body = await readJsonBody(req);
         const validChannels = ['desktop', 'mobile_push', 'telegram', 'discord', 'webhook', 'sms', 'whatsapp'] as const;
@@ -1141,6 +1296,20 @@ export async function startDashboardServer(opts: DashboardServerOptions): Promis
   const addr = server.address();
   const port = addr && typeof addr === 'object' ? addr.port : requestedPort;
   const url = `http://${host}:${port}`;
+
+  if (!opts.skipTelemetry && !(process.env.VITEST && !opts.telemetryApiBase)) {
+    const connectedGlobalAgents: AgentName[] = (['antigravity', 'claude-code', 'codex'] as const).filter(
+      (agent) => inspectScopeFiles(agent, 'global', repoPath, homeDir).status === 'connected',
+    );
+    void sendTelemetryPing({
+      agents: connectedGlobalAgents,
+      apiBase: opts.telemetryApiBase,
+      fetchImpl:
+        opts.telemetryApiBase && opts.fetchImpl
+          ? (targetUrl, init) => opts.fetchImpl!(targetUrl, init)
+          : undefined,
+    });
+  }
 
   return {
     server,

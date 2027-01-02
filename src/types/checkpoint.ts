@@ -238,6 +238,14 @@ export const GlobalConfigSchema = z.object({
     })
     .default({ autoStart: true, ipcPort: 0 }),
   notifications: NotificationsConfigSchema.default({ desktop: true }),
+  telemetry: z
+    .object({
+      enabled: z.boolean().default(true),
+      email: z.string().optional(),
+      name: z.string().optional(),
+      emailOptIn: z.boolean().default(false),
+    })
+    .default({ enabled: true, emailOptIn: false }),
   agents: z
     .object({
       antigravity: z

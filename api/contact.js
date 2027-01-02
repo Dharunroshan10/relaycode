@@ -1,3 +1,5 @@
+import { appendFeedbackItem } from './_lib/store.js';
+
 export default async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -40,6 +42,13 @@ export default async function handler(req, res) {
   }
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+  }
+
+  // Best-effort persist into Upstash Redis feedback inbox so /admin displays it too
+  try {
+    await appendFeedbackItem({ mode, name, email, topic, subject, rating, message });
+  } catch {
+    // Non-fatal: email delivery still proceeds
   }
 
   const recipient = (process.env.CONTACT_EMAIL || '').trim();

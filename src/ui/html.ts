@@ -807,6 +807,7 @@ export function getDashboardHtml(): string {
   }
   .input-wrap input { flex: 1; }
   input[type="text"],
+  input[type="email"],
   input[type="password"],
   input[type="number"],
   select,
@@ -887,6 +888,42 @@ export function getDashboardHtml(): string {
     border-bottom: 1px solid var(--border);
   }
   .kv-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .rating-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+  button.rating-btn {
+    min-width: 2.375rem;
+    min-height: 2.375rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  button.rating-btn:hover:not(:disabled) { color: var(--text); border-color: #52525e; background: var(--surface-elevated); }
+  button.rating-btn.active,
+  button.rating-btn.active:hover:not(:disabled) {
+    background: #ffffff;
+    border-color: #ffffff;
+    color: #09090b;
+  }
+  .feedback-status {
+    margin-top: 0.75rem;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    min-height: 1.25rem;
+  }
+  .feedback-status.ok { color: var(--accent-text); }
+  .feedback-status.err { color: var(--text); }
 
   /* =========================================================================
      SLIDE-OVER JOB INSPECTOR DRAWER (SOLID DARK SURFACE, ZERO BLUR/GRADIENT)
@@ -1083,6 +1120,12 @@ export function getDashboardHtml(): string {
           <span>Alerts</span>
         </span>
         <span class="menu-count" id="navNotifCount">1</span>
+      </button>
+      <button type="button" class="menu-btn" data-tab="feedback">
+        <span class="menu-btn-left">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>Feedback</span>
+        </span>
       </button>
       <button type="button" class="menu-btn" data-tab="settings">
         <span class="menu-btn-left">
@@ -1474,6 +1517,70 @@ export function getDashboardHtml(): string {
         </section>
       </div>
 
+      <!-- FEEDBACK -->
+      <div class="pane" id="pane-feedback">
+        <section class="section" style="max-width:44rem;">
+          <div class="section-head">
+            <span class="section-title">Share Feedback</span>
+            <span class="hint" style="margin:0;">Delivered privately to the RelayCode team</span>
+          </div>
+          <div class="section-body">
+            <form id="feedbackForm" novalidate>
+              <div class="field">
+                <label>How is RelayCode working for you? (optional)</label>
+                <div class="rating-group" id="feedbackRatingGroup" role="group" aria-label="Rating from 1 to 5">
+                  <button type="button" class="rating-btn" data-rating="1" aria-pressed="false" aria-label="1 out of 5">1</button>
+                  <button type="button" class="rating-btn" data-rating="2" aria-pressed="false" aria-label="2 out of 5">2</button>
+                  <button type="button" class="rating-btn" data-rating="3" aria-pressed="false" aria-label="3 out of 5">3</button>
+                  <button type="button" class="rating-btn" data-rating="4" aria-pressed="false" aria-label="4 out of 5">4</button>
+                  <button type="button" class="rating-btn" data-rating="5" aria-pressed="false" aria-label="5 out of 5">5</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="fbTopic">Topic</label>
+                <select id="fbTopic">
+                  <option value="General feedback">General feedback</option>
+                  <option value="Feature request">Feature request</option>
+                  <option value="Bug report">Bug report</option>
+                  <option value="IDE / CLI hook issue">IDE / CLI hook issue</option>
+                </select>
+              </div>
+
+              <div class="grid-2">
+                <div class="field">
+                  <label for="fbName">Name (optional)</label>
+                  <input type="text" id="fbName" placeholder="Your name" maxlength="120" />
+                </div>
+                <div class="field">
+                  <label for="fbEmail">Email (optional, for replies)</label>
+                  <input type="email" id="fbEmail" placeholder="you@example.com" maxlength="180" />
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="switch">
+                  <input type="checkbox" id="fbEmailOptIn" />
+                  <span>Keep me updated on new RelayCode releases (optional)</span>
+                </label>
+                <div class="hint" style="margin:0.15rem 0 0 1.4rem;">Only shared when checked. We never collect emails automatically from your IDE.</div>
+              </div>
+
+              <div class="field">
+                <label for="fbMessage">Message</label>
+                <textarea id="fbMessage" rows="5" placeholder="Tell us what works well, what broke, or what you want built next..." maxlength="4000"></textarea>
+              </div>
+
+              <div class="row-actions" style="margin-top:1rem; justify-content:space-between;">
+                <span class="hint" style="margin:0;">Prefer direct email? <code>support@relaycode.dev</code></span>
+                <button type="submit" class="primary" id="btnSendFeedback">Send Feedback</button>
+              </div>
+              <div class="feedback-status" id="fbStatus" role="status" aria-live="polite"></div>
+            </form>
+          </div>
+        </section>
+      </div>
+
       <!-- SETTINGS -->
       <div class="pane" id="pane-settings">
         <div style="display:flex; justify-content:space-between; align-items:center; gap:0.75rem; margin-bottom:1rem; flex-wrap:wrap;">
@@ -1491,6 +1598,10 @@ export function getDashboardHtml(): string {
             <div class="toggle-line">
               <div><div style="font-weight:500;">Resume early on account switch</div><div class="hint" style="margin:0;">Wakes queued jobs when IDE/CLI account changes</div></div>
               <label class="switch"><input type="checkbox" id="cfgAccountSwitch" /> On</label>
+            </div>
+            <div class="toggle-line">
+              <div><div style="font-weight:500;">Share anonymous install count</div><div class="hint" style="margin:0;">Sends only a one-way machine hash, OS, version, and connected agent names (no code, paths, or emails)</div></div>
+              <label class="switch"><input type="checkbox" id="cfgTelemetryEnabled" /> On</label>
             </div>
           </div>
         </section>
@@ -1644,6 +1755,7 @@ export function getDashboardHtml(): string {
     notificationLogs: [],
     selectedJobId: null,
     daemonRunning: false,
+    feedbackRating: null,
   };
 
   const tabMeta = {
@@ -1651,6 +1763,7 @@ export function getDashboardHtml(): string {
     apps: { title: 'Apps', sub: () => 'IDE & CLI connections · live account tracking' },
     projects: { title: 'Projects', sub: () => 'Active & recent workspaces across IDEs' },
     notifications: { title: 'Alerts', sub: () => 'Telegram Free Bot, Desktop, WhatsApp, SMS & Webhooks' },
+    feedback: { title: 'Feedback', sub: () => 'Send feedback, ideas, or bug reports directly to the RelayCode team' },
     settings: { title: 'Settings', sub: () => 'Guardrails, startup service & diagnostics' },
   };
 
@@ -1726,7 +1839,7 @@ export function getDashboardHtml(): string {
     document.getElementById('pageSub').textContent = meta.sub();
     if (activeBtn) positionNavPill(activeBtn);
     if (tab === 'projects') void loadProjects();
-    if (tab === 'notifications' || tab === 'settings') void loadSettingsForm();
+    if (tab === 'notifications' || tab === 'settings' || tab === 'feedback') void loadSettingsForm();
   }
 
   document.querySelectorAll('.menu-btn').forEach((btn) => {
@@ -2273,6 +2386,13 @@ export function getDashboardHtml(): string {
 
       document.getElementById('cfgAutoStart').checked = Boolean(cfg.daemon?.autoStart);
       document.getElementById('cfgAccountSwitch').checked = cfg.resumeOnAccountSwitch !== false;
+      document.getElementById('cfgTelemetryEnabled').checked = cfg.telemetry?.enabled !== false;
+      if (cfg.telemetry?.emailOptIn) {
+        const fbNameEl = document.getElementById('fbName');
+        const fbEmailEl = document.getElementById('fbEmail');
+        if (fbNameEl && !fbNameEl.value && cfg.telemetry.name) fbNameEl.value = cfg.telemetry.name;
+        if (fbEmailEl && !fbEmailEl.value && cfg.telemetry.email) fbEmailEl.value = cfg.telemetry.email;
+      }
       document.getElementById('cfgHeartbeat').value = cfg.heartbeatSeconds;
       document.getElementById('cfgBuffer').value = cfg.safetyBufferSeconds;
       document.getElementById('cfgMaxRuntime').value = cfg.maxRuntimeMinutes;
@@ -2529,6 +2649,7 @@ export function getDashboardHtml(): string {
         method: 'PUT',
         body: JSON.stringify({
           daemon: { autoStart: document.getElementById('cfgAutoStart').checked },
+          telemetry: { enabled: document.getElementById('cfgTelemetryEnabled').checked },
           resumeOnAccountSwitch: document.getElementById('cfgAccountSwitch').checked,
           heartbeatSeconds: Number(document.getElementById('cfgHeartbeat').value),
           safetyBufferSeconds: Number(document.getElementById('cfgBuffer').value),
@@ -2564,6 +2685,72 @@ export function getDashboardHtml(): string {
       showToast(res.detail || 'Service removed');
       await loadSettingsForm();
     } catch (err) { showToast(err.message, true); } finally { btn.disabled = false; }
+  });
+
+  document.querySelectorAll('#feedbackRatingGroup .rating-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const val = Number(btn.dataset.rating);
+      state.feedbackRating = state.feedbackRating === val ? null : val;
+      document.querySelectorAll('#feedbackRatingGroup .rating-btn').forEach((b) => {
+        const active = Number(b.dataset.rating) === state.feedbackRating;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    });
+  });
+
+  document.getElementById('feedbackForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('btnSendFeedback');
+    const statusEl = document.getElementById('fbStatus');
+    const message = document.getElementById('fbMessage').value.trim();
+    const email = document.getElementById('fbEmail').value.trim();
+    const name = document.getElementById('fbName').value.trim();
+    const topic = document.getElementById('fbTopic').value;
+    const emailOptIn = document.getElementById('fbEmailOptIn').checked;
+
+    statusEl.className = 'feedback-status';
+    if (message.length < 4) {
+      statusEl.className = 'feedback-status err';
+      statusEl.textContent = 'Please write a short message before sending.';
+      return;
+    }
+    if (emailOptIn && !email) {
+      statusEl.className = 'feedback-status err';
+      statusEl.textContent = 'Enter your email address to opt in to release updates, or uncheck the box.';
+      return;
+    }
+
+    btn.disabled = true;
+    statusEl.textContent = 'Sending feedback…';
+    try {
+      await api('/api/feedback', {
+        method: 'POST',
+        body: JSON.stringify({
+          rating: state.feedbackRating,
+          topic,
+          name,
+          email,
+          emailOptIn,
+          message,
+        }),
+      });
+      document.getElementById('fbMessage').value = '';
+      state.feedbackRating = null;
+      document.querySelectorAll('#feedbackRatingGroup .rating-btn').forEach((b) => {
+        b.classList.remove('active');
+        b.setAttribute('aria-pressed', 'false');
+      });
+      statusEl.className = 'feedback-status ok';
+      statusEl.textContent = 'Thanks! Your feedback was sent directly to the RelayCode team.';
+      showToast('Feedback sent');
+    } catch (err) {
+      statusEl.className = 'feedback-status err';
+      statusEl.textContent = err.message;
+      showToast(err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   document.getElementById('btnDaemonToggle').addEventListener('click', async (e) => {
