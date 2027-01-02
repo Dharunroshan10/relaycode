@@ -2,15 +2,12 @@ import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { AntigravityAdapter } from '../src/adapters/antigravity.js';
 import { ClaudeCodeAdapter } from '../src/adapters/claude-code.js';
 import { CodexAdapter } from '../src/adapters/codex.js';
 import { runWatchedCommand } from '../src/adapters/pty-wrapper.js';
 import { getDefaultGlobalConfig } from '../src/storage/config.js';
-
-const execFileAsync = promisify(execFile);
 
 describe('Platform Adapters, PTY Wrapper & Fast Hook Relay', () => {
   let relayHome: string;
